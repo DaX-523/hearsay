@@ -20,7 +20,7 @@ make dev               # http://localhost:5180
 | Command | What it does |
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
-| `make proof` | Milestone 1 with real models: remember, forget, ask again. Needs `make dev` running |
+| `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
 | `make samples` | 10 replies from each writer model, side by side |
 
 ## Safety

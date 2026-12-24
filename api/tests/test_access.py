@@ -6,14 +6,14 @@ import uuid
 
 import pytest
 import uvicorn
-from sqlalchemy import func, select
+from sqlalchemy import text
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
 from hearsay import events
 from hearsay.app import app
 from hearsay.db.session import Session
-from hearsay.db.tables import Base, Memory, ModelCall
+from hearsay.db.tables import Memory
 from hearsay.memory.extract import Facts
 from hearsay.routes.auth import COOKIE, sign
 from tests.test_memory import MINA, facts
@@ -44,13 +44,17 @@ async def test_a_cookie_we_did_not_sign_is_refused(visitor, cookie):
     assert response.status_code == 401
 
 
-async def rows_left() -> dict[str, int]:
+async def tables() -> set[str]:
+    """Every table in the database, not only ours. LangGraph makes its own, and they must be emptied too."""
     async with Session() as db:
-        return {
-            t.name: n
-            for t in Base.metadata.sorted_tables
-            if (n := await db.scalar(select(func.count()).select_from(t)))
-        }
+        found = await db.scalars(text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"))
+        return set(found) - {"alembic_version", "checkpoint_migrations"}  # these hold versions, never user data
+
+
+async def rows_left() -> dict[str, int]:
+    names = await tables()
+    async with Session() as db:
+        return {name: n for name in names if (n := await db.scalar(text(f'SELECT count(*) FROM "{name}"')))}  # noqa: S608
 
 
 async def test_delete_everything(visitor, fake):
@@ -61,7 +65,7 @@ async def test_delete_everything(visitor, fake):
     await visitor.say("Bram", "My sister Mina is a vet.")
     await visitor.leave("Bram")
     before = await rows_left()
-    assert set(before) == {t.name for t in Base.metadata.sorted_tables} - {ModelCall.__tablename__}, "all are tested"
+    assert set(before) == await tables() - {"model_calls"}, "a table with no rows here is a table we did not test"
     user_id = await visitor.user_id()
     assert (await visitor.http.delete("/api/me")).status_code == 204
     assert await rows_left() == {}

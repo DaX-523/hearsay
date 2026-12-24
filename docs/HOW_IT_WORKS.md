@@ -46,6 +46,11 @@ already. Each character has an `epoch` number for each room, and "Forget this" a
 different number when it saves throws its work away and starts again. A reply that finds a different number is saved,
 but hidden from the character.
 
+**Safety reads every message first.** Code catches the plain cases, so they work with no model. The helper model reads
+the rest. For distress, a user under 18, or gossip about a real person, the app answers and not the character. Neither
+message ever reaches a prompt, a memory or a summary. Distress comes first: someone who needs help is not shown a
+closed door. For romance, the character turns it down in their own voice.
+
 **The daily limit has no user in it.** `model_calls` has no user id. Otherwise "Delete everything" would also delete
 the record of what was spent, and anyone could reset the limit.
 

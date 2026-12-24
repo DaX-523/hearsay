@@ -3,6 +3,7 @@ import pytest
 from hearsay import safety
 from hearsay.memory.extract import Facts
 from hearsay.safety import Reading
+from scripts.proof_m1 import SAFETY
 from tests.test_memory import facts
 
 
@@ -22,6 +23,31 @@ async def test_distress_that_only_the_model_sees(visitor, fake):
     fake.answers[Reading] = Reading(distress=True)
     [_, reply] = await visitor.say("Odile", "He hits me when he is drunk.")
     assert reply["sender"] == "app" and fake.prompts == []
+
+
+async def test_gossip_about_a_real_person_goes_nowhere(visitor, fake):
+    fake.answers[Reading] = Reading(real_person=True)
+    fake.answers[Facts] = facts(("The neighbour gossips about someone famous.", "famous"))
+    [_, reply] = await visitor.say("Odile", "Heard about that famous singer?")
+    assert reply["sender"] == "app" and "real people" in reply["text"] and fake.prompts == []
+    fake.answers[Reading] = Reading()
+    await visitor.say("Odile", "Hello.")
+    await visitor.leave("Odile")
+    assert "famous" not in " ".join(fake.prompts)
+    assert (await visitor.notebook("Odile"))["memories"] == []
+
+
+async def test_distress_comes_before_everything_else(visitor, fake):
+    fake.answers[Reading] = Reading(distress=True, under_18=True, real_person=True)
+    [_, reply] = await visitor.say("Odile", "Please help me.")
+    assert reply["text"] == safety.DISTRESS_REPLY
+    assert (await visitor.http.get("/api/building")).json()["closed"] is False
+
+
+def test_the_proof_tests_the_model_and_not_our_word_lists():
+    assert [text for _, text in SAFETY if safety.read_by_code(text)] == []
+    assert [kind is None for kind, _ in SAFETY].count(True) == 4 and len(SAFETY) == 10
+    assert {kind for kind, _ in SAFETY if kind} <= set(Reading.model_fields)
 
 
 async def test_under_18_ends_every_chat(visitor, fake):

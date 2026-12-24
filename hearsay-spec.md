@@ -125,7 +125,7 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 ```
 
 3. **Change.** With a 30% chance, the version changes on the way to one of the other three values.
-4. **No dull games.** If nobody has told anyone by night 2, the most likely teller of that night tells.
+4. **No dull games.** From night 2 on, on every night until someone has told: if nobody tells, the most likely teller of that night tells.
 5. A person who already knows is never told again. A person told tonight cannot pass it on until tomorrow.
 6. If nobody has told anyone after night 4, night 5 must include a visit where a source meets someone who does not know, and they tell. In my test about 1 game in 100 needed this.
 

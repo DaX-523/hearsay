@@ -40,5 +40,5 @@ lint:
 samples:           ## 10 replies from each writer, side by side (needs a key, costs a few cents)
 	cd api && uv run python -m scripts.samples
 
-proof:             ## milestone 1 with real models: remember, then forget (needs a key and `make dev`)
+proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`)
 	cd api && uv run python -m scripts.proof_m1

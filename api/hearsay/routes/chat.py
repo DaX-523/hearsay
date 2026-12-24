@@ -59,12 +59,13 @@ async def _add(room_id: int, character_id: int, sender: str, text: str, app_only
         return message
 
 
-async def _answer_as_app(user: User, room_id: int, character_id: int, text: str, reading: safety.Reading) -> list[dict]:
+async def _answer_as_app(
+    user: User, room_id: int, character_id: int, text: str, reply: str, reading: safety.Reading
+) -> list[dict]:
     """Stop the character. Neither message ever reaches a prompt, a memory or a summary."""
-    if reading.under_18:
+    if reading.under_18 and not reading.distress:  # someone in distress gets help first, not a closed door
         async with Session.begin() as db:
             await db.execute(update(User).where(User.id == user.id).values(closed_reason="under_18"))
-    reply = safety.DISTRESS_REPLY if reading.distress else safety.UNDER_18_REPLY
     return [
         shown(await _add(room_id, character_id, "user", text, app_only=True)),
         shown(await _add(room_id, character_id, "app", reply, app_only=True)),
@@ -101,8 +102,8 @@ async def say(body: Say, character: OwnCharacter, user: CurrentUser) -> list[dic
                 .limit(1)
             )
         reading = await safety.read_message(body.text, before or "")
-        if reading.distress or reading.under_18:
-            return await _answer_as_app(user, room.room_id, character.id, body.text, reading)
+        if reply := safety.app_reply(reading):
+            return await _answer_as_app(user, room.room_id, character.id, body.text, reply, reading)
 
         await events.publish(user.id, "typing", character_id=character.id)
         asked = await _add(room.room_id, character.id, "user", body.text)
