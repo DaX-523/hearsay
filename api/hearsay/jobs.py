@@ -1,0 +1,88 @@
+"""Background jobs. Run `make worker` for the jobs and `make scheduler` for the one that runs each minute."""
+
+from datetime import timedelta
+
+from sqlalchemy import func, or_, select
+from taskiq import TaskiqScheduler
+from taskiq.schedule_sources import LabelScheduleSource
+from taskiq_redis import RedisStreamBroker
+
+from hearsay import events, models
+from hearsay.config import settings
+from hearsay.db.session import Session
+from hearsay.db.tables import Building, Message, Room, RoomMember
+from hearsay.memory.extract import rebuild_summary, remember
+
+QUIET = timedelta(minutes=10)
+MANY_MESSAGES = 20
+
+# A stream keeps a job until a worker confirms it, so a crash does not lose the job.
+broker = RedisStreamBroker(settings.redis_url, queue_name="hearsay:jobs", maxlen=1000)
+scheduler = TaskiqScheduler(broker, [LabelScheduleSource(broker)])
+
+
+@broker.task
+async def save_memories(room_id: int, character_id: int, chat_over: bool) -> None:
+    async with Session() as db:
+        user_id = await db.scalar(
+            select(Building.user_id).join(Room, Room.building_id == Building.id).where(Room.id == room_id)
+        )
+    if user_id is None:
+        return
+    try:
+        count = await remember(room_id, character_id, chat_over=chat_over)
+    except models.ModelsUnavailable as error:
+        await events.publish(user_id, "memory_saved", character_id=character_id, count=0, problem=str(error))
+        return  # nothing was marked as done, so the job that runs each minute tries again
+    await events.publish(user_id, "memory_saved", character_id=character_id, count=count)
+
+
+@broker.task
+async def finish_summary(room_id: int, character_id: int) -> None:
+    try:
+        await rebuild_summary(room_id, character_id)
+    except models.ModelsUnavailable:
+        return
+
+
+async def quiet_chats() -> list[tuple[int, int]]:
+    """Chats where nobody has spoken for 10 minutes and something is not yet remembered."""
+    newest = (
+        select(Message.room_id, func.max(Message.id).label("id"), func.max(Message.created).label("at"))
+        .group_by(Message.room_id)
+        .subquery()
+    )
+    async with Session() as db:
+        rows = await db.execute(
+            select(RoomMember.room_id, RoomMember.character_id)
+            .join(newest, newest.c.room_id == RoomMember.room_id)
+            .where(
+                newest.c.at < func.now() - QUIET,
+                or_(RoomMember.extracted_upto < newest.c.id, RoomMember.summary_upto < newest.c.id),
+            )
+        )
+        return [tuple(row) for row in rows]
+
+
+@broker.task(schedule=[{"cron": "* * * * *"}])
+async def every_minute() -> None:
+    for room_id, character_id in await quiet_chats():
+        await save_memories.kiq(room_id, character_id, True)
+    async with Session() as db:
+        stale = (
+            await db.execute(select(RoomMember.room_id, RoomMember.character_id).where(RoomMember.summary_stale))
+        ).all()
+    for room_id, character_id in stale:
+        await finish_summary.kiq(room_id, character_id)
+
+
+async def new_message_count(room_id: int, character_id: int) -> int:
+    async with Session() as db:
+        member = await db.get(RoomMember, (room_id, character_id))
+        if member is None:
+            return 0
+        return await db.scalar(
+            select(func.count())
+            .select_from(Message)
+            .where(Message.room_id == room_id, Message.id > member.extracted_upto)
+        )

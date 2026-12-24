@@ -1,0 +1,126 @@
+"""The only file that calls a model. It saves the cost of every call and stops at the daily limit."""
+
+import time
+from collections.abc import Sequence
+
+import httpx
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_openrouter import ChatOpenRouter
+from pydantic import BaseModel
+from sqlalchemy import func, select
+
+from hearsay.config import EMBEDDING_SIZE, MODELS, settings
+from hearsay.db.session import Session
+from hearsay.db.tables import ModelCall
+
+EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"
+
+
+class ModelsUnavailable(Exception):
+    """No model can answer now. The message is plain and safe to show to the user."""
+
+
+class DailyLimitReached(ModelsUnavailable):
+    pass
+
+
+async def spent_today() -> float:
+    start = func.date_trunc("day", func.now(), "UTC")
+    async with Session() as db:
+        return float(
+            await db.scalar(select(func.coalesce(func.sum(ModelCall.cost), 0)).where(ModelCall.created >= start))
+        )
+
+
+async def _before_call() -> None:
+    if not settings.openrouter_api_key:
+        raise ModelsUnavailable("There is no OPENROUTER_API_KEY yet. Add it to .env and restart the API.")
+    if await spent_today() >= settings.daily_limit_usd:
+        raise DailyLimitReached("Juniper House has used up its budget for today. Please come back tomorrow.")
+
+
+async def _record(role: str, tokens_in: int, tokens_out: int, cost: float | None, seconds: float) -> None:
+    choice = MODELS[role]
+    if cost is None:
+        cost = (tokens_in * choice.usd_in + tokens_out * choice.usd_out) / 1_000_000
+    async with Session.begin() as db:
+        db.add(
+            ModelCall(
+                role=role, model=choice.id, tokens_in=tokens_in, tokens_out=tokens_out, cost=cost, seconds=seconds
+            )
+        )
+
+
+def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
+    choice = MODELS[role]
+    return ChatOpenRouter(
+        model=choice.id,
+        openrouter_api_key=settings.openrouter_api_key,
+        max_tokens=max_tokens,
+        reasoning={"effort": choice.effort},
+        timeout=60_000,  # milliseconds
+    )
+
+
+async def _invoke(role: str, build, messages: Sequence[BaseMessage]):
+    await _before_call()  # before build(), which fails without a key
+    started = time.perf_counter()
+    try:
+        result = await build().ainvoke(list(messages))
+    except Exception as error:
+        # The type is enough to debug with. The full error can hold the prompt, so it is not shown.
+        raise ModelsUnavailable(f"The model did not answer ({type(error).__name__}). Please try again.") from error
+    raw = result["raw"] if isinstance(result, dict) else result
+    usage = raw.usage_metadata or {}
+    await _record(
+        role,
+        usage.get("input_tokens", 0),
+        usage.get("output_tokens", 0),
+        raw.response_metadata.get("cost"),
+        time.perf_counter() - started,
+    )
+    return result
+
+
+async def write(messages: Sequence[BaseMessage], role: str = "writer") -> str:
+    """One character line."""
+    # Reasoning tokens count towards the limit, so a reasoning model needs more room.
+    room = 400 if MODELS[role].effort == "none" else 2000
+    reply = await _invoke(role, lambda: _chat(role, room), messages)
+    return reply.text.strip()
+
+
+async def ask[T: BaseModel](schema: type[T], instructions: str, material: str) -> T:
+    """One question to the helper model, answered in a fixed shape."""
+
+    def build():
+        return _chat("helper", 1500).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
+
+    result = await _invoke("helper", build, [SystemMessage(instructions), HumanMessage(material)])
+    if result["parsed"] is None:
+        raise ModelsUnavailable("The helper model gave an answer we could not read. Please try again.")
+    return result["parsed"]
+
+
+async def embed(texts: list[str]) -> list[list[float]]:
+    if not texts:
+        return []
+    await _before_call()
+    started = time.perf_counter()
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(
+                EMBEDDINGS_URL,
+                headers={"Authorization": f"Bearer {settings.openrouter_api_key}"},
+                json={"model": MODELS["embeddings"].id, "input": texts, "encoding_format": "float"},
+            )
+            response.raise_for_status()
+            body = response.json()
+            vectors = [row["embedding"] for row in sorted(body["data"], key=lambda row: row["index"])]
+    except (httpx.HTTPError, KeyError, ValueError) as error:
+        raise ModelsUnavailable(f"Embeddings failed ({type(error).__name__}). Please try again.") from error
+    if len(vectors) != len(texts) or any(len(v) != EMBEDDING_SIZE for v in vectors):
+        raise ModelsUnavailable("Embeddings came back in the wrong shape. Please try again.")
+    usage = body.get("usage", {})
+    await _record("embeddings", usage.get("prompt_tokens", 0), 0, usage.get("cost"), time.perf_counter() - started)
+    return vectors

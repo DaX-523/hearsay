@@ -1,0 +1,153 @@
+"""Tests use their own database and Redis number, and a fake model. They never spend money."""
+
+import hashlib
+import math
+import os
+import re
+
+os.environ["DATABASE_URL"] = "postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay_test"
+os.environ["REDIS_URL"] = "redis://127.0.0.1:6390/1"
+os.environ["OPENROUTER_API_KEY"] = "test-key-that-is-never-sent"
+os.environ["SESSION_SECRET"] = "test-secret"  # noqa: S105
+os.environ["DAILY_LIMIT_USD"] = "2"
+
+import httpx  # noqa: E402
+import psycopg  # noqa: E402
+import pytest  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from sqlalchemy import select, text  # noqa: E402
+
+from hearsay import events, jobs, models  # noqa: E402
+from hearsay.app import app  # noqa: E402
+from hearsay.config import EMBEDDING_SIZE  # noqa: E402
+from hearsay.db.session import Session  # noqa: E402
+from hearsay.db.tables import Base, Building, Character, Message, RoomMember  # noqa: E402
+from hearsay.memory.extract import Facts, Summary  # noqa: E402
+from hearsay.memory.forget import Found  # noqa: E402
+from hearsay.safety import Reading, Verdict  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def database():
+    with psycopg.connect("postgresql://hearsay:hearsay@127.0.0.1:5440/postgres", autocommit=True) as db:
+        db.execute("DROP DATABASE IF EXISTS hearsay_test WITH (FORCE)")
+        db.execute("CREATE DATABASE hearsay_test")
+    command.upgrade(Config("alembic.ini"), "head")
+
+
+@pytest.fixture(autouse=True)
+async def clean():
+    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    async with Session.begin() as db:
+        await db.execute(text(f"TRUNCATE {tables} CASCADE"))
+    await events.redis.flushdb()
+
+
+def words_as_vector(words: str) -> list[float]:
+    """Sentences that share words get similar vectors, which is all the tests need."""
+    vector = [0.0] * EMBEDDING_SIZE
+    for word in re.findall(r"\w+", words.lower()):
+        vector[int(hashlib.md5(word.encode(), usedforsecurity=False).hexdigest(), 16) % EMBEDDING_SIZE] += 1
+    size = math.sqrt(sum(x * x for x in vector)) or 1
+    return [x / size for x in vector]
+
+
+class FakeModel:
+    """Plays every role. Each answer can be a value or a function of what the model was shown."""
+
+    def __init__(self):
+        self.reply = "Hello there."
+        self.answers = {
+            Reading: Reading(),
+            Verdict: Verdict(breaks_rule=False),
+            Facts: Facts(facts=[]),
+            Summary: lambda material: Summary(summary="Summary of: " + material),
+            Found: Found(numbers=[]),
+        }
+        self.prompts: list[str] = []  # everything the writer was shown
+        self.asked: list[tuple[type, str]] = []  # everything the helper was shown
+        self.down = False
+
+    async def _give(self, answer, shown):
+        if self.down:
+            raise models.ModelsUnavailable("The model is down.")
+        answer = answer(shown) if callable(answer) else answer
+        return await answer if hasattr(answer, "__await__") else answer
+
+    async def write(self, messages, role="writer"):
+        shown = "\n".join(m.text for m in messages)
+        self.prompts.append(shown)
+        return await self._give(self.reply, shown)
+
+    async def ask(self, schema, instructions, material):
+        self.asked.append((schema, material))
+        return await self._give(self.answers[schema], material)
+
+    async def embed(self, texts):
+        if self.down:
+            raise models.ModelsUnavailable("The model is down.")
+        return [words_as_vector(t) for t in texts]
+
+
+@pytest.fixture(autouse=True)
+def fake(monkeypatch):
+    model = FakeModel()
+    for name in ("write", "ask", "embed"):
+        monkeypatch.setattr(models, name, getattr(model, name))
+    for task in (jobs.save_memories, jobs.finish_summary):  # run jobs at once instead of in a worker
+        monkeypatch.setattr(task, "kiq", task.original_func, raising=False)
+    return model
+
+
+class Visitor:
+    """One browser."""
+
+    def __init__(self):
+        self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+
+    async def start(self):
+        assert (await self.http.post("/api/session", json={"over_18": True})).status_code == 201
+        cast = (await self.http.get("/api/building")).json()["characters"]
+        self.ids = {c["name"].split()[0]: c["id"] for c in cast}
+        return self
+
+    async def say(self, who, words):
+        response = await self.http.post(f"/api/characters/{self.ids[who]}/messages", json={"text": words})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    async def leave(self, who):
+        assert (await self.http.post(f"/api/characters/{self.ids[who]}/leave")).status_code == 202
+
+    async def notebook(self, who):
+        return (await self.http.get(f"/api/characters/{self.ids[who]}/notebook")).json()
+
+    async def forget(self, who, containing):
+        memory = next(m for m in (await self.notebook(who))["memories"] if containing in m["text"])
+        response = await self.http.delete(f"/api/memories/{memory['id']}")
+        assert response.status_code == 200
+        return response.json()
+
+    async def room(self, who) -> int:
+        async with Session() as db:
+            return await db.scalar(select(RoomMember.room_id).where(RoomMember.character_id == self.ids[who]))
+
+    async def user_id(self):
+        async with Session() as db:
+            return await db.scalar(select(Building.user_id).join(Character).where(Character.id == self.ids["Odile"]))
+
+
+@pytest.fixture
+async def visitor():
+    return await Visitor().start()
+
+
+@pytest.fixture
+async def stranger():
+    return await Visitor().start()
+
+
+async def all_messages(room_id: int) -> list[Message]:
+    async with Session() as db:
+        return list(await db.scalars(select(Message).where(Message.room_id == room_id).order_by(Message.id)))

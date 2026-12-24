@@ -1,0 +1,29 @@
+# Hearsay
+
+A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
+first.
+
+**Status:** milestone 1 of 7. Private chat, memory and "Forget this" work on a plain page. The game itself comes next.
+The full plan is in [hearsay-spec.md](hearsay-spec.md), and [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the
+code.
+
+## Run it
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and Node 24.
+
+```sh
+cp .env.example .env   # then add your OpenRouter key and a session secret
+make setup
+make dev               # http://localhost:5180
+```
+
+| Command | What it does |
+|---|---|
+| `make test` | All tests, with a fake model. Needs no key and costs nothing |
+| `make proof` | Milestone 1 with real models: remember, forget, ask again. Needs `make dev` running |
+| `make samples` | 10 replies from each writer model, side by side |
+
+## Safety
+
+For people aged 18 and over. All characters are AI and made up. Messages go to AI model providers through OpenRouter,
+so do not write real secrets. "Delete everything" removes all of a visitor's chats and memories.
