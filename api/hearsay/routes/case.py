@@ -18,6 +18,7 @@ from hearsay.db.tables import (
     CaseNight,
     CaseVisit,
     Character,
+    Hint,
     Memory,
     Message,
     Room,
@@ -26,7 +27,7 @@ from hearsay.db.tables import (
     WorldNote,
 )
 from hearsay.routes.auth import CurrentUser
-from hearsay.rules.nights import LAST_NIGHT, first_tellers
+from hearsay.rules.nights import LAST_NIGHT, first_teller
 from hearsay.rules.versions import BadSecret, Secret, says
 
 router = APIRouter(prefix="/api/case")
@@ -116,10 +117,15 @@ async def _known_already(db, building_id: int, secret: Secret) -> bool:
 
 async def _public(db: AsyncSession, case: Case, now: CaseNow, accusation: Accusation | None) -> dict:
     """What the user may see. While the case runs, nothing here says who visited whom or who told."""
-    mornings = await db.scalars(
-        select(CaseNight.finished)
-        .where(CaseNight.case_id == case.id, CaseNight.night <= case.night)
-        .order_by(CaseNight.night)
+    mornings = (
+        await db.scalars(
+            select(CaseNight.finished)
+            .where(CaseNight.case_id == case.id, CaseNight.night <= case.night)
+            .order_by(CaseNight.night)
+        )
+    ).all()
+    hints = await db.scalars(
+        select(Message).join(Hint, Hint.message_id == Message.id).where(Hint.case_id == case.id).order_by(Message.id)
     )
     closed = case.state == "closed"
     return {
@@ -131,6 +137,11 @@ async def _public(db: AsyncSession, case: Case, now: CaseNow, accusation: Accusa
         "values": case.values,
         "told": [{"character_id": who, "version": version} for who, version in now.sources.items()],
         "asked": None if case.asked_night is None else {"character_id": case.asked_id, "night": case.asked_night},
+        # The hints, word for word. Nothing is worked out here: the player has to do that.
+        "heard": [
+            {"character_id": m.character_id, "night": sum(when <= m.created for when in mornings), "text": m.text}
+            for m in hints
+        ],
         "news": [] if closed else sorted(now.has_news),
         "can_accuse": case.state == "day" and bool(now.hinted),
         "mornings": [when.isoformat() for when in mornings],  # so that a chat can show where a night was
@@ -258,7 +269,7 @@ async def accuse(body: Accuse, user: OpenUser) -> dict:
         accusation = Accusation(
             case_id=case.id,
             accused_id=body.character_id,
-            correct=body.character_id in first_tellers(now.tellings),
+            correct=body.character_id == first_teller(now.tellings),
         )
         db.add(accusation)
         case.state, case.closed = "closed", func.now()
@@ -329,6 +340,6 @@ async def reveal(user: CurrentUser) -> dict:
             )
         return {
             **await _public(db, case, await load(db, case), await db.get(Accusation, case.id)),
-            "first": sorted(first_tellers(tellings)),
+            "first": first_teller(tellings),
             "nights": nights,
         }

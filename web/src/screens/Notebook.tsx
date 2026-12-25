@@ -1,10 +1,14 @@
-// Your notebook, in 2B: what each neighbour remembers about you, where it came from, and "Forget this".
+// Your notebook, in 2B: what each neighbour remembers about you, where it came from, and "Forget this". On a phone it
+// also holds what you have heard, which a wide screen shows on the home page.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
-import { api, type Building, type Character, type Notebook } from '../api'
+import { api, type Building, type Case, type Character, type Notebook } from '../api'
+import { Heard } from '../case'
 import { Ask, BackHome, firstName, Line, Loading, Problem, Swatch, Title } from '../parts'
 
-export function NotebookScreen({ building, open }: { building: Building; open?: Character }) {
+const TAB = 'flex items-center gap-3 rounded-l-[3px] border-2 border-plum bg-mint px-2 py-1.5 font-sign font-bold aria-[current=page]:bg-white sm:border-r-0'
+
+export function NotebookScreen({ building, now, open }: { building: Building; now: Case | null; open?: Character }) {
   return (
     <main className="close-up">
       <div className="mx-auto max-w-[60rem] px-3 pt-4 pb-10 sm:px-8">
@@ -14,16 +18,25 @@ export function NotebookScreen({ building, open }: { building: Building; open?: 
           <p className="mt-1">What each neighbour remembers about you. In their words, “the neighbour” is you. If you make someone forget a thing, it is gone for good.</p>
         </header>
         <div className="grid items-start gap-x-0 sm:grid-cols-[13rem_minmax(0,1fr)]">
-          <nav aria-label="Whose memory" className="flex flex-wrap gap-2 pb-3 sm:flex-col sm:pb-0">
+          <nav aria-label="Pages" className="flex flex-wrap gap-2 pb-3 sm:flex-col sm:pb-0">
+            <a href="#/notebook" aria-current={open ? undefined : 'page'} className={`${TAB} lg:hidden`}><Swatch curtain="you" />What you’ve heard</a>
             {building.characters.map((c) => (
               <a key={c.id} href={`#/notebook/${c.id}`} aria-current={open?.id === c.id ? 'page' : undefined}
-                className="flex items-center gap-3 rounded-l-[3px] border-2 border-plum bg-mint px-2 py-1.5 font-sign font-bold aria-[current=page]:bg-white sm:border-r-0">
+                className={TAB}>
                 <Swatch curtain={c.curtain} />{firstName(c.name)}
               </a>
             ))}
           </nav>
           <div className="sheet min-h-[24rem] p-4 sm:p-7">
-            {open ? <Page key={open.id} person={open} /> : <p>Pick a neighbour to read what they remember about you.</p>}
+            {open ? <Page key={open.id} person={open} /> : (
+              <>
+                <section className="lg:hidden">
+                  <h2>What you’ve heard</h2>
+                  <div className="mt-3"><Heard now={now} characters={building.characters} /></div>
+                </section>
+                <p className="mt-6 lg:mt-0">Pick a neighbour to read what they remember about you.</p>
+              </>
+            )}
           </div>
         </div>
       </div>

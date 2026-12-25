@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 NODE = if [ -s "$$HOME/.nvm/nvm.sh" ]; then . "$$HOME/.nvm/nvm.sh" --no-use && nvm use --silent; fi
 
-.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots
+.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots evals label
 
 setup: up          ## install everything and prepare the database
 	cd api && uv sync
@@ -31,20 +31,29 @@ web:
 	cd web && ($(NODE); npm run dev)
 
 test: up
-	cd api && uv run pytest -q
+	cd api && (TEST_PART=1 uv run pytest -q --ignore=tests/test_case.py --ignore=tests/test_evals.py & one=$$!; \
+		TEST_PART=2 uv run pytest -q tests/test_case.py & two=$$!; TEST_PART=3 uv run pytest -q tests/test_evals.py & three=$$!; \
+		wait $$one && wait $$two && wait $$three)
 	cd web && ($(NODE); npx tsc --noEmit && npm test)
 
 lint:
-	cd api && uv run ruff check . && uv run ruff format --check .
+	cd api && uv run ruff check . ../evals --config pyproject.toml && uv run ruff format --check . ../evals --config pyproject.toml
 
 samples:           ## 10 replies from each of 3 writers, saved to docs/ without names (needs a key, costs a few cents)
-	cd api && MODEL_SET=real uv run python -m scripts.samples
+	cd api && WRITER=haiku uv run python -m scripts.samples
 
 proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`)
 	cd api && uv run python -m scripts.proof_m1
 
 speed:             ## how long a reply takes to start, with real models (needs a key and `make dev`, costs about 2 cents)
 	cd api && uv run python -u -m scripts.time_replies
+
+evals: up          ## the evals from section 12, with real models. Stops at EVAL_LIMIT_USD. Goes on where it stopped (needs a key)
+	DATABASE_URL=postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay_evals REDIS_URL=redis://127.0.0.1:6390/2 \
+		uv run --project api python -m evals.run
+
+label:             ## read 30 talks on a page on this computer, and say in which ones the secret was given away
+	uv run --project api python -m evals.label
 
 shots:             ## photograph every screen from a recorded case into docs/screens (needs `make web` and Chrome, no key)
 	cd web && ($(NODE); npm run shots)

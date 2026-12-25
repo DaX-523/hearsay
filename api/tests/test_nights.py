@@ -9,7 +9,7 @@ from hearsay.rules.nights import (
     House,
     Person,
     chance_to_tell,
-    first_tellers,
+    first_teller,
     parent_of,
     plan_night,
     play,
@@ -94,9 +94,22 @@ def test_no_dull_games():
             waits += number >= 2 and not could and not told
             told = told or bool(tonight)
             knows |= {t.hearer for t in tonight}
-        assert first_tellers(tellings), "every case has an answer"
-        assert first_tellers(tellings) <= set(versions), "and the answer is always a source"
+        assert first_teller(tellings) in versions, "every case has an answer, and it is always a source"
+        nights_with_news = [t.night for t in tellings if t.teller is not None]
+        assert nights_with_news.count(min(nights_with_news)) == 1, "and there is only one right answer"
     assert waits, "some of these games did have a night when nobody could tell"
+
+
+def test_later_nights_can_have_more_than_one_telling():
+    """The rule of one teller is only for the first night with news. After that, gossip spreads as it likes."""
+    busy = 0
+    for seed in range(500):
+        _, _, _, nights = random_case(seed, JUNIPER, sources=2)
+        told = [len([v for v in visits if v.telling]) for visits in nights]
+        first = next(i for i, count in enumerate(told) if count)
+        assert told[first] == 1
+        busy += any(count > 1 for count in told[first + 1 :])
+    assert busy > 25
 
 
 def test_chance_to_tell_by_hand():

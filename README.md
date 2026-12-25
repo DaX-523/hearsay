@@ -4,12 +4,16 @@ A building full of AI characters who gossip. Tell a few of them a secret, let so
 first.
 
 **Status:** milestone 3 of 7. You can play a full case on the real screens, and change who lives in the building. The
-evals come next, so there is no results table here yet. There are pictures of every screen in
-[docs/screens](docs/screens), an AI playtest of three
-cases in [docs/playtest.md](docs/playtest.md), and an AI test of the screens in
-[docs/screen_test.md](docs/screen_test.md).
-The full plan is in [hearsay-spec.md](hearsay-spec.md), and [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the
-code.
+evals are written but have not run yet. There are pictures of every screen in [docs/screens](docs/screens), an AI
+playtest of three cases in [docs/playtest.md](docs/playtest.md), and an AI test of the screens in
+[docs/screen_test.md](docs/screen_test.md). The full plan is in [hearsay-spec.md](hearsay-spec.md), and
+[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the code.
+
+## Results
+
+<!-- evals: written by `make evals`, do not edit -->
+The evals have not run yet, so there are no numbers here. The judge is not yet checked by hand.
+<!-- /evals -->
 
 ## Run it
 
@@ -21,13 +25,15 @@ make setup
 make dev               # http://localhost:5180
 ```
 
-The app uses the models from the spec and stops for the day at 0.50 dollars. `MODEL_SET=free` in `.env` lets a free
-model write the lines, only for trying things out. Haiku still does every check. No number in this file ever comes from
-that mode. The free provider may keep and train on what you type, so write made-up text only.
+The app stops for the day at 0.50 dollars. Haiku writes the lines and does every check. `WRITER=deepseek` in `.env` lets
+DeepSeek write the lines instead, and Haiku still does the checks. Every call asks OpenRouter to use only providers that
+do not keep or train on what you type.
 
 | Command | What it does |
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
+| `make evals` | The tests with real models that fill the table above. Stops at 3 dollars, and goes on where it stopped. Needs a key |
+| `make label` | A page on your own computer where you check the judge: 30 talks, two buttons |
 | `make shots` | Photographs every screen from a recorded case into `docs/screens`. Needs Chrome, and `make web` running. No key |
 | `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
 | `make speed` | How long a reply takes to start, with real models. Needs a key, and `make dev` running |

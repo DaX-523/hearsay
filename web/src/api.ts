@@ -37,6 +37,7 @@ export type Case = {
   values: string[] // the real detail first, then the 3 false ones
   told: { character_id: number; version: number }[]
   asked: { character_id: number; night: number } | null
+  heard: { character_id: number; night: number; text: string }[] // every hint so far, word for word
   news: number[] // people whose window is lit
   mornings: string[] // when each night was over
   can_accuse: boolean
@@ -49,7 +50,7 @@ export type Visit = {
   lines: { character_id: number; text: string }[]
   telling: { from: number; to: number; value: string; changed: boolean } | null
 }
-export type Reveal = Case & { first: number[]; nights: { night: number; visits: Visit[] }[] }
+export type Reveal = Case & { first: number | null; nights: { night: number; visits: Visit[] }[] }
 
 export class ApiError extends Error {
   constructor(

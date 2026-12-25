@@ -34,7 +34,7 @@ I replayed its steps with a script on both sizes after the fixes. All of them pa
 
 ## Left for you
 
-- It wanted a list of what you have **heard**, beside "You told". That would make the game easier, so I did not add it.
+- It wanted a list of what you have **heard**, beside "You told". You decided to add it afterwards.
 - Long texts stop at a limit without a word: secrets at 160 characters, names at 30, messages at 1,000.
 - An unfinished secret or neighbour is lost when you leave the screen.
 

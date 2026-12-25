@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { api, type Building, type Case, type Character } from '../api'
-import { EndCase, useCaseAction, Version } from '../case'
+import { EndCase, Heard, useCaseAction, Version } from '../case'
 import { Act, Ask, firstName, Pane, Problem, Swatch, Title } from '../parts'
 import { go } from '../route'
 
@@ -91,7 +91,7 @@ export function BuildingScreen({ building, now }: { building: Building; now: Cas
                   <span aria-hidden className="absolute bottom-0 left-[30%] h-[22%] w-[40%] border-2 border-b-0 border-plum bg-white shadow-[inset_0_-5px_0_#ffc46b]" />
                 </Pane>
                 <span className="mt-1 block font-sign text-lg leading-tight font-bold"><span className="mr-1 font-medium">2B</span> You</span>
-                <span className="quiet">Notebook: what they remember</span>
+                <span className="quiet">Notebook: <span className="lg:hidden">what you’ve heard</span><span className="hidden lg:inline">what they remember</span></span>
               </button>
             ) : home(flat)}
             below={
@@ -194,6 +194,11 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
             ))}
           </ul>
         )}
+      </section>
+      {/* On a phone this is in the notebook, so that the page stays short. */}
+      <section className="hidden lg:block">
+        <h3>What you’ve heard</h3>
+        <div className="mt-2"><Heard now={now} characters={characters} /></div>
       </section>
       <section>
         <h3>Your one question</h3>

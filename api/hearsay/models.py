@@ -1,6 +1,7 @@
 """The only file that calls a model. It saves the cost of every call and stops at the daily limit.
 
-A model is never switched in silence. When a backup answers, the log says so and `model_calls.backup_for` is set.
+A model is never switched in silence. We never ask for a backup. If another model answers anyway, the log says so and
+`model_calls.backup_for` is set.
 """
 
 import asyncio
@@ -9,6 +10,7 @@ import re
 import time
 from collections.abc import Sequence
 from dataclasses import replace
+from datetime import datetime
 
 import httpx
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
@@ -16,13 +18,13 @@ from langchain_openrouter import ChatOpenRouter
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from hearsay.config import EMBEDDING_SIZE, MODEL_SET, MODELS, ModelChoice, settings
+from hearsay.config import DEFAULT_WRITER, EMBEDDING_SIZE, MODELS, PROVIDER_RULES, WRITER, ModelChoice, settings
 from hearsay.db.session import Session
 from hearsay.db.tables import ModelCall
 
 EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"
 log = logging.getLogger("hearsay.models")
-_backups_allowed = True
+_eval_since: datetime | None = None  # set while evals run. They have their own limit and accept no other model
 RETRY_AFTER = (0.5, 1, 2)  # seconds
 
 
@@ -31,6 +33,10 @@ class ModelsUnavailable(Exception):
 
 
 class DailyLimitReached(ModelsUnavailable):
+    pass
+
+
+class EvalLimitReached(DailyLimitReached):
     pass
 
 
@@ -44,44 +50,56 @@ class NoCreditLeft(ModelsUnavailable):
         )
 
 
-def start_eval_mode() -> None:
-    """For numbers that go in the README: the models in the spec and no backup. If one fails, that scene fails."""
-    global _backups_allowed
-    if MODEL_SET != "real":
-        raise ModelsUnavailable("Evals only run with MODEL_SET=real. Free models are for trying things out.")
-    _backups_allowed = False
+def start_eval_mode(since: datetime) -> None:
+    """For numbers that go in the README: the models that people get, and no other. If one fails, that scene fails.
+
+    `since` is when this run of the evals began. Its limit counts from there, and the daily limit does not apply."""
+    global _eval_since
+    if WRITER != DEFAULT_WRITER:
+        raise ModelsUnavailable(f"Evals only run with the writer that people get. Set WRITER={DEFAULT_WRITER}.")
+    _eval_since = since
+
+
+async def spent(since) -> float:
+    async with Session() as db:
+        return float(
+            await db.scalar(select(func.coalesce(func.sum(ModelCall.cost), 0)).where(ModelCall.created >= since))
+        )
 
 
 async def spent_today() -> float:
-    start = func.date_trunc("day", func.now(), "UTC")
-    async with Session() as db:
-        return float(
-            await db.scalar(select(func.coalesce(func.sum(ModelCall.cost), 0)).where(ModelCall.created >= start))
-        )
+    return await spent(func.date_trunc("day", func.now(), "UTC"))
 
 
 async def _before_call() -> None:
     if not settings.openrouter_api_key:
         raise ModelsUnavailable("There is no OPENROUTER_API_KEY yet. Add it to .env and restart the API.")
-    if await spent_today() >= settings.daily_limit_usd:
+    if _eval_since:
+        if await spent(_eval_since) >= settings.eval_limit_usd:
+            raise EvalLimitReached(f"The evals have spent their {settings.eval_limit_usd:.2f} dollars.")
+    elif await spent_today() >= settings.daily_limit_usd:
         raise DailyLimitReached("Juniper House has used up its budget for today. Please come back tomorrow.")
 
 
 def _same(choice: ModelChoice, answered: str) -> bool:
-    """OpenRouter may add a date or a variant to the id, as in "nvidia/nemotron-3.5-super-vl-20261015:free"."""
-    return bool(re.fullmatch(re.escape(choice.id.removesuffix(":free")) + r"(-\d{8})?(:\w+)?", answered))
+    """OpenRouter may add a date to the id, as in "anthropic/claude-haiku-5.5-20261015"."""
+    return bool(re.fullmatch(re.escape(choice.id) + r"(-\d{8})?(:\w+)?", answered))
 
 
 async def _record(
-    role: str, tokens_in: int, tokens_out: int, cost: float | None, seconds: float, answered: str | None = None
+    role: str,
+    tokens_in: int,
+    tokens_out: int,
+    cost: float | None,
+    seconds: float,
+    answered: str | None = None,
 ) -> None:
     choice = MODELS[role]
     backup_for = None
     if answered and not _same(choice, answered):
         backup_for = choice.id
         log.warning("BACKUP MODEL: the %s should be %s, but %s answered", role, choice.id, answered)
-        known = choice.fallback and _same(choice.fallback, answered)
-        choice = choice.fallback if known else replace(choice, id=answered)
+        choice = replace(choice, id=answered)
     if cost is None:
         cost = (tokens_in * choice.usd_in + tokens_out * choice.usd_out) / 1_000_000
     async with Session.begin() as db:
@@ -96,11 +114,11 @@ async def _record(
                 seconds=seconds,
             )
         )
-    if backup_for and not _backups_allowed:
+    if backup_for and _eval_since:
         raise ModelsUnavailable(f"{backup_for} did not answer, and evals may not use another model.")
 
 
-def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
+def _chat(role: str, max_tokens: int, **provider_rules) -> ChatOpenRouter:
     choice = MODELS[role]
     return ChatOpenRouter(
         model=choice.id,
@@ -108,7 +126,7 @@ def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
         max_tokens=max_tokens,
         reasoning={"effort": choice.effort},
         timeout=60_000,  # milliseconds
-        model_kwargs={"models": [choice.id, choice.fallback.id]} if choice.fallback and _backups_allowed else {},
+        openrouter_provider={**PROVIDER_RULES, **provider_rules},
     )
 
 
@@ -172,7 +190,9 @@ async def ask[T: BaseModel](
     tokens. Keep it small: OpenRouter sets that much money aside while the call runs."""
 
     def build():
-        return _chat(role, room).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
+        # Without `require_parameters`, a provider that cannot keep to a fixed shape may answer, and ignore the shape.
+        chat = _chat(role, room, require_parameters=True)
+        return chat.with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
 
     result = await _invoke(role, build, [SystemMessage(instructions), HumanMessage(material)])
     if result["parsed"] is None:
@@ -190,7 +210,12 @@ async def embed(texts: list[str]) -> list[list[float]]:
             response = await client.post(
                 EMBEDDINGS_URL,
                 headers={"Authorization": f"Bearer {settings.openrouter_api_key}"},
-                json={"model": MODELS["embeddings"].id, "input": texts, "encoding_format": "float"},
+                json={
+                    "model": MODELS["embeddings"].id,
+                    "input": texts,
+                    "encoding_format": "float",
+                    "provider": PROVIDER_RULES,
+                },
             )
             response.raise_for_status()
             body = response.json()

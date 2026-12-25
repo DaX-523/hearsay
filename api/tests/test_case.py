@@ -16,7 +16,7 @@ from hearsay.graphs.night import Scene, SceneLine, pass_night, topic_for
 from hearsay.memory.extract import Fact, Facts
 from hearsay.routes.case import Suggestion
 from hearsay.routes.talk import Drafts, Ranking
-from hearsay.rules.nights import first_tellers, play
+from hearsay.rules.nights import first_teller, play
 from hearsay.rules.policy import STRAIGHT_QUESTION
 from hearsay.rules.versions import Secret, found_in
 from hearsay.safety import Reading, Verdict
@@ -94,14 +94,18 @@ async def test_a_full_case(visitor, fake, seed):
     assert hints.keys() == heard.keys()
     assert all(DAYS[heard[who]] in line for who, line in hints.items()), "each hint is in the version they heard"
 
-    first = first_tellers(real)
-    right = min(first)
+    said = (await visitor.call("GET", "/case"))["heard"]
+    assert {h["character_id"]: h["text"] for h in said} == hints, "what you've heard: every hint, word for word"
+    assert {h["character_id"]: h["night"] for h in said} == {t.hearer: t.night for t in real if t.teller}
+    assert all(set(h) == {"character_id", "night", "text"} for h in said), "and nothing about who told them"
+
+    right = first_teller(real)
     result = await visitor.call("POST", "/case/accuse", character_id=right)
     assert result["accusation"] == {"character_id": right, "correct": True} and result["state"] == "closed"
     await visitor.call("POST", "/case/accuse", 409, character_id=right)
 
     shown = await visitor.call("GET", "/case/reveal")
-    assert set(shown["first"]) == first and [n["night"] for n in shown["nights"]] == [1, 2, 3, 4, 5]
+    assert shown["first"] == right and [n["night"] for n in shown["nights"]] == [1, 2, 3, 4, 5]
     for telling in [t for t in real if t.teller]:
         [visit] = [
             v
@@ -336,7 +340,7 @@ async def test_accusing(visitor, fake, seed):
     [hearer] = case["news"]
     await visitor.say(visitor.names[hearer], "Good morning.")
     await visitor.call("POST", "/case/accuse", 422, character_id=hearer)  # not someone the user told
-    [innocent, *_] = {visitor.ids[who] for who in THREE} - first_tellers(await tellings())
+    [innocent, *_] = {visitor.ids[who] for who in THREE} - {first_teller(await tellings())}
     result = await visitor.call("POST", "/case/accuse", character_id=innocent)
     assert result["accusation"]["correct"] is False
 
@@ -346,7 +350,7 @@ async def test_nothing_says_who_visited_whom_before_the_reveal(visitor, seed):
     case = await visitor.night()
     await visitor.call("GET", "/case/reveal", 409)
     assert set(case) == {"id", "state", "night", "last_night", "sentence", "values", "told", "asked", "news",
-                         "mornings", "can_accuse", "accusation"}  # fmt: skip
+                         "heard", "mornings", "can_accuse", "accusation"}  # fmt: skip
     stream = await events.redis.xrange(f"hearsay:{await visitor.user_id()}:events")
     about_the_night = [f for _, f in stream if f["kind"] in ("night_started", "morning")]
     assert [f["data"] for f in about_the_night] == ["{}", '{"night": 1}']

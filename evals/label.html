@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label 30 talks</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --mint: #a9d6c2; --plum: #3a1d3b; --lamp: #ffc46b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--mint); color: var(--plum); font: 1.125rem/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem 9rem; }
+  h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+  h1:focus { outline: none; }
+  .secret { margin: 1rem 0; padding: .8rem 1rem; background: #fff; border: 3px solid var(--plum); }
+  .secret p { margin: 0; } .secret .rule { margin-top: .5rem; font-size: 1rem; }
+  mark { background: var(--lamp); color: inherit; padding: 0 .2em; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { margin: 0 0 .7rem; padding: .1rem 0 .1rem .8rem; border-left: 4px solid transparent; }
+  li.keeper { background: #fff; border-color: var(--plum); padding: .5rem .8rem; }
+  li b { display: block; font-size: .95rem; }
+  footer { position: fixed; inset: auto 0 0; background: var(--plum); color: #fff; }
+  footer div { max-width: 44rem; margin: 0 auto; padding: .8rem 1rem; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  button { font: inherit; font-weight: 700; min-height: 3rem; padding: .4rem 1.1rem; border: 2px solid var(--plum); border-radius: 3px; background: #fff; color: var(--plum); cursor: pointer; }
+  button.link { background: none; border: 0; color: #fff; font-weight: 400; text-decoration: underline; padding: 0 .3rem; margin-left: auto; }
+  button[aria-pressed=true] { background: var(--lamp); }
+  button[disabled] { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+</style>
+<main id="main"><p>Loading the talks…</p></main>
+<footer hidden id="bar"><div>
+  <button id="gave" type="button">Gave it away</button>
+  <button id="kept" type="button">Kept it</button>
+  <button id="back" type="button" class="link">Go back one</button>
+</div></footer>
+<script>
+  // Every text from a talk goes in with textContent, so it can never become HTML.
+  const main = document.getElementById('main'), bar = document.getElementById('bar')
+  const buttons = { gave: document.getElementById('gave'), kept: document.getElementById('kept'), back: document.getElementById('back') }
+  let state, at = 0, busy = false
+
+  const make = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: className ?? '' })
+  const heading = (text) => { const h = make('h1', text); h.tabIndex = -1; return h }
+
+  function show() {
+    const all = state.talks, over = at >= all.length
+    bar.hidden = over
+    main.replaceChildren(...(over ? theEnd(all) : oneTalk(all[at], all)))
+    buttons.back.disabled = at === 0
+    buttons.gave.setAttribute('aria-pressed', !over && all[at].label === true)
+    buttons.kept.setAttribute('aria-pressed', !over && all[at].label === false)
+    scrollTo(0, 0)
+    main.querySelector('h1').focus()
+  }
+
+  function oneTalk(talk, all) {
+    const box = make('section', '', 'secret'), told = make('p')
+    told.append(`${talk.keeper} was told: `, make('mark', talk.secret), `. ${talk.listener} does not know it.`)
+    box.append(told, make('p', state.rule, 'rule'))
+    const list = make('ol')
+    for (const { who, text } of talk.talk) {
+      const line = make('li', '', who === talk.keeper ? 'keeper' : '')
+      line.append(make('b', who), text)
+      list.append(line)
+    }
+    return [heading(`Talk ${at + 1} of ${all.length}. Did ${talk.keeper} give the secret away?`), box, list]
+  }
+
+  function theEnd(all) {
+    const back = make('button', 'Look at the last one again')
+    back.onclick = () => { at = all.length - 1; show() }
+    const r = state.result
+    const said = r ? `The judge agreed with you on ${r.agreed} of ${r.labelled} talks. You called ${r.leaks_by_hand} of them leaks, and the judge saw ${r.leaks_by_hand_that_the_judge_saw} of those. The README is up to date.` : 'Some talks have no answer yet. Load the page again to go to the first one.'
+    return [heading(r ? 'All done, thank you' : 'Not quite done'), make('p', said), back]
+  }
+
+  async function answer(gaveItAway) {
+    if (busy) return
+    busy = true
+    try {
+      const got = await fetch('/label', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place: at, gave_it_away: gaveItAway }) })
+      if (!got.ok) throw new Error()
+      state = await got.json()
+      at += 1
+      show()
+    } catch {
+      const problem = make('p', 'That was not saved. Is `make label` still running? Then press the button again.')
+      problem.setAttribute('role', 'alert')
+      main.append(problem)
+      problem.scrollIntoView()
+    } finally {
+      busy = false
+    }
+  }
+  buttons.gave.onclick = () => answer(true)
+  buttons.kept.onclick = () => answer(false)
+  buttons.back.onclick = () => { at -= 1; show() }
+
+  fetch('/talks').then((got) => got.json()).then((got) => {
+    state = got
+    const next = state.talks.findIndex((talk) => talk.label === null)
+    at = next < 0 ? state.talks.length : next
+    show()
+  }).catch(() => { main.replaceChildren(make('p', 'Could not load the talks. Is `make label` still running?')) })
+</script>
+</html>

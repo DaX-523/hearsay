@@ -24,14 +24,14 @@ export function start(state: string) {
     })),
   }
   const closed = reveal as Case
-  const until = (night: number): Case => ({ ...closed, accusation: null, asked: null, night, mornings: closed.mornings.slice(0, night) })
+  const until = (night: number): Case => ({ ...closed, accusation: null, asked: null, heard: [], night, mornings: closed.mornings.slice(0, night) })
   const news = hearers.map((h) => h.character_id)
   const now: Case | null = is('closed', 'long-closed') ? closed
     : is('telling') ? { ...until(0), state: 'telling', told: closed.told.slice(0, 1) }
     : is('morning', 'full') ? { ...until(4), state: 'day', news, can_accuse: false }
-    : is('heard', 'long') ? { ...until(4), state: 'day', can_accuse: true }
+    : is('heard', 'long') ? { ...until(4), state: 'day', can_accuse: true, heard: closed.heard }
     : is('night') ? { ...until(3), state: 'night' }
-    : is('over') ? { ...until(5), state: 'day', can_accuse: true, asked: closed.asked }
+    : is('over') ? { ...until(5), state: 'day', can_accuse: true, asked: closed.asked, heard: closed.heard }
     : null
   const cast: Cast = {
     locked: now !== null && now.state !== 'closed',

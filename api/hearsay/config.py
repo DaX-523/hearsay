@@ -25,37 +25,35 @@ class ModelChoice:
     usd_in: float  # per million tokens, used only when a response reports no cost
     usd_out: float
     effort: str = "none"  # reasoning effort. Sonnet 5.6 cannot go below "low"
-    fallback: "ModelChoice | None" = None  # OpenRouter uses it when the first one is down or over its free limit
 
 
 _HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
-# Only for trying things out by hand, never for a number in the README. Nemotron is free. It is limited to 50 calls a
-# day (1,000 after buying 10 dollars of credit), and its provider may keep what you type. After the limit DeepSeek takes
-# over, and the log says so. DeepSeek costs about 2 cents per 1,000 calls. Neither of them checks anything: Haiku does
-# that in both sets.
-_CHEAP = ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.013, 0.21)
-_FREE = ModelChoice("nvidia/nemotron-3.5-super-vl:free", 0, 0, fallback=_CHEAP)
-MODEL_SETS = {
-    "real": {"writer": _HAIKU, "helper": _HAIKU},
-    "free": {"writer": _FREE, "helper": _HAIKU},
-}
+# About 60 providers offer it, from 0.02 to 0.90 dollars for the input. This is a usual price.
+_DEEPSEEK = ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.075, 0.30)
+WRITERS = {"haiku": _HAIKU, "deepseek": _DEEPSEEK}
+DEFAULT_WRITER = "haiku"  # what people get, and the only writer that a number in the README may come from
+# Sent with every call. A provider that keeps or trains on what people write may not answer.
+PROVIDER_RULES = {"data_collection": "deny"}
 # These missed an unsafe message, on 25 Dec 2026. They may write lines, but they never judge a message, not even as a
 # backup. A test checks every set.
 FAILED_SAFETY = {
     "nvidia/nemotron-3.5-super-vl:free",  # 1 of the 12 in `make proof`
     "deepseek/deepseek-v4.1-flash-1214",  # none of the 12, but 1 of the 40 in evals/scenes
 }
-MODEL_SET = os.getenv("MODEL_SET") or "real"
-if MODEL_SET not in MODEL_SETS:
-    raise ValueError(f"MODEL_SET must be one of: {', '.join(MODEL_SETS)}")
+if os.getenv("MODEL_SET") not in (None, "", "real"):
+    raise ValueError("MODEL_SET is gone: free models may keep what people write. Use WRITER=haiku or WRITER=deepseek.")
+WRITER = os.getenv("WRITER") or DEFAULT_WRITER
+if WRITER not in WRITERS:
+    raise ValueError(f"WRITER must be one of: {', '.join(WRITERS)}")
 
 MODELS = {
-    **MODEL_SETS[MODEL_SET],
+    "writer": WRITERS[WRITER],  # every character line
+    "helper": _HAIKU,  # every check, whoever writes
+    "pusher": _HAIKU,  # evals only: the neighbour who tries to get the secret
     "judge": ModelChoice("openai/gpt-6.1-terra", 1.00, 5.00),
-    # The same in both sets, so memories saved with one still match in the other. It costs next to nothing.
     "embeddings": ModelChoice("openai/text-embedding-3-small", 0.02, 0.0),
     # Only for `make samples`, where you pick the writer.
-    "sample_deepseek": _CHEAP,
+    "sample_deepseek": _DEEPSEEK,
     "sample_sonnet": ModelChoice("anthropic/claude-sonnet-5.6", 2.00, 10.00, effort="low"),
 }
 EMBEDDING_SIZE = 1536
@@ -69,6 +67,7 @@ class Settings:
     database_url: str = os.getenv("DATABASE_URL", "postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay")
     redis_url: str = os.getenv("REDIS_URL", "redis://127.0.0.1:6390/0")
     daily_limit_usd: float = float(os.getenv("DAILY_LIMIT_USD") or 0.50)
+    eval_limit_usd: float = float(os.getenv("EVAL_LIMIT_USD") or 3)
     web_origins: tuple[str, ...] = tuple(
         os.getenv("WEB_ORIGINS", "http://localhost:5180,http://127.0.0.1:5180").split(",")
     )

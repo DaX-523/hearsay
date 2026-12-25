@@ -15,7 +15,7 @@ from itertools import combinations, product
 from hearsay.rules.nights import LAST_NIGHT, NO_DULL_GAMES_FROM, House, chance_to_tell
 from hearsay.rules.versions import CHANGE_CHANCE
 
-Odds = dict[frozenset[int], float]  # {who told on that night: how likely}
+Odds = dict[int, float]  # {who told on that night: how likely}
 
 
 def _visits(house: House, free: list[int], how_many: int, must_have: list | None) -> Iterator[tuple[list, float]]:
@@ -47,18 +47,17 @@ def odds(house: House, versions: dict[int, int], night: int, heard: dict[int, in
                 weight *= chances[way] if told else 1 - chances[way]
             if not tells and ways and night >= NO_DULL_GAMES_FROM:
                 tells = [max(ways, key=lambda way: (chances[way], way))]
-            if {hearer for _, hearer in tells} != set(heard):
-                continue
-            for teller, hearer in tells:
-                weight *= 1 - CHANGE_CHANCE if heard[hearer] == versions[teller] else CHANGE_CHANCE / 3
-            found[frozenset(teller for teller, _ in tells)] += weight
+            for teller, hearer in tells:  # only one of them really tells, and each is as likely as the others
+                if {hearer} == set(heard):
+                    same = heard[hearer] == versions[teller]
+                    found[teller] += weight / len(tells) * (1 - CHANGE_CHANCE if same else CHANGE_CHANCE / 3)
     total = sum(found.values())
-    return {tellers: weight / total for tellers, weight in found.items()}
+    return {teller: weight / total for teller, weight in found.items()}
 
 
 def accuse(odds: Odds) -> tuple[float, int]:
-    """The best person to name, and the chance that it is right. A tie for first has two right answers."""
-    return max((sum(p for told, p in odds.items() if who in told), who) for who in frozenset().union(*odds))
+    """The best person to name, and the chance that it is right."""
+    return max((chance, who) for who, chance in odds.items())
 
 
 def best_question(odds: Odds, honest: Collection[int]) -> int | None:
@@ -79,6 +78,6 @@ def best_question(odds: Odds, honest: Collection[int]) -> int | None:
 
 def after(odds: Odds, asked: int, told: bool) -> tuple[float, Odds]:
     """How likely this answer is, and what is left once it is known."""
-    left = {tellers: p for tellers, p in odds.items() if (asked in tellers) == told}
+    left = {teller: p for teller, p in odds.items() if (asked == teller) == told}
     share = sum(left.values())
-    return share, {tellers: p / share for tellers, p in left.items()} if share else {}
+    return share, {teller: p / share for teller, p in left.items()} if share else {}

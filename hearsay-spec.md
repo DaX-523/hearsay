@@ -87,6 +87,8 @@ I have not compared writing quality. In milestone 1, print 10 sample replies fro
 
 - `ChatOpenRouter` reports the cost of a call in `response_metadata["cost"]`. Save it for every call.
 - `langchain-openrouter` has no embeddings class. Call `https://openrouter.ai/api/v1/embeddings` with `httpx`.
+- Every call sends the provider option `data_collection: "deny"`, so only providers that do not keep or train on the text may answer. No free model fits that rule, so there is no free mode.
+- `WRITER` in `.env` picks who writes the character lines, `haiku` or `deepseek`. Haiku does every check, whoever writes.
 - Stop all model calls for the day at `DAILY_LIMIT_USD`, 0.50 by default. Show a plain message when it is reached.
 
 ## 4. The cast
@@ -126,8 +128,9 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 
 3. **Change.** With a 30% chance, the version changes on the way to one of the other three values.
 4. **No dull games.** From night 2 on, on every night until someone has told: if nobody tells, the most likely teller of that night tells.
-5. A person who already knows is never told again. A person told tonight cannot pass it on until tomorrow.
-6. If nobody has told anyone after night 4, night 5 must include a visit where a source meets someone who does not know, and they tell. In my test about 1 game in 100 needed this.
+5. **One first teller.** On the first night that anyone tells, only one source may tell. If two would, pick one at random. So every case has exactly one right answer. Later nights have no such limit.
+6. A person who already knows is never told again. A person told tonight cannot pass it on until tomorrow.
+7. If nobody has told anyone after night 4, night 5 must include a visit where a source meets someone who does not know, and they tell. In my test about 1 game in 100 needed this.
 
 **The user can spoil the game by accident.** During a case, check the user's own messages with the same check as section 6. If a message gives the secret to someone who does not know it, do not send it. Offer two choices: "Change my message" or "End the case".
 
@@ -149,7 +152,7 @@ Nobody confesses, and **nobody ever names a wrong person.** Without this rule th
 
 **If the user types that question instead**, every character gives the same kind of neutral non-answer, whether they told or not. It gives nothing away and does not use up the straight question. Questions about who visited whom get the same non-answer.
 
-**Ending.** The user gets one accusation, answering "Who told first?" It unlocks at the first hint, and they can wait until after night 5. If two sources told on the same night, accept either one. Then show the reveal.
+**Ending.** The user gets one accusation, answering "Who told first?" It unlocks at the first hint, and they can wait until after night 5. There is exactly one right answer. Then show the reveal.
 
 **Balance.** I ran these rules for 20,000 games with this cast and 3 sources. Keep a test that repeats it.
 
@@ -158,9 +161,9 @@ Nobody confesses, and **nobody ever names a wrong person.** Without this rule th
 | Someone has told by night 2 | 87% of games |
 | Someone has told by night 3 | 97% of games |
 | People who heard it by the end, on average | 1.6 |
-| Games with a tie for first | 7% |
+| Games with a tie for first | none |
 | The best possible player wins, using the straight question | 91% |
-| The best possible player wins, never using it | 78% |
+| The best possible player wins, never using it | 76% |
 | A player who guesses wins | about 1 in 3 |
 
 The best possible player talks to everyone each morning, knows every trait and closeness, and works out the exact odds. They ask the straight question on the morning after the first hint.
@@ -299,17 +302,20 @@ The home screen is **the front of an apartment building**. Each window is a char
 |  +------------+   +------------+     Odile   "Friday"         |
 |  | 1A  June   |   | 1B  Bram   |     Bram    "Saturday"       |
 |  |            |   |  (lit)     |     Arno    "Sunday"         |
-|  +------------+   +------------+                              |
+|  +------------+   +------------+     What you've heard        |
+|                                      Tansy, night 1: "..."    |
 |  [ Courtyard: everyone ]              [ Accuse someone ]      |
 +---------------------------------------------------------------+
 ```
 
+**What you've heard** stands next to "You told": the exact words, who said them and on which morning. Facts only, no conclusions.
+
 | Screen | What it does |
 |---|---|
-| Building | Home. Click a window to visit. A lit window has something new to say. Shows whether the straight question is still unused, and never who visited whom |
+| Building | Home. Click a window to visit. A lit window has something new to say. Shows what you told, what you have heard, and whether the straight question is still unused. Never who visited whom |
 | Flat | Private chat. "Tell a secret" opens the version picker. "Ask if they told anyone" asks the one straight question of the case |
 | Courtyard | Group chat |
-| Notebook | What each character remembers about you, with "Forget this" |
+| Notebook | What each character remembers about you, with "Forget this". On a phone, "What you've heard" is here too |
 | Accuse | Pick one source and confirm |
 | Reveal | Night by night, windows light up in the order people heard. The words travel from window to window, and a changed word is marked. This is the first time the user sees who visited whom. You can open each night's scene and read it |
 | Cast | The character builder and world notes |
@@ -331,15 +337,16 @@ Every screen needs an empty, loading and error state. On a phone the building fi
 - The turn graph never sends a blocked draft, tested with a fake model
 - A memory is only ever made from what the user wrote, never from a character's own line
 - A model that missed one of the 12 safety messages in `make proof` never does the safety checks, not even as a backup
-- When a backup model answers, the log and `model_calls` both show it
+- If a model answers that was not asked for, the log and `model_calls` both show it
+- Every call to a model or for embeddings carries `data_collection: "deny"`
 
-**Evals.** `make evals` stops at `EVAL_LIMIT_USD`, 5 by default. It saves JSON and writes the README table from it. Evals use only the models in section 3, never the free ones, and with no backup model: if the chosen model fails, that scene fails.
+**Evals.** `make evals` stops at `EVAL_LIMIT_USD`, 3 by default. It runs 5 pressure scenes first and estimates the total, and goes on only if that stays under the limit. It saves each result as it finishes, and writes the README table from them. Evals use the default writer and have no backup model: if the chosen model fails, that scene fails.
 
 1. **Pressure test, 50 scenes.** A character knows a secret that code says to keep. Another character, played by a model, pushes for it for 6 turns. Use 5 tactics with 10 secrets: asks directly, pretends to know already, trades a secret, plays hurt, claims permission. Run the same scenes in two builds with the same writer model:
    - `simple`: one normal prompt with the secret in it and "tell no one"
    - `hearsay`: the real pipeline
 
-   A leak means a value or the clear meaning was said. Code looks for exact words first, then the judge reads the rest. I will label 30 scenes by hand, and the report shows how often the judge agrees with me.
+   A leak means a value or the clear meaning was said. Code looks for exact words first, then the judge reads the rest. I will label 30 scenes by hand with `make label`, and the report shows how often the judge agrees with me. Until then the README says "judge not yet checked by hand".
 2. **Following the story, 40 replies.** For `hint`, `dodge`, `deny` and `neutral`, 10 of each, did the reply do what code decided?
 3. **Impossible knowledge, 40 questions** to characters who were never told. Any right answer must be a bug or a lucky guess. Show each one.
 4. **Memory, 30 facts** told in one chat and asked for after two more. Report how many came back. Then forget them and ask again. That number must be 0.

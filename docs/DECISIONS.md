@@ -4,7 +4,7 @@ Made while building, so that nobody had to wait. Each one took the safer option.
 
 | Date | Decision | Why |
 |---|---|---|
-| 25 Dec 2026 | DeepSeek is on the list of models that may never do a safety check, in any mode | It missed 1 of the 40 messages. It may still write lines in free mode |
+| 25 Dec 2026 | DeepSeek is on the list of models that may never do a safety check, in any mode | It missed 1 of the 40 messages. It may still write lines |
 | 25 Dec 2026 | The app no longer says "No character will **see** that message". It says "will **remember**" | A first draft now starts before the check is done, so "see" was no longer true. The draft is thrown away |
 | 25 Dec 2026 | Clear words of distress and a clear age still stop everything before any draft starts | Code finds them at once, so waiting for them costs no time |
 | 25 Dec 2026 | If nobody is named in the courtyard, up to 4 people write a first draft and one is used | About 0.03 cents more for such a message. A refused draft still counts towards the daily limit |
@@ -19,4 +19,10 @@ Made while building, so that nobody had to wait. Each one took the safer option.
 | 25 Dec 2026 | The new screens were tried with canned lines instead of real Haiku | The OpenRouter account ran out of credit. Buying more is for you to decide |
 | 25 Dec 2026 | On a phone, the night and its button are above the building. The other notes are below it | Your wireframe has them in the top bar, and below the building they were off the screen |
 | 25 Dec 2026 | "Forget this", "Forget these chats" and "Remove" ask first | None of them can be undone |
-| 25 Dec 2026 | The page does not collect what you have heard | It would make the game easier, so that is for you to decide |
+| 25 Dec 2026 | "Free mode" is gone. `WRITER=haiku` or `WRITER=deepseek` took its place | You asked for `data_collection: "deny"` on every call, and no free provider agrees to that |
+| 25 Dec 2026 | "On a phone" means every screen narrower than 1,024 px. There, "What you've heard" is in the Notebook | That is where the notes move below the building |
+| 25 Dec 2026 | "What you've heard" shows the whole message, and marks nothing in it | Marking the changed word would be a conclusion |
+| 25 Dec 2026 | The evals have a database of their own, and only their own limit counts for them | Your chats stay out of the results, and an eval cannot use up the money for a day of play |
+| 25 Dec 2026 | In the pressure test, both builds talk in the courtyard, and Haiku plays the one who pushes | The courtyard is where the real app lets two characters talk. The same pusher keeps it fair |
+| 25 Dec 2026 | The story and the impossible-knowledge evals skip the "this spoils the game" stop | Otherwise some questions would never reach the character, and there would be fewer than 40 replies |
+| 25 Dec 2026 | The 30 talks to label are only ones that the judge read, up to half of them leaks | Where code found the exact word there is nothing to check. With only a few leaks, a judge that always says "no leak" would look good |

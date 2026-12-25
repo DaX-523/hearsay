@@ -114,6 +114,8 @@ def plan_night(house: House, before: Iterable[Telling], night: int, seed: int) -
                     tells.add((teller, hearer))
     if not tells and chances and nobody_told_yet and night >= NO_DULL_GAMES_FROM:
         tells.add(max(chances, key=lambda way: (chances[way], way)))
+    if len(tells) > 1 and nobody_told_yet:
+        tells = {rng.choice(sorted(tells))}  # so "Who told first?" has one right answer in every case
 
     visits = []
     for pair in pairs:
@@ -135,11 +137,11 @@ def parent_of(telling: Telling, tellings: Iterable[Telling]) -> Telling | None:
     return next(other for other in tellings if other.hearer == telling.teller and other.night < telling.night)
 
 
-def first_tellers(tellings: Iterable[Telling]) -> set[int]:
-    """The right answers to "Who told first?". There are two when two sources told on the same night."""
+def first_teller(tellings: Iterable[Telling]) -> int | None:
+    """The one right answer to "Who told first?", or None while nobody has told anyone."""
     passed_on = [telling for telling in tellings if telling.teller is not None]
-    first = min((telling.night for telling in passed_on), default=None)
-    return {telling.teller for telling in passed_on if telling.night == first}
+    first = min(passed_on, key=lambda telling: telling.night, default=None)
+    return first.teller if first else None
 
 
 def play(house: House, versions: dict[int, int], seed: int) -> tuple[list[Telling], list[list[Visit]]]:

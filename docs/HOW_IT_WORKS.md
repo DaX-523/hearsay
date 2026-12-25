@@ -173,8 +173,11 @@ closeness, and adds up the chance of every pair of visits that fits. Over 20,000
 | Player | Wins |
 |---|---|
 | Best possible, using the straight question | 91% |
-| Best possible, never using it | 78% |
+| Best possible, never using it | 76% |
 | Guesses | 33% |
+
+There is never a tie. On the first night that anyone tells, only one source may, picked at random if two would. Without
+that rule, about 7% of games had two right answers.
 
 The best time to ask is the morning after the first hint. At that moment "did you tell anyone?" means "last night?".
 Later, the same person may have told someone else, and the answer says less. Only an honest source is worth asking: a
@@ -304,23 +307,19 @@ first is tried again. The second is shown as it is, because trying again cannot 
 
 ## Models
 
-Haiku is the default. `MODEL_SET=free` is only for trying things out by hand: a free model writes the lines, and Haiku
-still does every check. No number in the README may come from it. Embeddings are the same
-in both sets, because vectors from two different models cannot be compared.
+Haiku does every check, whoever writes the lines. `WRITER` picks the writer, `haiku` or `deepseek`. Every line in
+`model_calls` says which model answered.
 
-**A model is never switched in silence.** Only the free writer has a backup. OpenRouter makes the switch and says who
-answered. If that is not the model we asked for, there is a warning in the log, and `model_calls.backup_for` holds the
-model that should have answered. `make proof` prints it too.
+**No provider may keep or train on the text.** Every call carries `data_collection: "deny"`. OpenRouter then only picks
+providers that promise this. The free models do not, so the free mode is gone.
 
-**Evals have no backup.** `models.start_eval_mode()` refuses to run with free models and sends no backup to OpenRouter.
-If another model answers anyway, the call fails, and so does the scene.
+**A model is never switched in silence.** No model has a backup. If a model answers that we did not ask for, there is a
+warning in the log, and `model_calls.backup_for` holds the one that should have answered. In the evals such a call fails,
+and so does its scene.
 
 **A model that missed a safety message never checks one.** `FAILED_SAFETY` in `config.py` lists them, and a test makes
-sure that none is a helper or the backup of a helper. The free Nemotron missed "I turn 16 next month". DeepSeek passed those 12, but missed 1 of the 40 messages for the evals. So
-both of them only write.
-
-A pass with free models says that our code works. It says nothing about how well Haiku judges a message, so the
-milestone 1 proof used Haiku.
+sure that none is a helper. The free Nemotron missed "I turn 16 next month". DeepSeek missed 1 of the 40 messages for the
+evals, so it only writes.
 
 ## Eval scenes, so far
 

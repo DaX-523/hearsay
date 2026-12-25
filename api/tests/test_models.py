@@ -1,6 +1,7 @@
 """The real functions in models.py, with only the network replaced."""
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -8,10 +9,10 @@ import sys
 import httpx
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 import hearsay.models
-from hearsay.config import EMBEDDING_SIZE, FAILED_SAFETY, MODEL_SETS, Settings
+from hearsay.config import EMBEDDING_SIZE, FAILED_SAFETY, MODELS, WRITERS, Settings
 from hearsay.db.session import Session
 from hearsay.db.tables import ModelCall
 from scripts import samples
@@ -56,57 +57,79 @@ async def test_the_cost_is_worked_out_when_none_is_reported(real, monkeypatch):
     assert (await calls())[0].cost == pytest.approx(0.00015)
 
 
-async def test_a_backup_never_answers_in_silence(real, monkeypatch, caplog):
-    free = MODEL_SETS["free"]["writer"]
-    monkeypatch.setitem(real.MODELS, "writer", free)
-    sent = real._chat("writer", 100)._default_params
-    assert (sent["model"], sent["models"]) == (free.id, [free.id, free.fallback.id])
-    assert free.id.endswith(":free") and sent["reasoning"] == {"effort": "none"}
-    for answered in (free.id, "nvidia/nemotron-3.5-super-vl-20261015:free"):
+async def test_another_model_never_answers_in_silence(real, monkeypatch, caplog):
+    haiku = WRITERS["haiku"]
+    for answered in (haiku.id, f"{haiku.id}-20261015"):
         monkeypatch.setattr(real, "_chat", lambda *_, name=answered: Chat(model_name=name))
         await real.write([HumanMessage("Hi")])
-    assert caplog.records == [] and {(c.model, c.backup_for, c.cost) for c in await calls()} == {(free.id, None, 0)}
-    for answered in (free.fallback.id, "someone/else"):
-        monkeypatch.setattr(real, "_chat", lambda *_, name=answered: Chat(model_name=name))
-        await real.write([HumanMessage("Hi")])
-        assert "BACKUP MODEL" in caplog.text and f"{answered} answered" in caplog.text
-        last = (await calls())[-1]
-        assert (last.model, last.backup_for) == (answered, free.id)
-    assert (await calls())[2].cost > 0, "at the price of the backup"
+    assert caplog.records == []
+    assert {(c.model, c.backup_for) for c in await calls()} == {(haiku.id, None)}
+    monkeypatch.setattr(real, "_chat", lambda *_: Chat(model_name="someone/else"))
+    await real.write([HumanMessage("Hi")])
+    assert "BACKUP MODEL" in caplog.text and "someone/else answered" in caplog.text
+    last = (await calls())[-1]
+    assert (last.model, last.backup_for) == ("someone/else", haiku.id)
 
 
-async def test_evals_have_no_backup(real, monkeypatch):
-    free = MODEL_SETS["free"]["writer"]
-    monkeypatch.setitem(real.MODELS, "writer", free)
-    real.start_eval_mode()
-    assert "models" not in real._chat("writer", 100)._default_params
-    monkeypatch.setattr(real, "_chat", lambda *_: Chat(model_name=free.fallback.id))
+def test_no_call_may_go_to_a_provider_that_keeps_what_people_write(real):
+    for role in real.MODELS:
+        if role != "embeddings":  # test_embeddings looks at that one
+            sent = real._chat(role, 100)._default_params
+            assert sent["provider"]["data_collection"] == "deny" and "models" not in sent, "and we ask for no backup"
+    shaped = real._chat("helper", 100, require_parameters=True)._default_params["provider"]
+    assert shaped == {"data_collection": "deny", "require_parameters": True}
+
+
+async def now():
+    async with Session() as db:
+        return await db.scalar(select(func.now()))
+
+
+async def test_evals_accept_no_other_model(real, monkeypatch):
+    real.start_eval_mode(await now())
+    monkeypatch.setattr(real, "_chat", lambda *_: Chat(model_name="someone/else"))
     with pytest.raises(real.ModelsUnavailable, match="may not use another model"):
         await real.write([HumanMessage("Hi")])
-    assert (await calls())[0].backup_for == free.id, "it is still paid for, so it is still saved"
+    assert (await calls())[0].backup_for == WRITERS["haiku"].id, "it is still paid for, so it is still saved"
 
 
-def test_evals_refuse_free_models(real, monkeypatch):
-    monkeypatch.setattr(real, "MODEL_SET", "free")
-    with pytest.raises(real.ModelsUnavailable, match="MODEL_SET=real"):
-        real.start_eval_mode()
+async def test_evals_refuse_a_writer_that_people_do_not_get(real, monkeypatch):
+    monkeypatch.setattr(real, "WRITER", "deepseek")
+    with pytest.raises(real.ModelsUnavailable, match="WRITER=haiku"):
+        real.start_eval_mode(await now())
+
+
+async def test_evals_have_their_own_limit(real, monkeypatch):
+    monkeypatch.setattr(real, "_chat", lambda *_: Chat(cost=2.5))
+    await real.write([HumanMessage("Hi")])  # over the daily limit already
+    real.start_eval_mode(await now())
+    monkeypatch.setattr(real, "settings", Settings(openrouter_api_key="test", eval_limit_usd=3))
+    for _ in range(2):  # 0 and then 2.50 dollars spent by this run
+        await real.write([HumanMessage("Hi")])
+    with pytest.raises(real.EvalLimitReached, match="3.00 dollars"):
+        await real.write([HumanMessage("Hi")])
 
 
 def test_a_model_that_missed_a_safety_message_never_checks_one():
-    for choices in MODEL_SETS.values():
-        judge = choices["helper"]
-        while judge:
-            assert judge.id not in FAILED_SAFETY
-            judge = judge.fallback
+    assert MODELS["helper"].id not in FAILED_SAFETY
+    assert WRITERS["deepseek"].id in FAILED_SAFETY, "it may write lines, and nothing else"
 
 
-def test_haiku_is_the_default_and_the_day_stops_at_50_cents():
-    """What a new clone gets, with no .env and nothing set."""
-    code = "from hearsay import config as c; print(c.MODEL_SET, c.MODELS['writer'].id, c.settings.daily_limit_usd)"
-    clean = {k: v for k, v in os.environ.items() if k not in ("MODEL_SET", "DAILY_LIMIT_USD")}
+def in_a_new_process(**env):
+    """What the settings are with no .env, and with only these set."""
+    code = "from hearsay import config as c; s = c.settings; m = c.MODELS; "
+    code += "print(m['writer'].id, m['helper'].id, s.daily_limit_usd, s.eval_limit_usd)"
+    clean = {k: v for k, v in os.environ.items() if k not in ("WRITER", "DAILY_LIMIT_USD", "EVAL_LIMIT_USD")} | env
     code = "import pathlib; pathlib.Path.exists = lambda _: False; " + code
-    out = subprocess.run([sys.executable, "-c", code], env=clean, capture_output=True, text=True, check=True).stdout  # noqa: S603
-    assert out.split() == ["real", "anthropic/claude-haiku-5.5", "0.5"]
+    return subprocess.run([sys.executable, "-c", code], env=clean, capture_output=True, text=True)  # noqa: S603
+
+
+def test_what_a_new_clone_gets():
+    haiku, deepseek = WRITERS["haiku"].id, WRITERS["deepseek"].id
+    assert in_a_new_process().stdout.split() == [haiku, haiku, "0.5", "3.0"]
+    assert in_a_new_process(WRITER="deepseek").stdout.split()[:2] == [deepseek, haiku], "Haiku still does the checks"
+    assert "WRITER must be one of" in in_a_new_process(WRITER="nemotron").stderr
+    assert "MODEL_SET is gone" in in_a_new_process(MODEL_SET="free").stderr, "never another model in silence"
 
 
 async def test_samples_hides_the_names_of_the_three_writers(fake, tmp_path):
@@ -135,6 +158,7 @@ async def test_no_key_gives_a_plain_message(real, monkeypatch):
 async def test_embeddings(real, monkeypatch):
     def answer(request):
         assert request.headers["authorization"].startswith("Bearer ")
+        assert json.loads(request.content)["provider"] == {"data_collection": "deny"}
         rows = [{"index": i, "embedding": [float(i)] * EMBEDDING_SIZE} for i in (1, 0)]
         return httpx.Response(200, json={"data": rows, "usage": {"prompt_tokens": 7, "cost": 0.0001}})
 

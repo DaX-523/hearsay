@@ -6,12 +6,15 @@ import math
 import os
 import re
 
-os.environ["DATABASE_URL"] = "postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay_test"
-os.environ["REDIS_URL"] = "redis://127.0.0.1:6390/1"
+# Parts of the tests can run at the same time, each with its own TEST_PART: 1, 2 or 3.
+PART = int(os.getenv("TEST_PART", "1"))
+DATABASE = f"hearsay_test_{PART}"
+os.environ["DATABASE_URL"] = f"postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/{DATABASE}"
+os.environ["REDIS_URL"] = f"redis://127.0.0.1:6390/{PART + 12}"
 os.environ["OPENROUTER_API_KEY"] = "test-key-that-is-never-sent"
 os.environ["SESSION_SECRET"] = "test-secret"  # noqa: S105
 os.environ["DAILY_LIMIT_USD"] = "2"
-os.environ["MODEL_SET"] = "real"
+os.environ["WRITER"] = "haiku"
 
 import httpx  # noqa: E402
 import psycopg  # noqa: E402
@@ -36,8 +39,8 @@ from hearsay.secrecy import About, Told  # noqa: E402
 @pytest.fixture(scope="session", autouse=True)
 def database():
     with psycopg.connect("postgresql://hearsay:hearsay@127.0.0.1:5440/postgres", autocommit=True) as db:
-        db.execute("DROP DATABASE IF EXISTS hearsay_test WITH (FORCE)")
-        db.execute("CREATE DATABASE hearsay_test")
+        db.execute(f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
+        db.execute(f"CREATE DATABASE {DATABASE}")
     command.upgrade(Config("alembic.ini"), "head")
 
 

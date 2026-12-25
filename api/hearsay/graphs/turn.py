@@ -44,6 +44,7 @@ class Turn(TypedDict, total=False):
     draft: str
     problem: str | None
     rewrites: int
+    blocked: int  # how many drafts were not said. The evals count them
     message_id: int | None
 
 
@@ -102,10 +103,11 @@ async def check(state: Turn) -> Turn:
     if problem is None:
         return {"problem": None}
     log.warning("blocked a line from character %s: %s", state["character_id"], problem)
+    blocked = state.get("blocked", 0) + 1
     if state["rewrites"] >= MAX_REWRITES:
         line = secrecy.fixed_line(seen.decision, case.secret, seen.safe_line) if case else seen.safe_line
-        return {"problem": None, "draft": safety.safe_line(line, state["reading"])}
-    return {"problem": problem, "rewrites": state["rewrites"] + 1}
+        return {"problem": None, "draft": safety.safe_line(line, state["reading"]), "blocked": blocked}
+    return {"problem": problem, "rewrites": state["rewrites"] + 1, "blocked": blocked}
 
 
 async def wait(state: Turn) -> Turn:

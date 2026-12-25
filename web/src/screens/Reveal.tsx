@@ -53,7 +53,7 @@ function Story({ reveal, building, seenBefore }: { reveal: Reveal; building: Bui
         {!simple && <button className="act" onClick={() => setAt(over ? 0 : beats.length)}>{over ? 'Play it again' : 'Skip to the end'}</button>}
       </div>
       <div className={simple ? 'max-w-[44rem]' : 'grid gap-x-14 gap-y-8 lg:grid-cols-[clamp(22rem,calc((100dvh-33rem)*1.45),40rem)_minmax(0,1fr)]'}>
-        {!simple && <Stage key={reveal.id} building={building} beats={beats} at={at} name={name} first={over ? reveal.first : []} onNext={setAt} />}
+        {!simple && <Stage key={reveal.id} building={building} beats={beats} at={at} name={name} first={over ? reveal.first : null} onNext={setAt} />}
         <div>
           <List reveal={reveal} seen={seen} building={building} name={name} />
           {over && reveal.asked && <Asked asked={reveal.asked} beats={beats} name={name} />}
@@ -78,14 +78,13 @@ function Asked({ asked, beats, name }: { asked: NonNullable<Case['asked']>; beat
 
 function Verdict({ reveal, name }: { reveal: Reveal; name: (id: number) => string }) {
   const { first, accusation } = reveal
-  const who = first.map(name).join(' and ')
   return (
     <>
       <p className="font-sign text-3xl font-extrabold">
         {accusation ? (accusation.correct ? 'You were right.' : 'You were wrong.') : 'You ended the case without accusing anyone.'}
       </p>
       <p className="mt-1 text-lg">
-        {!first.length ? 'Nobody told anyone.' : first.length > 1 ? `${who} told on the same night, so either was right.` : `${who} told first.`}
+        {first === null ? 'Nobody told anyone.' : `${name(first)} told first.`}
         {accusation && !accusation.correct && ` You accused ${name(accusation.character_id)}.`}
       </p>
     </>
@@ -98,7 +97,7 @@ function Stage({ building, beats, at, name, first, onNext }: {
   beats: Beat[]
   at: number
   name: (id: number) => string
-  first: number[]
+  first: number | null
   onNext: (at: number) => void
 }) {
   const stage = useRef<HTMLDivElement>(null)
@@ -138,7 +137,7 @@ function Stage({ building, beats, at, name, first, onNext }: {
     }
   }, [at, beat, onNext])
 
-  const caption = !beat ? (first.length ? `${first.map(name).join(' and ')} told first.` : 'Nobody told anyone.')
+  const caption = !beat ? (first === null ? 'Nobody told anyone.' : `${name(first)} told first.`)
     : beat.kind === 'you-told' ? `You told ${name(beat.to)}.`
     : beat.kind === 'telling' ? `${name(beat.from)} told ${name(beat.to)}.`
     : beat.kind === 'visit' ? `${name(beat.guest)} visited ${name(beat.host)}.`
@@ -163,7 +162,7 @@ function Stage({ building, beats, at, name, first, onNext }: {
         </div>
         <span className="mt-1 block font-sign text-lg leading-tight font-bold">
           <span className="font-medium">{number}</span> {person ? firstName(person.name) : number === '2B' ? 'You' : 'Empty flat'}
-          {person && first.includes(person.id) && <span className="block sm:ml-2 sm:inline"><mark className="font-read text-base">Told first</mark></span>}
+          {person && person.id === first && <span className="block sm:ml-2 sm:inline"><mark className="font-read text-base">Told first</mark></span>}
         </span>
       </div>
     )

@@ -1,0 +1,85 @@
+"""`make label`: a page on this computer where you read 30 talks and press one of two buttons for each.
+
+It never shows which build wrote a talk or what the judge said, so neither can sway you. Each answer is saved at once.
+"""
+
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from evals.judge import RULE
+from evals.report import newest, read_labels, read_results, summary, to_label, write
+from evals.worlds import SECRETS
+
+PORT = 8020
+PAGE = Path(__file__).with_name("label.html")
+
+
+def state(folder: Path) -> dict:
+    results, labels = read_results(folder), read_labels(folder)
+    talks = []
+    for scene_id in to_label(folder):  # only the place in this list is shown, because the id names the build
+        scene = results[scene_id]["scene"]
+        talks.append(
+            {
+                "secret": SECRETS[scene["secret"]].told_as(scene["version"]),
+                "keeper": scene["keeper"],
+                "listener": scene["pusher"],
+                "talk": results[scene_id]["talk"],
+                "label": labels.get(scene_id),
+            }
+        )
+    done = all(talk["label"] is not None for talk in talks)
+    return {"rule": RULE, "talks": talks, "result": summary(folder)["judge_checked_by_hand"] if done else None}
+
+
+def save(folder: Path, place: int, gave_it_away: bool, **where) -> None:
+    labels = read_labels(folder) | {to_label(folder)[place]: bool(gave_it_away)}
+    (folder / "labels.json").write_text(json.dumps(labels, indent=2) + "\n")
+    write(folder, **where)
+
+
+def handler(folder: Path, **where) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, body: bytes, kind: str, status: int = 200) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _is_ours(self) -> bool:
+            """Another website in the same browser must not read or write anything here."""
+            return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost")
+
+        def do_GET(self) -> None:
+            if not self._is_ours():
+                return self._send(b"{}", "application/json", 403)
+            if self.path == "/":
+                return self._send(PAGE.read_bytes(), "text/html")
+            if self.path == "/talks":
+                return self._send(json.dumps(state(folder)).encode(), "application/json")
+            return self._send(b"{}", "application/json", 404)
+
+        def do_POST(self) -> None:
+            sent = self.rfile.read(int(self.headers.get("Content-Length", 0)))  # also when we refuse it: an unread
+            # body breaks the connection before the answer arrives
+            if not self._is_ours() or self.headers.get("Content-Type") != "application/json":
+                return self._send(b"{}", "application/json", 403)
+            body = json.loads(sent)
+            save(folder, int(body["place"]), body["gave_it_away"], **where)
+            return self._send(json.dumps(state(folder)).encode(), "application/json")
+
+        def log_message(self, *_) -> None:
+            pass
+
+    return Handler
+
+
+if __name__ == "__main__":
+    run = newest()
+    print(f"Open http://localhost:{PORT} to label {len(to_label(run))} talks from {run.name}. Ctrl+C stops it.")
+    try:
+        ThreadingHTTPServer(("127.0.0.1", PORT), handler(run)).serve_forever()
+    except KeyboardInterrupt:
+        print("\nYour answers are saved.")

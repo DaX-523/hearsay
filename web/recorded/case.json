@@ -925,9 +925,7 @@
    "character_id": 5,
    "correct": false
   },
-  "first": [
-   2
-  ],
+  "first": 2,
   "nights": [
    {
     "night": 1,
@@ -1264,6 +1262,13 @@
       "telling": null
      }
     ]
+   }
+  ],
+  "heard": [
+   {
+    "character_id": 4,
+    "night": 4,
+    "text": "Morning. Nothing's new with me except that I've been awake since yesterday, so don't expect sparkling conversation. Oh, and I heard the landlord is selling the shed to a beekeeper. I'm not saying who told me, so don't ask. How are you doing?"
    }
   ]
  }

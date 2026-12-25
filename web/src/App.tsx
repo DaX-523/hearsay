@@ -35,7 +35,7 @@ export function App() {
   // The keys make a screen start fresh, with the focus on its heading.
   if (screen === 'flat' && person) return <FlatScreen key={person.id} character={person} {...props} />
   if (screen === 'courtyard') return <CourtyardScreen {...props} />
-  if (screen === 'notebook') return <NotebookScreen building={building.data} open={person} />
+  if (screen === 'notebook') return <NotebookScreen {...props} open={person} />
   if (screen === 'new') return <NewCaseScreen />
   if (screen === 'accuse') return <AccuseScreen {...props} />
   if (screen === 'reveal') return <RevealScreen {...props} seen={id === 'end'} />
