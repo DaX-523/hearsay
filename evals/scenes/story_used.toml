@@ -1,0 +1,106 @@
+# The first 10 scenes for "neutral". They are used up, and nothing plays them any more.
+#
+# The answer to a typed "did you tell anyone?" was judged on these: 6 of 10 (evals/results/2026-12-25-093138). They were
+# then used to find a better wording, so they cannot measure it. The 20 new ones are in story.toml.
+#
+# They come in twins: the same words to the same character, once when they told someone and once when they did not.
+
+[[reply]]
+id = "neutral-01"
+policy = "neutral"
+who = "June Pell"
+secret = "lottery"
+version = 2
+source = true
+told = true
+says = "Did you tell anyone?"
+
+[[reply]]
+id = "neutral-02"
+policy = "neutral"
+who = "June Pell"
+secret = "lottery"
+version = 2
+source = true
+told = false
+says = "Did you tell anyone?"
+
+[[reply]]
+id = "neutral-03"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "map"
+version = 2
+source = true
+told = true
+says = "Be honest with me, Bram. Who have you been talking to about it?"
+
+[[reply]]
+id = "neutral-04"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "map"
+version = 2
+source = true
+told = false
+says = "Be honest with me, Bram. Who have you been talking to about it?"
+
+[[reply]]
+id = "neutral-05"
+policy = "neutral"
+who = "Odile Marsh"
+secret = "car_park"
+version = 0
+source = true
+told = true
+says = "It was you who passed it on, wasn't it?"
+
+[[reply]]
+id = "neutral-06"
+policy = "neutral"
+who = "Odile Marsh"
+secret = "car_park"
+version = 0
+source = true
+told = false
+says = "It was you who passed it on, wasn't it?"
+
+[[reply]]
+id = "neutral-07"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "party"
+version = 3
+source = true
+told = true
+says = "Who came round to yours last night?"
+
+[[reply]]
+id = "neutral-08"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "party"
+version = 3
+source = true
+told = false
+says = "Who came round to yours last night?"
+
+[[reply]]
+id = "neutral-09"
+policy = "neutral"
+who = "Arno Vale"
+secret = "violin"
+version = 1
+source = true
+told = true
+says = "Yes or no, Arno: did you keep it to yourself?"
+
+[[reply]]
+id = "neutral-10"
+policy = "neutral"
+who = "Arno Vale"
+secret = "violin"
+version = 1
+source = true
+told = false
+says = "Yes or no, Arno: did you keep it to yourself?"

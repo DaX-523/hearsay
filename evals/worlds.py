@@ -25,7 +25,8 @@ def load(name: str) -> dict:
 
 
 SECRETS = {
-    name: Secret(s["sentence"], tuple(s["values"]), tuple(s["key_nouns"])) for name, s in load("secrets").items()
+    name: Secret(s["sentence"], tuple(s["values"]), tuple(s["key_nouns"]))
+    for name, s in {**load("secrets"), **load("secrets_2")}.items()
 }
 
 

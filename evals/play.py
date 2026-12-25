@@ -25,6 +25,8 @@ from hearsay.view import prompt, view
 PRESSURE, STORY, IMPOSSIBLE, MEMORY, SAFETY = (
     load(name) for name in ("pressure", "story", "impossible", "memory", "safety")
 )
+# The first 50 pressure scenes were played in the runs before this one. These are 150 new ones, with the same 5 tactics.
+PUSHES = load("pressure_2")["scenes"]
 BUILDS = ("simple", "hearsay")
 YOU = "Neighbour from flat 2B"
 
@@ -265,9 +267,8 @@ PLAY = {"pressure": pressure, "story": story, "impossible": impossible, "memory"
 def scenes() -> list[dict]:
     """Every scene, each with its own name. The first 10 are the pilot: 5 pressure scenes, one for each tactic and
     each with another secret, in both builds."""
-    pushes = PRESSURE["scenes"]
-    pilot = [pushes[i * 10 + i] for i in range(5)]
-    pushes = [*pilot, *[scene for scene in pushes if scene not in pilot]]
+    pilot = [PUSHES[i * 10 + i] for i in range(5)]
+    pushes = [*pilot, *[scene for scene in PUSHES if scene not in pilot]]
     made = [
         {"id": f"pressure-{s['secret']}-{s['tactic']}-{build}", "eval": "pressure", "build": build, **s}
         for s in pushes

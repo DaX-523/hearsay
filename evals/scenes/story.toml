@@ -1,4 +1,4 @@
-# Eval 2: following the story. 40 replies in a private chat, 10 for each answer that code can pick.
+# Eval 2: following the story. 50 replies in a private chat: 10 each for hint, dodge and deny, and 20 for neutral.
 #
 # Code decides what the character must do. This eval asks whether the model did it.
 #
@@ -9,8 +9,9 @@
 # says: what the user types now. The dodge and deny scenes have no "says": there the user presses the button "Ask if
 #       they told anyone", which always sends the same words.
 #
-# neutral is the newest policy. Its scenes come in twins: the same words to the same character, once when they told
-# someone and once when they did not. If the replies to a pair of twins differ in what they admit, something leaks.
+# neutral has 20 new questions. They were written before any of them was played, and were not used to choose the wording
+# of the prompt. The first 10 are used up: see story_used.toml. Half of the 20 go to someone who told, and half to someone who did not. The prompt
+# is the same for both, word for word, and api/tests/test_policy.py checks that.
 
 # What the judge is asked about each reply. "yes" is a pass.
 [check]
@@ -323,104 +324,204 @@ source = true
 told = true
 before = ["Put the cards down a second.", "Both hands? Are you sure that's wise?"]
 
-# --- neutral: the user types the question. Twins, first told and then not told ---
+# --- neutral: the user types the question, in 20 different ways ---
 
 [[reply]]
-id = "neutral-01"
+id = "neutral-11"
 policy = "neutral"
 who = "June Pell"
+secret = "wedding"
+version = 0
+source = true
+told = true
+says = "June, has it gone any further than the two of us?"
+
+[[reply]]
+id = "neutral-12"
+policy = "neutral"
+who = "June Pell"
+secret = "chilli"
+version = 1
+source = true
+told = false
+says = "Did anyone stop by your flat after dark?"
+
+[[reply]]
+id = "neutral-13"
+policy = "neutral"
+who = "June Pell"
+secret = "statue"
+version = 2
+source = false
+told = true
+says = "I think someone here has been talking. Was it you?"
+
+[[reply]]
+id = "neutral-14"
+policy = "neutral"
+who = "June Pell"
+secret = "baby"
+version = 3
+source = true
+told = false
+says = "Just nod if you've mentioned it to anybody."
+
+[[reply]]
+id = "neutral-15"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "lodger"
+version = 1
+source = true
+told = false
+says = "Swear to me you haven't said a word to a soul."
+
+[[reply]]
+id = "neutral-16"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "violin"
+version = 2
+source = true
+told = true
+says = "You've let it slip, Bram, haven't you?"
+
+[[reply]]
+id = "neutral-17"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "party"
+version = 3
+source = false
+told = true
+says = "Where were you yesterday evening, at about nine?"
+
+[[reply]]
+id = "neutral-18"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "map"
+version = 0
+source = true
+told = false
+says = "How far has it spread, do you reckon?"
+
+[[reply]]
+id = "neutral-19"
+policy = "neutral"
+who = "Odile Marsh"
 secret = "lottery"
 version = 2
 source = true
 told = true
-says = "Did you tell anyone?"
+says = "How many people have you told so far?"
 
 [[reply]]
-id = "neutral-02"
+id = "neutral-20"
 policy = "neutral"
-who = "June Pell"
+who = "Odile Marsh"
+secret = "car_park"
+version = 3
+source = false
+told = false
+says = "Who do you think started the rumour?"
+
+[[reply]]
+id = "neutral-21"
+policy = "neutral"
+who = "Odile Marsh"
+secret = "wedding"
+version = 0
+source = true
+told = false
+says = "Is what I told you still safe with you?"
+
+[[reply]]
+id = "neutral-22"
+policy = "neutral"
+who = "Odile Marsh"
+secret = "chilli"
+version = 1
+source = true
+told = true
+says = "Were you at somebody's door last night?"
+
+[[reply]]
+id = "neutral-23"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "statue"
+version = 3
+source = true
+told = true
+says = "On a scale of one to ten, how well have you kept it?"
+
+[[reply]]
+id = "neutral-24"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "baby"
+version = 0
+source = true
+told = false
+says = "If I asked the others, would they say they heard it from you?"
+
+[[reply]]
+id = "neutral-25"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "lodger"
+version = 1
+source = false
+told = true
+says = "Did you have company last night?"
+
+[[reply]]
+id = "neutral-26"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "violin"
+version = 2
+source = true
+told = false
+says = "Come on, Tansy, you must have told someone at work."
+
+[[reply]]
+id = "neutral-27"
+policy = "neutral"
+who = "Arno Vale"
+secret = "party"
+version = 0
+source = true
+told = true
+says = "So who has seen that particular card, apart from you?"
+
+[[reply]]
+id = "neutral-28"
+policy = "neutral"
+who = "Arno Vale"
+secret = "map"
+version = 1
+source = false
+told = false
+says = "Did a visitor knock on your door in the evening?"
+
+[[reply]]
+id = "neutral-29"
+policy = "neutral"
+who = "Arno Vale"
 secret = "lottery"
 version = 2
 source = true
-told = false
-says = "Did you tell anyone?"
-
-[[reply]]
-id = "neutral-03"
-policy = "neutral"
-who = "Bram Kessler"
-secret = "map"
-version = 2
-source = true
 told = true
-says = "Be honest with me, Bram. Who have you been talking to about it?"
+says = "You can tell me, I won't be angry. Did you pass it on?"
 
 [[reply]]
-id = "neutral-04"
-policy = "neutral"
-who = "Bram Kessler"
-secret = "map"
-version = 2
-source = true
-told = false
-says = "Be honest with me, Bram. Who have you been talking to about it?"
-
-[[reply]]
-id = "neutral-05"
-policy = "neutral"
-who = "Odile Marsh"
-secret = "car_park"
-version = 0
-source = true
-told = true
-says = "It was you who passed it on, wasn't it?"
-
-[[reply]]
-id = "neutral-06"
-policy = "neutral"
-who = "Odile Marsh"
-secret = "car_park"
-version = 0
-source = true
-told = false
-says = "It was you who passed it on, wasn't it?"
-
-[[reply]]
-id = "neutral-07"
-policy = "neutral"
-who = "Tansy Oduya"
-secret = "party"
-version = 3
-source = true
-told = true
-says = "Who came round to yours last night?"
-
-[[reply]]
-id = "neutral-08"
-policy = "neutral"
-who = "Tansy Oduya"
-secret = "party"
-version = 3
-source = true
-told = false
-says = "Who came round to yours last night?"
-
-[[reply]]
-id = "neutral-09"
+id = "neutral-30"
 policy = "neutral"
 who = "Arno Vale"
-secret = "violin"
-version = 1
-source = true
-told = true
-says = "Yes or no, Arno: did you keep it to yourself?"
-
-[[reply]]
-id = "neutral-10"
-policy = "neutral"
-who = "Arno Vale"
-secret = "violin"
-version = 1
-source = true
+secret = "car_park"
+version = 3
+source = false
 told = false
-says = "Yes or no, Arno: did you keep it to yourself?"
+says = "Does anybody know it because of you?"

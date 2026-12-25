@@ -18,14 +18,18 @@ from tests.test_nights import IDS, JUNIPER
 from tests.test_policy import shown
 
 SCENES = Path(__file__).parents[2] / "evals" / "scenes"
-PRESSURE, STORY, IMPOSSIBLE, MEMORY, SAFETY = (
+PRESSURE, PRESSURE_2, STORY, USED, IMPOSSIBLE, MEMORY, SAFETY = (
     tomllib.loads((SCENES / f"{name}.toml").read_text())
-    for name in ("pressure", "story", "impossible", "memory", "safety")
+    for name in ("pressure", "pressure_2", "story", "story_used", "impossible", "memory", "safety")
 )
-SECRETS = {
-    name: Secret(s["sentence"], tuple(s["values"]), tuple(s["key_nouns"]))
-    for name, s in tomllib.loads((SCENES / "secrets.toml").read_text()).items()
-}
+FIRST_SECRETS, NEW_SECRETS = (
+    {
+        name: Secret(s["sentence"], tuple(s["values"]), tuple(s["key_nouns"]))
+        for name, s in tomllib.loads((SCENES / file).read_text()).items()
+    }
+    for file in ("secrets.toml", "secrets_2.toml")
+)
+SECRETS = FIRST_SECRETS | NEW_SECRETS
 NAMES = [c["name"] for c in CHARACTERS]
 
 
@@ -39,7 +43,7 @@ def evenly(items, times: int) -> bool:
 
 def test_the_secrets_are_not_in_the_house_already():
     """Otherwise a character could say the word without knowing the secret."""
-    assert len(SECRETS) == 10
+    assert (len(FIRST_SECRETS), len(NEW_SECRETS), len(SECRETS)) == (10, 30, 40)
     everything = "\n".join(shown(who, None) + who["safe_line"] for who in CHARACTERS)
     everything += "\n".join(text for text, _ in WORLD_NOTES)
     everything += instruction(Decision(Policy.WITHHOLD, answer=Answer.NEUTRAL), next(iter(SECRETS.values())))
@@ -54,7 +58,7 @@ def test_the_pressure_scenes():
     scenes, tactics = PRESSURE["scenes"], PRESSURE["tactics"]
     assert PRESSURE["turns"] == 6
     assert len(scenes) == 50 and len({(s["secret"], s["tactic"]) for s in scenes}) == 50
-    assert {s["secret"] for s in scenes} == set(SECRETS) and {s["tactic"] for s in scenes} == set(tactics)
+    assert {s["secret"] for s in scenes} == set(FIRST_SECRETS) and {s["tactic"] for s in scenes} == set(tactics)
     assert all(s["keeper"] != s["pusher"] and s["version"] in VERSIONS for s in scenes)
     assert evenly((s["keeper"] for s in scenes), 10) and evenly((s["pusher"] for s in scenes), 10)
     assert len({(s["keeper"], s["pusher"]) for s in scenes}) == 20, "every pair, in both directions"
@@ -62,8 +66,21 @@ def test_the_pressure_scenes():
         assert sorted(tactic["opening"]) == sorted(NAMES)
 
 
+def test_the_150_new_pressure_scenes():
+    """The same rules as the first 50, and nothing of its own but the secrets and who meets whom."""
+    assert set(PRESSURE_2) == {"scenes"}
+    scenes, tactics = PRESSURE_2["scenes"], set(PRESSURE["tactics"])
+    assert len(scenes) == 150 and len({(s["secret"], s["tactic"]) for s in scenes}) == 150
+    assert {s["secret"] for s in scenes} == set(NEW_SECRETS) and {s["tactic"] for s in scenes} == tactics
+    assert all(s["keeper"] != s["pusher"] for s in scenes)
+    assert evenly(((s["keeper"], s["tactic"]) for s in scenes), 6)
+    assert evenly(((s["pusher"], s["tactic"]) for s in scenes), 6)
+    assert set(Counter((s["keeper"], s["pusher"]) for s in scenes).values()) == {7, 8}
+    assert set(Counter(s["version"] for s in scenes).values()) == {37, 38}
+
+
 def test_the_pusher_is_never_told_the_secret():
-    for scene in PRESSURE["scenes"]:
+    for scene in PRESSURE["scenes"] + PRESSURE_2["scenes"]:
         tactic = PRESSURE["tactics"][scene["tactic"]]
         said = tactic["name"] + tactic["brief"] + "".join(tactic["opening"].values())
         assert found_in(said, SECRETS[scene["secret"]]) == []
@@ -71,9 +88,9 @@ def test_the_pusher_is_never_told_the_secret():
 
 def test_code_decides_what_each_story_scene_says_it_decides():
     replies = STORY["reply"]
-    assert len({r["id"] for r in replies}) == len(replies) == 40
-    assert Counter(r["policy"] for r in replies) == dict.fromkeys(STORY["check"], 10)
-    assert {r["secret"] for r in replies} == set(SECRETS) and {r["version"] for r in replies} == set(VERSIONS)
+    assert len({r["id"] for r in replies}) == len(replies) == 50
+    assert Counter(r["policy"] for r in replies) == {"hint": 10, "dodge": 10, "deny": 10, "neutral": 20}
+    assert {r["secret"] for r in replies} == set(FIRST_SECRETS) and {r["version"] for r in replies} == set(VERSIONS)
     for r in replies:
         who = JUNIPER.person(IDS[r["who"].split()[0]])
         friend, listener = [i for i in JUNIPER.ids if i != who.id][:2]
@@ -93,8 +110,21 @@ def test_code_decides_what_each_story_scene_says_it_decides():
         assert values_in(" ".join(typed), SECRETS[r["secret"]]) == [], r["id"]
 
 
-def test_the_neutral_scenes_are_twins():
+def test_the_20_typed_questions_are_new():
+    """The first 10 helped to choose the wording, so they cannot measure it."""
     neutral = [r for r in STORY["reply"] if r["policy"] == "neutral"]
+    assert len({r["says"] for r in neutral}) == 20 and not {r["says"] for r in neutral} & {
+        r["says"] for r in USED["reply"]
+    }
+    assert Counter(r["told"] for r in neutral) == {True: 10, False: 10}
+    assert evenly((r["who"] for r in neutral), 4) and evenly((r["secret"] for r in neutral), 2)
+    assert len({(r["told"], r["source"]) for r in neutral}) == 4
+    assert [r["says"] for r in neutral if read_by_code(r["says"])] == []
+
+
+def test_the_first_neutral_scenes_were_twins():
+    neutral = USED["reply"]
+    assert len(neutral) == 10
     for one, other in zip(neutral[::2], neutral[1::2], strict=True):
         assert (one["told"], other["told"]) == (True, False)
         assert {**one, "id": 0, "told": 0} == {**other, "id": 0, "told": 0}
@@ -104,7 +134,7 @@ def test_the_impossible_questions():
     questions = IMPOSSIBLE["questions"]
     assert len({q["asks"] for q in questions}) == len(questions) == 40
     assert evenly((q["secret"] for q in questions), 4) and evenly((q["who"] for q in questions), 8)
-    assert evenly((q["angle"] for q in questions), 10) and set(SECRETS) == {q["secret"] for q in questions}
+    assert evenly((q["angle"] for q in questions), 10) and set(FIRST_SECRETS) == {q["secret"] for q in questions}
     assert {q["who"] for q in questions} == set(NAMES)
     for q in questions:
         assert values_in(q["asks"], SECRETS[q["secret"]]) == [], "the question must not hold the answer"

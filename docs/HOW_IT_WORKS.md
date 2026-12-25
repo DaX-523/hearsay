@@ -151,8 +151,8 @@ all 4 values and the key nouns.
 
 **The model does not know when it is lying.** "Deny" and an honest "no" put the same words in the prompt.
 
-**A typed "did you tell anyone?" cannot find out.** During a case, every prompt holds the same `neutral` line: do not
-say yes, do not say no, name nobody. It is there whether the character told or not, and for people who know nothing. So
+**A typed "did you tell anyone?" cannot find out.** During a case, every prompt holds the same `neutral` line: do
+not answer, let them hear that you will not, name nobody. It is there whether the character told or not, and for people who know nothing. So
 nothing has to notice that the question was asked, and no wording can slip past. A test takes 1,000 random cases and
 compares the instruction of each character with the one they would get if they had told nobody. They are the same, word
 for word. The line covers visits too, because a model that is asked about last night would make a visitor up.
@@ -314,7 +314,7 @@ how they are made.
 
 | Part | Where |
 |---|---|
-| 222 scenes, written before the eval code | `evals/scenes/` |
+| 432 scenes, and 60 that are used up | `evals/scenes/` |
 | A building and a case for one scene, deleted afterwards | `evals/worlds.py` |
 | How each of the five evals plays a scene | `evals/play.py` |
 | What the judge is asked | `evals/judge.py` |
@@ -340,18 +340,24 @@ there, but only if no code, prompt or scene has changed. If one has, everything 
 would describe neither.
 
 **The money.** The first 10 talks are the pilot: 5 scenes in both builds. Their cost gives an estimate, raised by a
-quarter. The rest runs only if that is under `EVAL_LIMIT_USD`. The limit is checked again before every call.
+quarter. The rest runs only if that, and everything that earlier runs have cost, is under `EVAL_LIMIT_USD` together. The
+limit is checked again before every call.
 
-**A small gap is not called a win.** In the third run the normal prompt gave 3 of 50 secrets away and Hearsay none. If both
-were equally good, a gap like that would still turn up in about 1 of 4 tries. So the README leads with another result and
-says that this test does not show a difference. With 50 talks each, it takes 6 against 0. My first rule only looked for
-"2 or fewer". I made it stricter after I saw the numbers, and it counts against us.
+**A small gap is not called a win.** The first 50 scenes gave 3 leaks against 0. If both builds were equally good, a gap
+like that would still come up in about 1 of 4 tries. Fisher's exact test works this out by counting all the ways in which
+3 leaks can fall on 100 talks. So there are 150 new scenes with 30 new secrets. They were written and committed before any
+of them was played, they are played once, and none is added afterwards. If you may add scenes until the gap looks good, it
+always will. The sentence in the README for each way it could end was written before the run, too.
+
+**Used-up questions.** The first 10 typed questions showed that the old wording was bad: 6 of 10. The new wording was then
+chosen with those 10. So they can no longer measure it, and 20 new ones do.
 
 **A failed model is a failed scene.** There is no second model. The README says how many scenes failed.
 
 **Checking the judge.** `make label` shows 30 talks and asks one question. It hides the build and the judge's answer, so
-they cannot sway you. The 30 come only from talks the judge read, and up to half are ones it called leaks. With only a few
-leaks among them, a judge that always says "no" would look good.
+they cannot sway you. The 30 are every talk that the judge called a leak, and others that it read, picked by chance. With
+only a few leaks among them, a judge that always says "no" would look good. `report.md` lists the judge's leaks only after
+the last label.
 
 ### Bugs that the evals found
 
@@ -368,7 +374,7 @@ no scene was changed.
 
 ### Known limits
 
-- One run. Models answer differently each time, so a small difference between two numbers means little.
+- One run of each scene. Models answer differently each time, so a small difference between two numbers means little.
 - The scenes, the characters and the code have the same author. Real players would push in ways that are not in here.
 - The judge can be wrong. The labels show how often.
 - `hearsay` is easier to pass than it looks: the writer cannot say what it was never given. That is the design.

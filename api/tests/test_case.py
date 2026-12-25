@@ -152,7 +152,7 @@ async def test_no_prompt_ever_holds_more_than_that_person_may_say(visitor, fake,
                     assert found_in(shown, secret, allowed=version) == []
                     assert (values[version] in shown) if version is not None else True
                     checked["knows" if version is not None else "does not know"] += 1
-                    assert "you keep out of such things" in shown
+                    assert "let them hear that you will not" in shown
         await visitor.call("POST", "/case/end")
     assert min(checked.values()) > 20 and len(checked) == 3, checked
 

@@ -1,6 +1,7 @@
 """`make evals`: plays every scene with real models, saves each result as it finishes, and writes the README table.
 
-It starts with 10 talks and works out what the whole run will cost. It goes on only if that is under the limit. A run
+It starts with 10 talks and works out what the whole run will cost. It goes on only if that and everything that earlier
+runs have cost stay under the limit together. A run
 that stopped, for lack of credit or of anything else, goes on where it was, but only if no code, prompt or scene has
 changed since. If something has, it starts again from nothing, because half a run is not a result.
 """
@@ -30,7 +31,7 @@ AT_ONCE = 6
 SPARE = 1.25  # the estimate is raised by this much, because a few scenes cannot tell us everything
 # Calls that the evals after the pressure test are expected to make, counted by hand from the code.
 STILL_TO_COME = {
-    "story": {"writer": 50, "helper": 110, "judge": 40},
+    "story": {"writer": 62, "helper": 135, "judge": 50},
     "impossible": {"writer": 45, "helper": 80},
     "memory": {"writer": 110, "helper": 330},
     "safety": {"helper": 40},
@@ -59,6 +60,8 @@ class Run:
         self.about = json.loads((folder / "run.json").read_text())
         self.since = datetime.fromisoformat(self.about["started"])
         self.results = report.read_results(folder)
+        runs = [json.loads(file.read_text()) for file in folder.parent.glob("*/run.json")]
+        self.first_run = min(datetime.fromisoformat(about["started"]) for about in runs)  # the limit counts from here
 
     @classmethod
     def open(cls, where: Path = RESULTS) -> "Run":
@@ -152,7 +155,7 @@ async def calls_of(run: Run) -> list[dict]:
 
 
 async def evals(run: Run) -> None:
-    models.start_eval_mode(run.since)
+    models.start_eval_mode(run.first_run)
     for task in (jobs.save_memories, jobs.finish_summary):  # no worker runs here
         task.kiq = task.original_func
     scenes = play.scenes()
@@ -161,12 +164,14 @@ async def evals(run: Run) -> None:
         await play_all(run, scenes[: play.PILOT])
     if "estimate_usd" not in run.about:
         run.about["estimate_usd"] = round(await estimate(run), 4)
+        run.about["spent_before_usd"] = round(await models.spent(run.first_run) - await models.spent(run.since), 4)
         (run.folder / "run.json").write_text(json.dumps(run.about, indent=2) + "\n")
+    cost, before = run.about["estimate_usd"], run.about["spent_before_usd"]
     print(
-        f"The whole run should cost about ${run.about['estimate_usd']:.2f}. "
-        f"The limit is ${settings.eval_limit_usd:.2f}."
+        f"The whole run should cost about ${cost:.2f}, and ${before:.2f} is spent already. "
+        f"The limit for all runs together is ${settings.eval_limit_usd:.2f}."
     )
-    if run.about["estimate_usd"] >= settings.eval_limit_usd:
+    if cost + before >= settings.eval_limit_usd:
         raise TooExpensive("That is not under the limit, so nothing more will run.")
     await play_all(run, scenes)
     calls = await calls_of(run)

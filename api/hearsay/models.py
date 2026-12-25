@@ -55,7 +55,8 @@ class NoCreditLeft(ModelsUnavailable):
 def start_eval_mode(since: datetime) -> None:
     """For numbers that go in the README: the models that people get, and no other. If one fails, that scene fails.
 
-    `since` is when this run of the evals began. Its limit counts from there, and the daily limit does not apply."""
+    `since` is when the first run of the evals began. The limit counts from there, over all runs together, and the daily
+    limit does not apply."""
     global _eval_since
     if WRITER != DEFAULT_WRITER:
         raise ModelsUnavailable(f"Evals only run with the writer that people get. Set WRITER={DEFAULT_WRITER}.")
