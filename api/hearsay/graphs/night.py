@@ -24,6 +24,7 @@ from hearsay.graphs.turn import without_name
 from hearsay.rules.nights import LAST_NIGHT, plan_night
 from hearsay.rules.policy import Place, Policy, decide, instruction
 from hearsay.rules.versions import Secret, found_in, says
+from hearsay.view import FLOORS
 
 log = logging.getLogger("hearsay.night")
 TRIES = 3
@@ -52,7 +53,7 @@ class OneVisit(TypedDict):
 
 
 _SCENE = """Write one short scene for a story about {building}, a small apartment building. {guest} visits {host} in \
-flat {flat}, late in the evening. {friends}
+flat {flat}, late in the evening. {friends} {floors}
 
 Guest: {guest}. {guest_about} How they talk: {guest_style}
 Host: {host}. {host_about} How they talk: {host_style}
@@ -103,10 +104,12 @@ async def plan(state: Night) -> Night:
         return {"visits": list(ids)}
 
 
-def _topic(notes: list[str], secret: Secret, seed: str) -> str:
-    """Something harmless to talk about, and nothing that touches the secret."""
-    harmless = [note for note in notes if not found_in(note, secret)]
-    return random.Random(seed).choice(harmless or ["The weather, and how tired they both are."])
+def topic_for(notes: list[str], secret: Secret, seed: int, number: int) -> str:
+    """Something harmless to talk about, and nothing that touches the secret. `number` counts the visits of the case, so
+    no topic comes back before all of them have been used."""
+    harmless = [note for note in notes if not found_in(note, secret)] or ["The weather, and how tired they both are."]
+    random.Random(seed).shuffle(harmless)
+    return harmless[number % len(harmless)]
 
 
 def _problem_with(scene: Scene, teller: str | None, version: int | None, secret: Secret) -> str | None:
@@ -148,7 +151,12 @@ async def write_scene(state: OneVisit) -> Night:
         guest, host = await db.get_one(Character, visit.guest_id), await db.get_one(Character, visit.host_id)
         building = await db.get_one(Building, case.building_id)
         close = await db.get_one(Closeness, tuple(sorted((guest.id, host.id))))
-        notes = (await db.scalars(select(WorldNote.text).where(WorldNote.building_id == building.id))).all()
+        notes = (
+            await db.scalars(select(WorldNote.text).where(WorldNote.building_id == building.id).order_by(WorldNote.id))
+        ).all()
+        number = await db.scalar(
+            select(func.count()).where(CaseVisit.case_id == visit.case_id, CaseVisit.id < visit.id)
+        )
         tellings = await tellings_of(db, case.id, visit.night)
     secret, teller, version, telling = secret_of(case), None, None, ""
     for role, one, other in (("guest", guest, host), ("host", host, guest)):
@@ -166,7 +174,8 @@ async def write_scene(state: OneVisit) -> Night:
         host_style=host.style,
         flat=host.flat,
         friends="They are close." if close.value >= 7 else "They get on." if close.value >= 5 else "They are polite.",
-        topic=_topic(notes, secret, f"{case.seed}:{visit.id}"),
+        floors=FLOORS,
+        topic=topic_for(notes, secret, case.seed, number),
         telling=telling,
     )
     lines, problem = None, None
@@ -180,7 +189,7 @@ async def write_scene(state: OneVisit) -> Night:
                 problem = "it had the wrong detail" if teller else "it touched on something private"
             if problem is None:
                 problem = await safety.problem_with(whole, safety.Reading())
-        except models.DailyLimitReached:
+        except (models.DailyLimitReached, models.NoCreditLeft):
             break
         except models.ModelsUnavailable as error:
             log.warning("no scene for visit %s: %s", visit.id, error)

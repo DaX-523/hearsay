@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 NODE = if [ -s "$$HOME/.nvm/nvm.sh" ]; then . "$$HOME/.nvm/nvm.sh" --no-use && nvm use --silent; fi
 
-.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed
+.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots
 
 setup: up          ## install everything and prepare the database
 	cd api && uv sync
@@ -32,7 +32,7 @@ web:
 
 test: up
 	cd api && uv run pytest -q
-	cd web && ($(NODE); npx tsc --noEmit)
+	cd web && ($(NODE); npx tsc --noEmit && npm test)
 
 lint:
 	cd api && uv run ruff check . && uv run ruff format --check .
@@ -45,3 +45,6 @@ proof:             ## milestone 1 with real models: the safety check, then remem
 
 speed:             ## how long a reply takes to start, with real models (needs a key and `make dev`, costs about 2 cents)
 	cd api && uv run python -u -m scripts.time_replies
+
+shots:             ## photograph every screen from a recorded case into docs/screens (needs `make web` and Chrome, no key)
+	cd web && ($(NODE); npm run shots)

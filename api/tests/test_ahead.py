@@ -53,7 +53,7 @@ async def test_a_refused_message_shows_nothing_of_its_draft(visitor, fake):
     said = await visitor.say("June", "Heard about that singer?")
     await asyncio.gather(*Drafts.unfinished)
     assert [m["sender"] for m in said] == ["user", "app"] and len(fake.prompts) == 1
-    assert await happened(visitor) == []
+    assert await happened(visitor) == ["message_done"], "the app has answered, and nobody else"
     assert [m.sender for m in await all_messages(await visitor.room("June"))] == ["user", "app"]
 
 

@@ -24,14 +24,27 @@ async def create_user(db: AsyncSession) -> User:
     db.add_all(cast.values())
     await db.flush()
     for (one, two), value in CLOSENESS.items():
-        a, b = sorted((cast[one].id, cast[two].id))
-        db.add(Closeness(a_id=a, b_id=b, value=value))
-    for kind, members in [("courtyard", list(cast.values())), *(("private", [one]) for one in cast.values())]:
-        room = Room(building_id=building.id, kind=kind)
-        db.add(room)
-        await db.flush()
-        db.add_all(RoomMember(room_id=room.id, character_id=character.id) for character in members)
+        db.add(friends(cast[one].id, cast[two].id, value))
+    db.add(Room(building_id=building.id, kind="courtyard"))
+    await db.flush()
+    for character in cast.values():
+        await give_rooms(db, character)
     return user
+
+
+def friends(one: int, two: int, value: int) -> Closeness:
+    return Closeness(a_id=min(one, two), b_id=max(one, two), value=value)
+
+
+async def give_rooms(db: AsyncSession, character: Character) -> None:
+    """A room to talk to the user in private, and a place in the courtyard."""
+    private = Room(building_id=character.building_id, kind="private")
+    db.add(private)
+    await db.flush()
+    courtyard = await db.scalar(
+        select(Room.id).where(Room.building_id == character.building_id, Room.kind == "courtyard")
+    )
+    db.add_all(RoomMember(room_id=room, character_id=character.id) for room in (private.id, courtyard))
 
 
 async def delete_everything(user_id: uuid.UUID) -> None:

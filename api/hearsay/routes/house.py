@@ -45,6 +45,7 @@ async def building(user: CurrentUser) -> dict:
                     "id": c.id,
                     "name": c.name,
                     "flat": c.flat,
+                    "curtain": c.curtain,
                     "about": c.about,
                     "traits": trait_words(c.gossip, c.loyalty, c.honesty),
                 }

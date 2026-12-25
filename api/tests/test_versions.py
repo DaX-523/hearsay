@@ -76,3 +76,30 @@ def test_a_key_word_cannot_be_part_of_the_detail():
     with pytest.raises(BadSecret, match="key word"):
         Secret("There is a box of old coins under the fig tree", values, ("box", "coins"))
     Secret("There is a box of old coins under the fig tree", values, ("box", "fig tree"))
+
+
+@pytest.mark.parametrize(
+    ("line", "value"),
+    [
+        ("Twelve sausages, and still hungry!", "12"),
+        ("It ate 12 of them.", "twelve"),
+        ("Nine hundred crowns, they say.", "900"),
+        ("He owes seven thousand five hundred.", "7500"),
+        ("Two hundred and five steps.", "205"),
+        ("Twenty-one candles.", "21"),
+        ("She won 7,000 crowns.", "7000"),
+        ("Be there at eight pm.", "8 pm"),
+    ],
+)
+def test_a_number_is_the_same_in_words_and_in_digits(line, value):
+    assert says(line, value)
+
+
+@pytest.mark.parametrize(("line", "value"), [("Twenty sausages.", "12"), ("Often.", "10"), ("Seventeen.", "7")])
+def test_another_number_is_another_number(line, value):
+    assert not says(line, value)
+
+
+def test_twelve_and_12_are_too_alike_for_two_versions():
+    with pytest.raises(BadSecret):
+        Secret("The cat ate 12 sausages", ("12", "twelve", "20", "3"), ("cat",))

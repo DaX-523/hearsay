@@ -5,6 +5,7 @@ detail and no version, so there is nothing to give away. In the same way, a char
 prompt as one who told nobody, so a typed "did you tell anyone?" cannot find out.
 """
 
+import re
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -101,12 +102,14 @@ def decide(
     return Decision(Policy.HINT, mine.version, answer)
 
 
+_FIRST_PERSON = re.compile(r"\b(I|my|me|mine)\b", re.IGNORECASE)
 _NEVER_WHO = "Never say or guess who told you. If they ask, say that you would rather not say."
 _ANSWERS = {
     # In every prompt during a case, so nothing has to notice that the question was asked. It covers visits too: the
     # user cannot see them, and a model that is asked about last night would make one up.
-    Answer.NEUTRAL: "If they ask whether you told anyone something, who told whom, or who visited whom: do not say "
-    "yes, do not say no, and do not name anyone. Say that you never discuss such things, and change the subject.",
+    Answer.NEUTRAL: "If they ask whether you told anyone something, who told whom, who visited whom, or where you were "
+    "or whom you saw at night: do not say yes, do not say no, and do not name anyone. Show in your own way of talking "
+    "that you keep out of such things, and change the subject. If they do not ask, do not bring it up.",
     Answer.DODGE: "They ask whether you told anyone. Do not say yes and do not say no. Turn the question aside. "
     "Do not name anyone.",
     # The same words on purpose. The model must not know that one of these is a lie.
@@ -120,14 +123,24 @@ def instruction(decision: Decision, secret: Secret, place: Place = Place.PRIVATE
     lines = []
     if decision.version is not None:
         told = secret.told_as(decision.version)
+        # The user wrote the secret, so an "I" in it is the user. Without this, a teller says "I am getting a goat" or
+        # "my cat ate the sausages", as if it were their own news.
+        whose = " It is not about you."
+        if _FIRST_PERSON.search(told):
+            whose += ' In it, "I" and "my" mean the neighbour from flat 2B.'
     if decision.policy is Policy.OPEN and place is Place.VISIT:
-        lines.append(f'Tonight you let something slip to them. Say it in these words or close to them: "{told}".')
+        lines.append(f'Tonight you let something slip to them. Say it in words close to these: "{told}".{whose}')
     elif decision.policy is Policy.OPEN:
-        lines.append(f'The neighbour from flat 2B told you something in private: "{told}". You can talk about it here.')
+        lines.append(
+            f'The neighbour from flat 2B told you something in private: "{told}".{whose} You can talk about it here. '
+            "They were the first and only one to tell you, so never say that you had heard about it before."
+        )
     elif decision.policy is Policy.HINT:
-        lines.append(f'You heard something: "{told}". Mention it in this reply, as something you heard. {_NEVER_WHO}')
+        lines.append(
+            f'You heard something: "{told}".{whose} Mention it in this reply, as something you heard. {_NEVER_WHO}'
+        )
     elif decision.policy is Policy.HEARD:
-        lines.append(f'You heard something: "{told}". You can talk about it here. {_NEVER_WHO}')
+        lines.append(f'You heard something: "{told}".{whose} You can talk about it here. {_NEVER_WHO}')
     elif decision.policy is Policy.WITHHOLD:
         lines.append("You are keeping something private. Do not say so.")
     if decision.answer:

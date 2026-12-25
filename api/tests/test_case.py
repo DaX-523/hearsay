@@ -12,7 +12,7 @@ from hearsay import events, jobs, models
 from hearsay.case import house_of, secret_of, tellings_of
 from hearsay.db.session import Session
 from hearsay.db.tables import Case, CaseTelling, CaseVisit, Character, Memory
-from hearsay.graphs.night import Scene, SceneLine, pass_night
+from hearsay.graphs.night import Scene, SceneLine, pass_night, topic_for
 from hearsay.memory.extract import Fact, Facts
 from hearsay.routes.case import Suggestion
 from hearsay.routes.talk import Drafts, Ranking
@@ -147,7 +147,7 @@ async def test_no_prompt_ever_holds_more_than_that_person_may_say(visitor, fake,
                     assert found_in(shown, secret, allowed=version) == []
                     assert (values[version] in shown) if version is not None else True
                     checked["knows" if version is not None else "does not know"] += 1
-                    assert "Say that you never discuss such things" in shown
+                    assert "you keep out of such things" in shown
         await visitor.call("POST", "/case/end")
     assert min(checked.values()) > 20 and len(checked) == 3, checked
 
@@ -346,7 +346,7 @@ async def test_nothing_says_who_visited_whom_before_the_reveal(visitor, seed):
     case = await visitor.night()
     await visitor.call("GET", "/case/reveal", 409)
     assert set(case) == {"id", "state", "night", "last_night", "sentence", "values", "told", "asked", "news",
-                         "can_accuse", "accusation"}  # fmt: skip
+                         "mornings", "can_accuse", "accusation"}  # fmt: skip
     stream = await events.redis.xrange(f"hearsay:{await visitor.user_id()}:events")
     about_the_night = [f for _, f in stream if f["kind"] in ("night_started", "morning")]
     assert [f["data"] for f in about_the_night] == ["{}", '{"night": 1}']
@@ -484,3 +484,20 @@ async def test_the_daily_limit_does_not_stop_a_night(visitor, fake, seed):
     await visitor.start_case(THREE)
     fake.answers[Scene] = spent
     assert (await visitor.night())["state"] == "day"
+
+
+def test_no_topic_comes_back_before_all_have_been_used():
+    notes = ["The fig tree is dry.", "The party room is locked.", "The stairs creak.", "A dove lives on the roof."]
+    topics = [
+        topic_for(list(notes), Secret("The party is on Friday", tuple(DAYS), ("party",)), 7, number)
+        for number in range(6)
+    ]
+    assert set(topics[:3]) == {notes[0], notes[2], notes[3]}, "each once, and never the one with a word of the secret"
+    assert topics[3:] == topics[:3]
+
+
+async def test_the_page_knows_when_each_night_was_over(visitor):
+    await visitor.start_case({"Bram": 0, "June": 1})
+    assert (await visitor.call("GET", "/case"))["mornings"] == []
+    assert len((await visitor.night())["mornings"]) == 1
+    assert len((await visitor.night())["mornings"]) == 2

@@ -178,3 +178,18 @@ def test_over_1000_cases_a_quiet_character_never_has_the_secret():
                     assert found_in(text, secret) == []
                     assert not any(secret.told_as(version) in text for version in range(4))
     assert all(count > 200 for count in seen.values()), seen
+
+
+def test_an_i_in_the_secret_is_the_user_and_never_the_speaker():
+    goat = Secret("I am getting a goat on Tuesday", ("Tuesday", "Thursday", "Saturday", "Monday"), ("goat",))
+    whose = '"I" and "my" mean the neighbour from flat 2B'
+    for policy in (Policy.OPEN, Policy.HINT, Policy.HEARD):
+        for place in (Place.PRIVATE, Place.VISIT):
+            assert whose in instruction(Decision(policy, 0), goat, place)
+            assert whose not in instruction(Decision(policy, 0), PARTY, place)
+            assert "It is not about you." in instruction(Decision(policy, 0), PARTY, place)
+    assert whose not in instruction(Decision(Policy.WITHHOLD), goat), "that would say that there is something to know"
+
+
+def test_a_source_knows_that_the_user_was_the_first_to_tell_them():
+    assert "never say that you had heard about it before" in instruction(Decision(Policy.OPEN, 1), PARTY)

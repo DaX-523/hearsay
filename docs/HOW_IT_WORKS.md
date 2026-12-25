@@ -199,7 +199,7 @@ Seconds until the first words, middle of 6 messages each, real Haiku during a ca
 | Courtyard, nobody is named | 5.6 | 3.2 |
 | Private chat | 4.3 | 2.9 |
 
-The slowest start was still 5.7 seconds, after two blocked drafts in a row.
+The slowest start was still 5.7 seconds, after blocked drafts.
 
 ### Bugs that playing it found
 
@@ -225,6 +225,82 @@ The slowest start was still 5.7 seconds, after two blocked drafts in a row.
 - In the courtyard a character may mention something you told them in private, if it is not part of the case.
 - Scenes sometimes mention a neighbour who does not exist, such as "Mrs Adair". This does not change the game.
 - A reply whose draft is blocked takes 1 to 3 seconds longer to start.
+
+## Milestone 3: the real screens
+
+You can play a full case on the real screens, and change who lives in the building.
+
+### What was built
+
+| Part | Where | What it does |
+|---|---|---|
+| Colours, windows, curtains | `web/src/index.css`, `fabric.ts` | The look from section 11. Each curtain is a small drawing that repeats, in its own colour and its own pattern |
+| Screens | `web/src/screens/` | One file for each: Building, Flat, Courtyard, Notebook, NewCase, Accuse, Reveal, Cast, First |
+| Talking | `web/src/talk.tsx` | What flats and the courtyard share: the lines, the input, and live sentences |
+| The reveal's steps | `web/src/story.ts` | Turns a finished case into a list of small steps. Has its own tests |
+| Which screen | `web/src/route.ts`, `App.tsx` | The screen is in the address after `#`, so the back button works |
+| Character builder and notes | `api/hearsay/routes/cast.py` | Add, change and remove neighbours and notes, and a sample reply before saving |
+| Recorded case | `web/recorded/case.json`, `web/src/recorded.ts` | A real case from the playtest. `/?recorded=morning` shows a screen without a server. Never in the real build |
+| Pictures | `web/scripts/shots.mjs`, `docs/screens/` | `make shots` photographs every screen at 1440 and 390 px |
+
+### Why it works this way
+
+**The building is the menu.** There is no list of people. You click a window, and the flat is the same window close up,
+with the curtains pulled aside. A talk is set like a play: a strip of the speaker's curtain, the name, the words. No
+bubbles and no round pictures.
+
+**Never colour alone.** A lit window also has its curtains open, a lamp, and the words "Has something new to say". The
+curtains differ in pattern as well as colour, and a test compares the patterns without their colours.
+
+**Nothing lights up at night.** A window that lit up during the night would give away who had just heard something.
+
+**The reveal is one list, shown in two ways.** `story()` turns the case into steps: you told Bram, night 1, June visited
+Arno, Bram told Tansy. The picture plays the steps one by one, and the text beside it shows the steps that have passed.
+With reduced motion there is no picture, only the full list. So both always tell the same story.
+
+**The word flies with the browser's own animation tool.** We measure where the two windows are and move one label between
+them. No animation package was needed.
+
+**One live connection.** Every screen can listen for events, and they all share one WebSocket. When it drops, it asks for
+everything after the last number it saw.
+
+**The cast cannot change during a case.** The rules use the traits and the closeness on each night, so a change would
+change the odds halfway. The same lock on the building keeps a case from starting while someone moves in.
+
+**What the user writes about a character is checked too.** The helper model answers three questions about it: a real
+person, someone under 18, or romance. Then the character's own replies go through the same checks as everybody's.
+
+**A secret cannot start if it is already written on the wall.** The check for "has this come up before?" now also reads
+world notes, descriptions and sample lines.
+
+**What the AI playtest changed.** Three played cases found faults that no test had found (`docs/playtest.md`). The worst
+one: in the courtyard the model wrote lines under other people's names. It got one message for each line, so it carried on
+the script. Now it gets the whole talk as one message that ends with whose turn it is, and code blocks a line that still
+speaks for a neighbour. In 30 drafts each with real Haiku, the old way went wrong 6 times and the new way never.
+
+**A second click never sends a second request.** `api()` keeps the requests that are still running. The same request again
+gets the same answer. Before this, a double click on "Yes, accuse" could lose the ending: the second request was refused,
+and the page looked only at that one.
+
+**A waiting button is not a disabled button.** Browsers take the focus away from a button that becomes `disabled`, and a
+keyboard user is then lost. `Act` in `parts.tsx` only ignores clicks while it waits. `Ask` is the one way to ask "are you
+sure?": the focus goes to the safe answer, Escape closes it, and the focus returns to the button.
+
+**The label must not contradict the rules.** Bram has honesty 4, and the rules make him deny it. The page called him
+"Mostly honest". A test now checks for every value of honesty that "Bends the truth" means exactly "will deny it".
+
+**An empty account is not a glitch.** OpenRouter answers 402 for two reasons: too much running at once, or no credit. The
+first is tried again. The second is shown as it is, because trying again cannot help.
+
+### Known limits
+
+- The night scenes and the flat numbers got clearer instructions after the credit ran out. Real Haiku has not written with
+  those two yet.
+- Reply times were not measured again after the playtest fixes, for the same reason.
+- The new screens were tested with canned lines (`docs/screen_test.md`).
+- A neighbour who moves out takes the old cases with them, because they were part of those.
+- New neighbours have no talking notes of their own, only their three sample lines. The default five have both.
+- The address holds only the screen. A half-written message is lost when you leave a flat.
 
 ## Models
 

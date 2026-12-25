@@ -76,6 +76,15 @@ def without_name(line: str, name: str) -> str:
     return re.sub(rf"^\s*({re.escape(name)}|{re.escape(name.split()[0])})\s*:\s*", "", line).strip()
 
 
+def speaks_for(line: str, names: list[str]) -> str | None:
+    """The name of the neighbour whose words this line puts in the script, or None. In the courtyard, models see a talk
+    with names in it, and like to go on with the next person's line."""
+    for name in names:
+        if re.search(rf"(^|\n)\W*({re.escape(name)}|{re.escape(name.split()[0])})\W*:", line):
+            return name
+    return None
+
+
 async def write(state: Turn) -> Turn:
     seen = state["view"]
     draft = await models.write(prompt(seen, state["reading"], state["problem"]))
@@ -84,7 +93,10 @@ async def write(state: Turn) -> Turn:
 
 async def check(state: Turn) -> Turn:
     seen, case = state["view"], state["case"]
-    problem = await safety.problem_with(state["draft"], state["reading"])
+    if other := speaks_for(state["draft"], seen.names):
+        problem = f"it was written as {other}, and you are {seen.name}. Say only your own words, with no name in front"
+    else:
+        problem = await safety.problem_with(state["draft"], state["reading"])
     if problem is None and case:
         problem = await secrecy.problem_with(state["draft"], seen.decision, case.secret, seen.names)
     if problem is None:

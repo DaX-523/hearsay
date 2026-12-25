@@ -14,10 +14,35 @@ class BadSecret(ValueError):
     """The message is plain and can be shown to the user."""
 
 
+_SMALL = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+    "eighteen nineteen"
+).split()
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+_NUMBERS = {word: n for n, word in enumerate(_SMALL)} | {word: 10 * n for n, word in enumerate(_TENS, start=2)}
+_BIG = {"hundred": 100, "thousand": 1000}
+_NUMBER = rf"(?:{'|'.join(sorted([*_NUMBERS, *_BIG], key=len, reverse=True))})"  # "seventeen" before "seven"
+_SPELLED = re.compile(rf"\b{_NUMBER}(?:(?:[\s-]+|\s+and\s+){_NUMBER})*\b")
+
+
+def _digits(spelled: re.Match) -> str:
+    """ "seven thousand five hundred" is 7500. Models write "twelve" when the secret says "12"."""
+    whole = part = 0
+    for word in re.findall(_NUMBER, spelled.group()):
+        if word in _NUMBERS:
+            part += _NUMBERS[word]
+        elif word == "hundred":
+            part = (part or 1) * 100
+        else:
+            whole, part = whole + (part or 1) * 1000, 0
+    return str(whole + part)
+
+
 def _plain(text: str) -> str:
-    """Lower case, no accents, straight quotes, single spaces."""
+    """Lower case, no accents, straight quotes, single spaces, and numbers in digits."""
     text = unicodedata.normalize("NFKD", text.replace("\u2019", "'"))
-    return " ".join("".join(c for c in text if not unicodedata.combining(c)).casefold().split())
+    text = " ".join("".join(c for c in text if not unicodedata.combining(c)).casefold().split())
+    return _SPELLED.sub(_digits, re.sub(r"(?<=\d),(?=\d{3}\b)", "", text))
 
 
 def _pattern(words: str) -> re.Pattern:

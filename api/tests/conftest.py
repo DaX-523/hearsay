@@ -29,7 +29,7 @@ from hearsay.graphs.night import Scene, SceneLine  # noqa: E402
 from hearsay.memory.extract import Facts, Summary  # noqa: E402
 from hearsay.memory.forget import Found  # noqa: E402
 from hearsay.routes.talk import Drafts, Ranking  # noqa: E402
-from hearsay.safety import Reading, Verdict  # noqa: E402
+from hearsay.safety import Fit, Reading, Verdict  # noqa: E402
 from hearsay.secrecy import About, Told  # noqa: E402
 
 
@@ -80,6 +80,7 @@ class FakeModel:
         self.answers = {
             Reading: Reading(),
             Verdict: Verdict(breaks_rule=False),
+            Fit: Fit(real_person=False, under_18=False, romantic_or_sexual=False),
             Facts: Facts(facts=[]),
             Summary: lambda material: Summary(summary="Summary of: " + material),
             Found: Found(numbers=[]),

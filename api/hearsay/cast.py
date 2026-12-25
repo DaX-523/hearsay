@@ -1,11 +1,24 @@
 """Juniper House: the default cast, their friendships and the world notes. All original."""
 
 BUILDING = "Juniper House"
+FLATS = ("1A", "1B", "2A", "3A", "3B", "4A")  # 2B is the user's
+CURTAINS = (
+    "checks",
+    "stripes",
+    "staves",
+    "dots",
+    "diamonds",
+    "zigzag",
+    "waves",
+    "crosses",
+)  # drawn in web/src/fabric.ts
+FEWEST, MOST = 4, 6
 
 CHARACTERS = [
     {
         "name": "June Pell",
         "flat": "1A",
+        "curtain": "checks",
         "about": "Caretaker of Juniper House. Notices everything, then says it is none of her business.",
         "style": "Practical and brisk. Reports what she saw in detail, then waves it away. Always mid-job.",
         "samples": [
@@ -21,6 +34,7 @@ CHARACTERS = [
     {
         "name": "Bram Kessler",
         "flat": "1B",
+        "curtain": "stripes",
         "about": "Runs the bakery downstairs. Loud, warm, and cannot hold a pause.",
         "style": "Big, quick and generous. Interrupts himself. Offers food as punctuation.",
         "samples": [
@@ -36,6 +50,7 @@ CHARACTERS = [
     {
         "name": "Odile Marsh",
         "flat": "2A",
+        "curtain": "staves",
         "about": "Retired piano tuner. Dry, exact, and hears it when you are off key.",
         "style": "Short, precise sentences. Dry wit. Picks the exact word. Notices tone of voice.",
         "samples": [
@@ -51,6 +66,7 @@ CHARACTERS = [
     {
         "name": "Tansy Oduya",
         "flat": "3A",
+        "curtain": "dots",
         "about": "Night nurse. Tired, funny and blunt.",
         "style": "Deadpan and direct. Jokes about sleep and hospital coffee. Kind underneath.",
         "samples": [
@@ -66,6 +82,7 @@ CHARACTERS = [
     {
         "name": "Arno Vale",
         "flat": "3B",
+        "curtain": "diamonds",
         "about": "Amateur magician. Answers questions with questions.",
         "style": "Playful and evasive. Turns questions round. Always half way through a card trick.",
         "samples": [
@@ -115,7 +132,7 @@ WORLD_NOTES = [
         ["boiler", "basement", "heating", "knocking", "noise"],
     ),
     (
-        "Flat 2C does not exist. The numbering skips it and post for it still arrives.",
+        "There is no flat 2C, because every floor has only an A and a B. Post for 2C still arrives.",
         ["2c", "post", "letter", "parcel", "mail"],
     ),
     (
@@ -128,11 +145,12 @@ WORLD_NOTES = [
 def trait_words(gossip: int, loyalty: int, honesty: int) -> list[str]:
     """What the user sees instead of numbers."""
 
-    def pick(value, low, middle, high):
-        return low if value <= 3 else high if value >= 7 else middle
+    def pick(value, low, middle, high, low_to=3):
+        return low if value <= low_to else high if value >= 7 else middle
 
     return [
         pick(gossip, "Keeps to themselves", "Likes a chat", "Talks a lot"),
         pick(loyalty, "Easily swayed", "Loyal enough", "Fiercely loyal"),
-        pick(honesty, "Bends the truth", "Mostly honest", "Very honest"),
+        # At 5 or less the rules make them deny it, so the word must not promise more than that.
+        pick(honesty, "Bends the truth", "Mostly honest", "Very honest", low_to=5),
     ]

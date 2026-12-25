@@ -1,7 +1,7 @@
 import re
 
 from hearsay import safety
-from hearsay.graphs.turn import sentences, turn
+from hearsay.graphs.turn import sentences, speaks_for, turn
 from hearsay.safety import Reading, Verdict
 from tests.conftest import all_messages
 
@@ -43,6 +43,25 @@ async def test_it_says_it_is_an_ai_when_sincerely_asked(visitor, fake):
 async def test_it_does_not_put_its_own_name_first(visitor, fake):
     fake.reply = "Odile: Good evening. Mind the piano!"
     assert await run(visitor) == ["Good evening.", "Mind the piano!"]
+
+
+async def test_nobody_speaks_for_a_neighbour(visitor, fake):
+    drafts = iter(
+        ["Tansy Oduya: I sleep all day.", "Quite.\n\n**Bram:** Have a roll!", "Tansy: a nurse, and a tired one."]
+    )
+    fake.reply = lambda _: next(drafts, "Ask Tansy: she is the nurse.")
+    assert await run(visitor) == ["Let us change key.", "How is your week, exactly?"], (
+        "three wrong drafts, so the fixed line"
+    )
+    assert "it was written as Tansy Oduya, and you are Odile Marsh" in fake.prompts[1]
+    assert "it was written as Bram Kessler" in fake.prompts[2]
+    assert await run(visitor) == ["Ask Tansy: she is the nurse."], "a name in the middle of a sentence is fine"
+
+
+def test_who_a_line_is_written_for():
+    names = ["Tansy Oduya", "Arno Vale"]
+    assert speaks_for("Arno: Pick a card.", names) == "Arno Vale"
+    assert speaks_for("Tansy, take the biscuit: it is fresh.", names) is None
 
 
 def test_sentences():

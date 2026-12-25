@@ -68,10 +68,10 @@ async def _answer_as_app(user: User, place: Place, text: str, reply: str, readin
     if reading.under_18 and not reading.distress:  # someone in distress gets help first, not a closed door
         async with Session.begin() as db:
             await db.execute(update(User).where(User.id == user.id).values(closed_reason="under_18"))
-    return [
-        shown(await _add(place, "user", text, app_only=True)),
-        shown(await _add(place, "app", reply, app_only=True)),
-    ]
+    said = [await _add(place, "user", text, app_only=True), await _add(place, "app", reply, app_only=True)]
+    for who in place.ids:  # a page that was loaded again meanwhile did not get our answer
+        await events.publish(user.id, "message_done", place=place.kind, character_id=who, message_id=said[1].id)
+    return [shown(message) for message in said]
 
 
 async def _reply(

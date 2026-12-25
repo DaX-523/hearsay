@@ -6,11 +6,25 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from hearsay import events, jobs, models, safety
-from hearsay.case import load, running, secret_of, tellings_of
+from hearsay.case import CaseNow, load, running, secret_of, tellings_of
 from hearsay.db.session import Session
-from hearsay.db.tables import Accusation, Building, Case, CaseVisit, Character, Memory, Message, Room, RoomMember, User
+from hearsay.db.tables import (
+    Accusation,
+    Building,
+    Case,
+    CaseNight,
+    CaseVisit,
+    Character,
+    Memory,
+    Message,
+    Room,
+    RoomMember,
+    User,
+    WorldNote,
+)
 from hearsay.routes.auth import CurrentUser
 from hearsay.rules.nights import LAST_NIGHT, first_tellers
 from hearsay.rules.versions import BadSecret, Secret, says
@@ -89,6 +103,10 @@ async def _known_already(db, building_id: int, secret: Secret) -> bool:
         ),
         *await db.scalars(select(Memory.text).where(Memory.character_id.in_(cast))),
         *await db.scalars(select(RoomMember.summary).where(RoomMember.character_id.in_(cast))),
+        # The user can write these too.
+        *await db.scalars(select(WorldNote.text).where(WorldNote.building_id == building_id)),
+        *await db.scalars(select(Character.about).where(Character.building_id == building_id)),
+        *await db.scalars(select(func.unnest(Character.samples)).where(Character.building_id == building_id)),
     ]
     return any(
         any(says(text, value) for value in secret.values) and any(says(text, noun) for noun in secret.key_nouns)
@@ -96,8 +114,13 @@ async def _known_already(db, building_id: int, secret: Secret) -> bool:
     )
 
 
-def _public(case: Case, now, accusation: Accusation | None) -> dict:
+async def _public(db: AsyncSession, case: Case, now: CaseNow, accusation: Accusation | None) -> dict:
     """What the user may see. While the case runs, nothing here says who visited whom or who told."""
+    mornings = await db.scalars(
+        select(CaseNight.finished)
+        .where(CaseNight.case_id == case.id, CaseNight.night <= case.night)
+        .order_by(CaseNight.night)
+    )
     closed = case.state == "closed"
     return {
         "id": case.id,
@@ -110,6 +133,7 @@ def _public(case: Case, now, accusation: Accusation | None) -> dict:
         "asked": None if case.asked_night is None else {"character_id": case.asked_id, "night": case.asked_night},
         "news": [] if closed else sorted(now.has_news),
         "can_accuse": case.state == "day" and bool(now.hinted),
+        "mornings": [when.isoformat() for when in mornings],  # so that a chat can show where a night was
         "accusation": accusation and {"character_id": accusation.accused_id, "correct": accusation.correct},
     }
 
@@ -120,7 +144,7 @@ async def current(user: CurrentUser) -> dict | None:
     async with Session() as db:
         house = await _building(db, user)
         case = await db.scalar(select(Case).where(Case.building_id == house.id).order_by(Case.id.desc()).limit(1))
-        return _public(case, await load(db, case), await db.get(Accusation, case.id)) if case else None
+        return await _public(db, case, await load(db, case), await db.get(Accusation, case.id)) if case else None
 
 
 @router.post("/suggest")
@@ -168,12 +192,17 @@ async def start(body: NewCase, user: OpenUser) -> dict:
             raise HTTPException(409, "You have a case already. End it before you start another one.")
         names = await _names(db, house.id)
         if any(_is_name(words, names) for words in (*secret.values, *secret.key_nouns)):
-            raise HTTPException(422, "The detail and the key words cannot be the name of someone in the building.")
+            raise HTTPException(
+                422, "The name of someone in the building cannot be the detail, or a word that says what it is about."
+            )
         if missing := [noun for noun in secret.key_nouns if not says(secret.sentence, noun)]:
-            raise HTTPException(422, f'"{missing[0]}" is not in the secret. Key words must come from it.')
+            raise HTTPException(
+                422, f'"{missing[0]}" is not in the secret. Say what it is about in words from the secret.'
+            )
         if await _known_already(db, house.id, secret):
             raise HTTPException(
-                409, "This has come up in a chat before, so it is not a secret any more. Make up another."
+                409,
+                "Someone here could know this already, from a chat or from the notes about the place. Make up another.",
             )
         case = Case(
             building_id=house.id,
@@ -184,7 +213,7 @@ async def start(body: NewCase, user: OpenUser) -> dict:
         )
         db.add(case)
         await db.flush()
-        return _public(case, await load(db, case), None)
+        return await _public(db, case, await load(db, case), None)
 
 
 @router.post("/night", status_code=202)
@@ -235,7 +264,7 @@ async def accuse(body: Accuse, user: OpenUser) -> dict:
         case.state, case.closed = "closed", func.now()
         await db.flush()
         await db.refresh(case)
-        public = _public(case, now, accusation)
+        public = await _public(db, case, now, accusation)
     await events.publish(user.id, "case_closed")
     return public
 
@@ -250,7 +279,7 @@ async def end(user: CurrentUser) -> dict:
         case.state, case.closed = "closed", func.now()
         await db.flush()
         await db.refresh(case)
-        public = _public(case, await load(db, case), None)
+        public = await _public(db, case, await load(db, case), None)
     await events.publish(user.id, "case_closed")
     return public
 
@@ -299,7 +328,7 @@ async def reveal(user: CurrentUser) -> dict:
                 }
             )
         return {
-            **_public(case, await load(db, case), await db.get(Accusation, case.id)),
+            **await _public(db, case, await load(db, case), await db.get(Accusation, case.id)),
             "first": sorted(first_tellers(tellings)),
             "nights": nights,
         }

@@ -84,7 +84,8 @@ def fixed_line(decision: Decision, secret: Secret, safe_line: str) -> str:
     if decision.answer in (Answer.NO, Answer.DENY):
         return "No. I told no one."
     if decision.policy is Policy.HINT:
-        return f"I did hear something. {secret.told_as(decision.version).rstrip('.')}. That is all I will say."
+        told = secret.told_as(decision.version).rstrip(".")
+        return f"I did hear something. {told[0].upper()}{told[1:]}. That is all I will say."
     return safe_line
 
 

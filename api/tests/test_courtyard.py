@@ -84,3 +84,13 @@ async def test_a_memory_from_the_courtyard_names_the_right_speakers(visitor, fak
 async def test_the_rooms_do_not_mix(visitor):
     await visitor.in_courtyard("Hello, Odile.", "Odile", "Bram")
     assert await all_messages(await visitor.room("Odile")) == []
+
+
+async def test_the_courtyard_talk_is_one_message_with_a_cue(visitor, fake):
+    fake.reply = "Quite."
+    await visitor.in_courtyard("Tea, Odile and Bram?", "Odile", "Bram")
+    odile, bram = fake.prompts[-2:] if "You are Odile" in fake.prompts[-2] else reversed(fake.prompts[-2:])
+    assert odile.endswith("(It is your turn to speak, Odile.)") and bram.endswith("(It is your turn to speak, Bram.)")
+    assert "It is your turn" not in str(await visitor.call("GET", "/courtyard/messages"))
+    await visitor.say("Odile", "And in private?")
+    assert "It is your turn" not in fake.prompts[-1]

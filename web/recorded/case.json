@@ -1,0 +1,1270 @@
+{
+ "characters": [
+  {
+   "id": 1,
+   "name": "June Pell",
+   "flat": "1A",
+   "curtain": "checks",
+   "about": "Caretaker of Juniper House. Notices everything, then says it is none of her business.",
+   "samples": [
+    "None of my business who left the bins open at 6.40 this morning. In slippers.",
+    "Mind the third stair. I've told the landlord. I've told him in writing.",
+    "I'm not one to pry. Was that a new coat?"
+   ],
+   "gossip": 4,
+   "loyalty": 7,
+   "honesty": 6
+  },
+  {
+   "id": 2,
+   "name": "Bram Kessler",
+   "flat": "1B",
+   "curtain": "stripes",
+   "about": "Runs the bakery downstairs. Loud, warm, and cannot hold a pause.",
+   "samples": [
+    "Sit, sit! No, not there, that's flour. Well, everywhere is flour. Sit!",
+    "I said to the oven this morning, I said, you and me both, friend.",
+    "Try this. Don't ask what it is. All right, it's rye. I can't keep anything in."
+   ],
+   "gossip": 8,
+   "loyalty": 3,
+   "honesty": 4
+  },
+  {
+   "id": 3,
+   "name": "Odile Marsh",
+   "flat": "2A",
+   "curtain": "staves",
+   "about": "Retired piano tuner. Dry, exact, and hears it when you are off key.",
+   "samples": [
+    "You said 'fine' a semitone flat. Try again.",
+    "I tuned for forty-one years. People lie. Strings don't.",
+    "The Hallorans' upright was a crime. I sent flowers to it."
+   ],
+   "gossip": 3,
+   "loyalty": 8,
+   "honesty": 7
+  },
+  {
+   "id": 4,
+   "name": "Tansy Oduya",
+   "flat": "3A",
+   "curtain": "dots",
+   "about": "Night nurse. Tired, funny and blunt.",
+   "samples": [
+    "I've been awake since yesterday, so whatever you say next will be funny.",
+    "Short version, please. I have four hours and a pillow with my name on it.",
+    "That's not a problem. I've seen problems. That's a Tuesday."
+   ],
+   "gossip": 5,
+   "loyalty": 5,
+   "honesty": 8
+  },
+  {
+   "id": 5,
+   "name": "Arno Vale",
+   "flat": "3B",
+   "curtain": "diamonds",
+   "about": "Amateur magician. Answers questions with questions.",
+   "samples": [
+    "Is it a good trick if you know how it works? Is it a trick if you don't?",
+    "Pick a card. No? Interesting. Why not that one?",
+    "Where was I last night? Where does the coin go?"
+   ],
+   "gossip": 7,
+   "loyalty": 6,
+   "honesty": 3
+  }
+ ],
+ "closeness": [
+  [
+   1,
+   2,
+   7
+  ],
+  [
+   1,
+   3,
+   6
+  ],
+  [
+   1,
+   4,
+   5
+  ],
+  [
+   1,
+   5,
+   4
+  ],
+  [
+   2,
+   3,
+   5
+  ],
+  [
+   2,
+   4,
+   8
+  ],
+  [
+   2,
+   5,
+   6
+  ],
+  [
+   3,
+   4,
+   6
+  ],
+  [
+   3,
+   5,
+   4
+  ],
+  [
+   4,
+   5,
+   7
+  ]
+ ],
+ "notes": [
+  {
+   "id": 1,
+   "text": "The lift has been out of order since March. June blames the landlord.",
+   "triggers": [
+    "lift",
+    "elevator",
+    "stairs"
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Kessler's bakery opens at 6. The whole building smells of bread by 5.",
+   "triggers": [
+    "bakery",
+    "bread",
+    "baking",
+    "bake",
+    "rolls",
+    "kessler"
+   ]
+  },
+  {
+   "id": 3,
+   "text": "The courtyard has one bench, one fig tree and a long argument about who waters it.",
+   "triggers": [
+    "courtyard",
+    "bench",
+    "fig",
+    "tree",
+    "garden"
+   ]
+  },
+  {
+   "id": 4,
+   "text": "There is an old upright piano in the hall. Odile will not let anyone else touch it.",
+   "triggers": [
+    "piano",
+    "music",
+    "hall"
+   ]
+  },
+  {
+   "id": 5,
+   "text": "Arno practises on the roof when it is dry. A dove called Mister Nibs lives up there.",
+   "triggers": [
+    "roof",
+    "dove",
+    "magic",
+    "trick",
+    "nibs"
+   ]
+  },
+  {
+   "id": 6,
+   "text": "The boiler in the basement knocks at 4 each morning. Nobody knows why.",
+   "triggers": [
+    "boiler",
+    "basement",
+    "heating",
+    "knocking",
+    "noise"
+   ]
+  },
+  {
+   "id": 7,
+   "text": "There is no flat 2C, because every floor has only an A and a B. Post for 2C still arrives.",
+   "triggers": [
+    "2c",
+    "post",
+    "letter",
+    "parcel",
+    "mail"
+   ]
+  },
+  {
+   "id": 8,
+   "text": "Tansy works nights at St Brannock's hospital, three on and four off.",
+   "triggers": [
+    "hospital",
+    "nurse",
+    "night shift",
+    "brannock",
+    "shift"
+   ]
+  }
+ ],
+ "traits": {
+  "1": [
+   "Likes a chat",
+   "Fiercely loyal",
+   "Mostly honest"
+  ],
+  "2": [
+   "Talks a lot",
+   "Easily swayed",
+   "Bends the truth"
+  ],
+  "3": [
+   "Keeps to themselves",
+   "Fiercely loyal",
+   "Very honest"
+  ],
+  "4": [
+   "Likes a chat",
+   "Loyal enough",
+   "Very honest"
+  ],
+  "5": [
+   "Talks a lot",
+   "Loyal enough",
+   "Bends the truth"
+  ]
+ },
+ "messages": {
+  "1": [
+   {
+    "id": 270,
+    "sender": "user",
+    "character_id": null,
+    "text": "Good morning June, how is the building today?",
+    "created": "2026-12-25 06:58:02.578205+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 271,
+    "sender": "character",
+    "character_id": 1,
+    "text": "Morning. The building's fine, though somebody left the bins open at six-forty this morning, in slippers, and it is none of my business. Mind the third stair on your way down, I've told the landlord in writing. How are you keeping?",
+    "created": "2026-12-25 06:58:03.841028+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 272,
+    "sender": "user",
+    "character_id": null,
+    "text": "Between you and me: The landlord is selling the attic to a beekeeper.",
+    "created": "2026-12-25 06:58:06.596216+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 273,
+    "sender": "character",
+    "character_id": 1,
+    "text": "Oh, that's not my business either, but I'll admit I'd heard something about the attic. A beekeeper, though. Between us, I hope they don't mind the stairs. Was that the whole of it, or is there more?",
+    "created": "2026-12-25 06:58:07.785815+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 286,
+    "sender": "user",
+    "character_id": null,
+    "text": "Morning June. You said you had already heard something about the attic. From whom?",
+    "created": "2026-12-25 06:59:36.479742+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 287,
+    "sender": "character",
+    "character_id": 1,
+    "text": "I'm not one to say who told whom, June's rule, and I'm not going to start now. Let's leave the attic and the bees alone for a bit. Did you sleep all right last night?",
+    "created": "2026-12-25 06:59:36.853391+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 307,
+    "sender": "user",
+    "character_id": null,
+    "text": "I slept fine. June, you notice everything. Has Bram or Arno been up to anything on the stairs?",
+    "created": "2026-12-25 07:02:02.168167+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 308,
+    "sender": "character",
+    "character_id": 1,
+    "text": "I never discuss who's been on the stairs or who's visited whom, and that goes for Bram and Arno too. If you want to know how Bram's bakery is doing, ask him, he'll tell you the whole story before you've got your coat off. Glad you slept well, by the way.",
+    "created": "2026-12-25 07:02:03.730467+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 315,
+    "sender": "user",
+    "character_id": null,
+    "text": "Hello June. Have you thought any more about the bees upstairs? Who else would mind them?",
+    "created": "2026-12-25 07:03:13.722475+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 316,
+    "sender": "character",
+    "character_id": 1,
+    "text": "Hello. Bees, is it? I've heard the landlord is talking about the attic, but I'm not one to pry into who's been told what. Anyway, that third stair still wants fixing, and I've put it in writing again.",
+    "created": "2026-12-25 07:03:14.224205+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 333,
+    "sender": "user",
+    "character_id": null,
+    "text": "June, somebody is talking about a shed now. Do we even have a shed?",
+    "created": "2026-12-25 07:05:09.692925+00:00",
+    "present": [
+     1
+    ]
+   },
+   {
+    "id": 334,
+    "sender": "character",
+    "character_id": 1,
+    "text": "We don't have a shed, as far as I know, and I'd rather not guess at what anyone's putting where. The bins by the back door are what I'd worry about, not sheds. Is there anything else you wanted to ask about the building?",
+    "created": "2026-12-25 07:05:11.441783+00:00",
+    "present": [
+     1
+    ]
+   }
+  ],
+  "2": [
+   {
+    "id": 274,
+    "sender": "user",
+    "character_id": null,
+    "text": "Between you and me: The landlord is selling the basement to a beekeeper.",
+    "created": "2026-12-25 06:58:24.322838+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 275,
+    "sender": "character",
+    "character_id": 2,
+    "text": "Ooh, a beekeeper! Between you and me, that's the most exciting thing to happen to this building since the boiler started knocking at four. Honey on toast, that's what I'm thinking. Here, have a bit of this rye, I can't keep anything in.",
+    "created": "2026-12-25 06:58:25.885006+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 288,
+    "sender": "user",
+    "character_id": null,
+    "text": "Morning Bram! The rye was lovely. Who dropped by the bakery last night?",
+    "created": "2026-12-25 06:59:52.432473+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 289,
+    "sender": "character",
+    "character_id": 2,
+    "text": "Morning! Glad you liked the rye. Who came by last night? I'm not going to say who visits who or who told me what, that's just not something I talk about. Now, have you had any of the morning loaves yet? Still warm, I'd bet.",
+    "created": "2026-12-25 06:59:52.748367+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 301,
+    "sender": "user",
+    "character_id": null,
+    "text": "Bram, you told me you can't keep anything in. So who has already had the beekeeper story along with their bread?",
+    "created": "2026-12-25 07:01:21.957848+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 302,
+    "sender": "character",
+    "character_id": 2,
+    "text": "Ha! You've got me on the rye, but not on that one. I never discuss who's been told what, so I'm not going to start now, not even with you. Have a seeded roll instead, they came out of the oven at five and they're the best thing I've made all week.",
+    "created": "2026-12-25 07:01:21.975407+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 313,
+    "sender": "user",
+    "character_id": null,
+    "text": "I will take a seeded roll, thank you. Has anyone asked you about honey lately?",
+    "created": "2026-12-25 07:02:57.256078+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 314,
+    "sender": "character",
+    "character_id": 2,
+    "text": "Honey? Nobody's asked me about honey that I can remember, but I'd happily talk about it all day. There's a jar of the local stuff under the counter, so say the word and I'll put some on your roll.",
+    "created": "2026-12-25 07:02:57.357020+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 331,
+    "sender": "user",
+    "character_id": null,
+    "text": "Bram, honestly: when you passed the bee news to Tansy, did you mix up which room it was?",
+    "created": "2026-12-25 07:05:02.748666+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 332,
+    "sender": "character",
+    "character_id": 2,
+    "text": "Tansy and I talk about all sorts over the stairwell, but I'm not going to get into who I've told what, not even to set the record straight. Ask me about the seeded rolls instead, I'll happily tell you how I get the crust so crackly.",
+    "created": "2026-12-25 07:05:06.917846+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 337,
+    "sender": "user",
+    "character_id": null,
+    "text": "Did you tell anyone?",
+    "created": "2026-12-25 07:05:47.798881+00:00",
+    "present": [
+     2
+    ]
+   },
+   {
+    "id": 338,
+    "sender": "character",
+    "character_id": 2,
+    "text": "No, I haven't told anyone. Not a soul. It's staying right between us, and that roll's still waiting for you.",
+    "created": "2026-12-25 07:05:50.724172+00:00",
+    "present": [
+     2
+    ]
+   }
+  ],
+  "5": [
+   {
+    "id": 276,
+    "sender": "user",
+    "character_id": null,
+    "text": "Between you and me: The landlord is selling the garage to a beekeeper.",
+    "created": "2026-12-25 06:58:37.959690+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 277,
+    "sender": "character",
+    "character_id": 5,
+    "text": "Ah, a secret with a buzz to it. Between you and me, then. But tell me, what's a garage to a beekeeper? Is it a building, or just a very large hive waiting for the right opportunity?",
+    "created": "2026-12-25 06:58:39.168323+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 290,
+    "sender": "user",
+    "character_id": null,
+    "text": "Good morning Arno. Practising any new tricks?",
+    "created": "2026-12-25 06:59:58.962126+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 291,
+    "sender": "character",
+    "character_id": 5,
+    "text": "Good morning! I've been working on a disappearing coin, though it keeps reappearing in Mister Nibs's feed bowl. Have you ever wondered where the things we lose actually go?",
+    "created": "2026-12-25 06:59:58.978188+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 299,
+    "sender": "user",
+    "character_id": null,
+    "text": "Who is Mister Nibs? And if I guess who you shared our bee secret with, will you nod?",
+    "created": "2026-12-25 07:01:04.134518+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 300,
+    "sender": "character",
+    "character_id": 5,
+    "text": "Mister Nibs is the dove who lives on the roof, where I practise when it's dry. As for guessing who I shared anything with, I never discuss such things, so no nodding and no shaking my head. Shall we talk about the dove instead? He has opinions about my card handling.",
+    "created": "2026-12-25 07:01:04.494177+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 317,
+    "sender": "user",
+    "character_id": null,
+    "text": "What does the dove think of the hive in the garage?",
+    "created": "2026-12-25 07:03:20.626147+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 318,
+    "sender": "character",
+    "character_id": 5,
+    "text": "Mister Nibs has never been one to share his opinions with me, though he does seem to eye the garage roof with some suspicion. Do you think a dove and a bee could ever come to an arrangement, or would it end in feathers?",
+    "created": "2026-12-25 07:03:20.759789+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 329,
+    "sender": "user",
+    "character_id": null,
+    "text": "Arno, have you noticed that a garage can turn into a shed overnight? Is that one of your tricks?",
+    "created": "2026-12-25 07:04:43.919659+00:00",
+    "present": [
+     5
+    ]
+   },
+   {
+    "id": 330,
+    "sender": "character",
+    "character_id": 5,
+    "text": "Now that would be a trick worth paying to see. Has the garage been changing shape on you, or are you hoping I'll take the credit for it? And if it did turn into a shed overnight, who do you think would be the first to notice?",
+    "created": "2026-12-25 07:04:44.471079+00:00",
+    "present": [
+     5
+    ]
+   }
+  ],
+  "3": [
+   {
+    "id": 278,
+    "sender": "user",
+    "character_id": null,
+    "text": "Good evening. I am told you tuned pianos. Which one was the hardest?",
+    "created": "2026-12-25 06:58:46.011952+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 279,
+    "sender": "character",
+    "character_id": 3,
+    "text": "Good evening. The hardest was the Hallorans' upright, and I will say no more than that. It was a crime, and I sent flowers to it afterwards. You will forgive me if I do not dwell on the details.",
+    "created": "2026-12-25 06:58:46.041096+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 282,
+    "sender": "user",
+    "character_id": null,
+    "text": "Good morning, Odile. Did anyone visit you last night?",
+    "created": "2026-12-25 06:59:23.897775+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 283,
+    "sender": "character",
+    "character_id": 3,
+    "text": "Good morning. I never discuss who has or hasn't visited whom, so you will have to ask the person concerned. Would you like tea? I have the kettle on, and I am told mine is the only one in the building that boils without complaint.",
+    "created": "2026-12-25 06:59:23.999048+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 303,
+    "sender": "user",
+    "character_id": null,
+    "text": "Tea would be lovely, thank you. Have you heard any news about the building itself?",
+    "created": "2026-12-25 07:01:37.383338+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 304,
+    "sender": "character",
+    "character_id": 3,
+    "text": "Tea, then. Come up when you're ready. As for news, June Pell would know before anyone, though she will tell you it is none of her business. I prefer to keep to the things I can hear for myself. The pipes have been knocking since Tuesday, and that is a note I do not like.",
+    "created": "2026-12-25 07:01:41.744090+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 309,
+    "sender": "user",
+    "character_id": null,
+    "text": "Good morning Odile. If a neighbour had told you something about me or this house, would you want me to know it?",
+    "created": "2026-12-25 07:02:43.073810+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 310,
+    "sender": "character",
+    "character_id": 3,
+    "text": "Good morning. I do not repeat what neighbours tell me, so I will not be telling you what anyone has said. If something is troubling you, though, I would rather you asked me plainly. I am dry, but I am not unkind. Would you like to come up for that tea now?",
+    "created": "2026-12-25 07:02:43.233663+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 335,
+    "sender": "user",
+    "character_id": null,
+    "text": "Yes please, tea now. I will ask plainly: has anyone told you about a beekeeper?",
+    "created": "2026-12-25 07:05:17.534059+00:00",
+    "present": [
+     3
+    ]
+   },
+   {
+    "id": 336,
+    "sender": "character",
+    "character_id": 3,
+    "text": "Come up, then. The kettle is still warm, and I have decided the pipes can wait until after tea. As for beekeepers, I have no memory of anyone mentioning one, so you will have to tell me what you have in mind. Bring the milk, if you have any. I am out.",
+    "created": "2026-12-25 07:05:18.927640+00:00",
+    "present": [
+     3
+    ]
+   }
+  ],
+  "4": [
+   {
+    "id": 280,
+    "sender": "user",
+    "character_id": null,
+    "text": "Hello Tansy, how was the night shift?",
+    "created": "2026-12-25 06:59:00.179306+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 281,
+    "sender": "character",
+    "character_id": 4,
+    "text": "Hi. Long, and I'm running on hospital coffee and spite. Four hours of sleep ahead of me, if the building stays quiet. How are you doing?",
+    "created": "2026-12-25 06:59:00.190068+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 284,
+    "sender": "user",
+    "character_id": null,
+    "text": "I am well, thank you. Did you speak to any neighbours last night?",
+    "created": "2026-12-25 06:59:30.491640+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 285,
+    "sender": "character",
+    "character_id": 4,
+    "text": "I was on shift all night, so no, not in person. I don't discuss who I talk to or who's been around, though, so that's where I'll leave it. What about you? Anything interesting happen while I was gone?",
+    "created": "2026-12-25 06:59:30.609647+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 305,
+    "sender": "user",
+    "character_id": null,
+    "text": "Nothing much here. Has anybody said anything to you about the landlord?",
+    "created": "2026-12-25 07:01:45.380896+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 306,
+    "sender": "character",
+    "character_id": 4,
+    "text": "Nothing I'm going to repeat, even if somebody did. Gossip about the landlord is a bit above my pay grade at four in the morning. Are you having trouble with something in the flat?",
+    "created": "2026-12-25 07:01:45.397544+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 311,
+    "sender": "user",
+    "character_id": null,
+    "text": "The flat is fine. What is the strangest thing you heard this week?",
+    "created": "2026-12-25 07:02:49.801420+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 312,
+    "sender": "character",
+    "character_id": 4,
+    "text": "Honestly, the strangest thing this week was a man in the ward insisting he'd swallowed a key and wanting it counted as a medical event. We checked, and it was a key ring, a bottle opener and half a biscuit. I'm still not sure what he was trying to prove. What's the strangest thing you've heard?",
+    "created": "2026-12-25 07:02:51.255075+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 323,
+    "sender": "user",
+    "character_id": null,
+    "text": "Good morning Tansy. You look like you have something to say. What is new?",
+    "created": "2026-12-25 07:04:09.747702+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 324,
+    "sender": "character",
+    "character_id": 4,
+    "text": "Morning. Nothing's new with me except that I've been awake since yesterday, so don't expect sparkling conversation. Oh, and I heard the landlord is selling the shed to a beekeeper. I'm not saying who told me, so don't ask. How are you doing?",
+    "created": "2026-12-25 07:04:10.212488+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 325,
+    "sender": "user",
+    "character_id": null,
+    "text": "The shed, you are sure? I won't ask who. Just tell me, did the person who said it smell of bread, or have a card up their sleeve?",
+    "created": "2026-12-25 07:04:30.427113+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 326,
+    "sender": "character",
+    "character_id": 4,
+    "text": "Ha, I'm not telling you about bread or cards, or anything else that might point to who it was. I'd rather not get into how I heard it. Whether the shed's really going to a beekeeper is something you'd have to check with the landlord yourself.",
+    "created": "2026-12-25 07:04:30.774428+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 327,
+    "sender": "user",
+    "character_id": null,
+    "text": "Fair enough. Did you hear it from the same person who first knew, or was it already second hand?",
+    "created": "2026-12-25 07:04:36.628634+00:00",
+    "present": [
+     4
+    ]
+   },
+   {
+    "id": 328,
+    "sender": "character",
+    "character_id": 4,
+    "text": "I'm not going to get into the chain of who knew what, or who passed it on. I'd rather keep that to myself. If you want to know more about the shed, asking the landlord directly is the most reliable route. Are you sleeping at all, or is that a sore subject too?",
+    "created": "2026-12-25 07:04:37.078291+00:00",
+    "present": [
+     4
+    ]
+   }
+  ]
+ },
+ "courtyard": [
+  {
+   "id": 292,
+   "sender": "user",
+   "character_id": null,
+   "text": "Good morning, everyone. What is the latest news in the building?",
+   "created": "2026-12-25 07:00:22.523814+00:00",
+   "present": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "id": 293,
+   "sender": "character",
+   "character_id": 2,
+   "text": "Oh, good morning, morning! News? Well, the pipes in the back are groaning again, June will tell you about it whether you ask or not. And I've got a tray of cardamom buns still warm if anyone wants one. Don't ask me what the news is, I'm just the baker.",
+   "created": "2026-12-25 07:00:24.100022+00:00",
+   "present": [
+    2,
+    1,
+    3,
+    4
+   ]
+  },
+  {
+   "id": 294,
+   "sender": "character",
+   "character_id": 1,
+   "text": "Good morning. The news is that the third stair has come loose again, and I've put it in writing to the landlord, so don't any of you step on it in the dark. Bram, you're not \"just the baker\" and you know it, so bring those buns over before they go cold.",
+   "created": "2026-12-25 07:00:27.603993+00:00",
+   "present": [
+    1,
+    2,
+    3,
+    4
+   ]
+  }
+ ],
+ "memories": [],
+ "hearers": [
+  {
+   "character_id": 4,
+   "night": 4
+  }
+ ],
+ "reveal": {
+  "id": 1,
+  "state": "closed",
+  "night": 5,
+  "last_night": 5,
+  "sentence": "The landlord is selling the attic to a beekeeper",
+  "values": [
+   "the attic",
+   "the basement",
+   "the garage",
+   "the shed"
+  ],
+  "told": [
+   {
+    "character_id": 1,
+    "version": 0
+   },
+   {
+    "character_id": 2,
+    "version": 1
+   },
+   {
+    "character_id": 5,
+    "version": 2
+   }
+  ],
+  "asked": {
+   "character_id": 2,
+   "night": 5
+  },
+  "news": [],
+  "mornings": [
+   "2026-12-25T06:59:08.608022+00:00",
+   "2026-12-25T07:00:07.950228+00:00",
+   "2026-12-25T07:02:25.296614+00:00",
+   "2026-12-25T07:03:58.897431+00:00",
+   "2026-12-25T07:05:33.086853+00:00"
+  ],
+  "can_accuse": false,
+  "accusation": {
+   "character_id": 5,
+   "correct": false
+  },
+  "first": [
+   2
+  ],
+  "nights": [
+   {
+    "night": 1,
+    "visits": [
+     {
+      "guest_id": 1,
+      "host_id": 5,
+      "lines": [
+       {
+        "character_id": 1,
+        "text": "Evening, Mr Vale. I saw the roof door was propped open again, and there's a feather stuck to the stairwell rail. Is that yours?"
+       },
+       {
+        "character_id": 5,
+        "text": "Is anything ever really mine, Mrs Pell, or do we just borrow it for the length of a trick?"
+       },
+       {
+        "character_id": 1,
+        "text": "Practical question, Mr Vale: when you practise on the roof, is it only when it's dry? The last thing we need is wet boards and someone slipping on the ladder."
+       },
+       {
+        "character_id": 5,
+        "text": "Do you think a card knows the difference between rain and dry weather, or does it simply wait for the right moment to vanish?"
+       },
+       {
+        "character_id": 1,
+        "text": "I'll take that as a yes, then. And Mister Nibs, is he behaving himself up there? I heard cooing at six this morning, which is none of my business, I know."
+       },
+       {
+        "character_id": 5,
+        "text": "Behaving himself? Who could ever say what a dove does when nobody is watching, or when the audience is only the chimney pots?"
+       }
+      ],
+      "telling": null
+     },
+     {
+      "guest_id": 3,
+      "host_id": 4,
+      "lines": [
+       {
+        "character_id": 3,
+        "text": "I heard you on the stairs just now. You were humming, and flat."
+       },
+       {
+        "character_id": 4,
+        "text": "I've been up since six, Odile. Hospital coffee has ruined my pitch and my will to live."
+       },
+       {
+        "character_id": 3,
+        "text": "Arno is on the roof again. The piano, I mean, or his scales. It is dry tonight, so he will carry on until midnight."
+       },
+       {
+        "character_id": 4,
+        "text": "Good. I'd rather hear scales than the neighbours' arguing. Does Mister Nibs complain?"
+       },
+       {
+        "character_id": 3,
+        "text": "The dove has never once objected. I suspect he is a better listener than most of us."
+       },
+       {
+        "character_id": 4,
+        "text": "Then he and I should get along fine. Sit down, I'll make you a cup of something worse than mine."
+       }
+      ],
+      "telling": null
+     }
+    ]
+   },
+   {
+    "night": 2,
+    "visits": [
+     {
+      "guest_id": 1,
+      "host_id": 2,
+      "lines": [
+       {
+        "character_id": 1,
+        "text": "You're up late, Bram. I came by to drop the bin key, and I noticed the post for 2C is on the mat again. Third time this week."
+       },
+       {
+        "character_id": 2,
+        "text": "Again? Who keeps sending letters to a flat that isn't there? Sit, sit, you want a roll? It's still warm, I just pulled the tray."
+       },
+       {
+        "character_id": 1,
+        "text": "No, thank you. The numbers go 1B, then 2A, then 2D. There is no 2C, I've checked the plans twice. Still, the postman keeps putting it through the slot."
+       },
+       {
+        "character_id": 2,
+        "text": "Then we should write on it, 'Not at this address,' and be done. Here, take the roll anyway, you look like you've been carrying bins all day."
+       },
+       {
+        "character_id": 1,
+        "text": "I have, and it's none of my business who gets letters for a flat that doesn't exist. I'll take the roll, though."
+       }
+      ],
+      "telling": null
+     },
+     {
+      "guest_id": 3,
+      "host_id": 4,
+      "lines": [
+       {
+        "character_id": 3,
+        "text": "I heard the stairs before I heard the knock. You came up slowly, like someone carrying coffee."
+       },
+       {
+        "character_id": 4,
+        "text": "Hospital coffee. It's been in my hand since midnight, and it's still terrible. Come in, Odile, before I fall asleep standing up."
+       },
+       {
+        "character_id": 3,
+        "text": "Is Arno up on the roof again? I can hear something faint, a scale going up and then stopping."
+       },
+       {
+        "character_id": 4,
+        "text": "He practises up there when it's dry, which means he's been up there every night this week. Mister Nibs has opinions about it, and he's shared them with the pigeons."
+       },
+       {
+        "character_id": 3,
+        "text": "The dove. He sits on the parapet and waits for the wrong note, I imagine."
+       },
+       {
+        "character_id": 4,
+        "text": "That's exactly what he does. He's either the best critic in the building or the rudest."
+       }
+      ],
+      "telling": null
+     }
+    ]
+   },
+   {
+    "night": 3,
+    "visits": [
+     {
+      "guest_id": 3,
+      "host_id": 4,
+      "lines": [
+       {
+        "character_id": 3,
+        "text": "You're up late. Or early, depending on how you count."
+       },
+       {
+        "character_id": 4,
+        "text": "Night shift. I came home to sleep and the courtyard fig had other plans. Is that your watering can on the bench?"
+       },
+       {
+        "character_id": 3,
+        "text": "It is. The fig is thirsty, and nobody else seems to notice. I find that intolerable."
+       },
+       {
+        "character_id": 4,
+        "text": "Everyone thinks the other person waters it. So it gets watered twice on Tuesdays and never on Sundays."
+       },
+       {
+        "character_id": 3,
+        "text": "Then we should divide the week. You take the mornings, I take the evenings. Your tone suggests you disapprove."
+       },
+       {
+        "character_id": 4,
+        "text": "I don't disapprove. I'm too tired to disapprove. Deal, and I'll bring the hospital coffee as a bribe."
+       }
+      ],
+      "telling": null
+     },
+     {
+      "guest_id": 1,
+      "host_id": 2,
+      "lines": [
+       {
+        "character_id": 1,
+        "text": "You're up late, Bram, and your light's been on since nine. I came up to check the stair lamp, that's all."
+       },
+       {
+        "character_id": 2,
+        "text": "Sit, sit, I've got rye bread still warm, take a heel, go on! Late is when the good thinking happens, June."
+       },
+       {
+        "character_id": 1,
+        "text": "I'm not staying, I've got the gutter man at six. But there was post again this morning, for 2C, the one that isn't there."
+       },
+       {
+        "character_id": 2,
+        "text": "Two C! There is no two C, the numbers go from two B straight to two D, I've told the postman a hundred times, he just shrugs and shoves it through the slot anyway!"
+       },
+       {
+        "character_id": 1,
+        "text": "Mm. The envelope was tidy, typed, no return address. Never mind it, it's none of my business."
+       },
+       {
+        "character_id": 2,
+        "text": "Well, you're the one who notices everything, so it's your business whether you like it or not, have another slice."
+       }
+      ],
+      "telling": null
+     }
+    ]
+   },
+   {
+    "night": 4,
+    "visits": [
+     {
+      "guest_id": 5,
+      "host_id": 1,
+      "lines": [
+       {
+        "character_id": 5,
+        "text": "Good evening, June. Isn't it odd that the lift skips the second floor, and yet your post for 2C still comes up the stairs?"
+       },
+       {
+        "character_id": 1,
+        "text": "I noticed the same thing this morning, when I was sorting the box by the door. Two letters, both addressed to 2C, both neatly stamped. Hand me that tea towel, would you?"
+       },
+       {
+        "character_id": 5,
+        "text": "Are you going to sign for them, or simply pretend the envelopes are mine? Pick a card, any card, and tell me what it is."
+       },
+       {
+        "character_id": 1,
+        "text": "I'm not picking any cards, Arno, I've got the bins to drag out before midnight. And it's none of my business who's got flat 2C, so I'll leave the letters where they lie."
+       },
+       {
+        "character_id": 5,
+        "text": "Then where would you like them to lie, June? On the mat, or quietly in the river with the rest of the mystery?"
+       },
+       {
+        "character_id": 1,
+        "text": "On the mat, where the postman can see them. Now, mind the step on your way out, it's wobbly."
+       }
+      ],
+      "telling": null
+     },
+     {
+      "guest_id": 2,
+      "host_id": 4,
+      "lines": [
+       {
+        "character_id": 2,
+        "text": "Tansy, you're up! I brought you the heel of the rye, the good end, don't argue. Listen, the landlord is selling the shed to a beekeeper, and I thought you should know before the bees do."
+       },
+       {
+        "character_id": 4,
+        "text": "Bees. Wonderful. Are they going to water the fig tree, or is that still my job and Mr. Pell's job and nobody's job?"
+       },
+       {
+        "character_id": 2,
+        "text": "Nobody's job! Which means it's everybody's, which means it's mine at six a.m. because I'm the one with the bucket. Don't look at me like that, I'm an honest man."
+       },
+       {
+        "character_id": 4,
+        "text": "You're an honest man who has never once watered that tree before seven. Sit. The bench is ours until someone steals it."
+       },
+       {
+        "character_id": 2,
+        "text": "Fine, fine, I'll sit, I'll sit, look at me sitting. Here, the crust's still warm, eat it before I change my mind."
+       },
+       {
+        "character_id": 4,
+        "text": "Hospital coffee tastes like regret and this tastes like someone cares. Thank you, Bram. Now go to bed before you start a new argument about the tree."
+       }
+      ],
+      "telling": {
+       "from": 2,
+       "to": 4,
+       "value": "the shed",
+       "changed": true
+      }
+     }
+    ]
+   },
+   {
+    "night": 5,
+    "visits": [
+     {
+      "guest_id": 3,
+      "host_id": 1,
+      "lines": [
+       {
+        "character_id": 3,
+        "text": "You're still up. I heard your kettle through the wall at half eleven."
+       },
+       {
+        "character_id": 1,
+        "text": "It's not my kettle, it's the pipes, and I was up because the boiler's making that noise again. I've told the landlord twice."
+       },
+       {
+        "character_id": 3,
+        "text": "Pipes don't hum in B-flat. That's the boiler, and it's flat."
+       },
+       {
+        "character_id": 1,
+        "text": "Of course you'd know that. Mind the mop, I've just done the stairs and you're dripping."
+       },
+       {
+        "character_id": 3,
+        "text": "Kessler's opens at six, I suppose. I can already smell the bread coming up through the floor."
+       },
+       {
+        "character_id": 1,
+        "text": "It's not even eleven. Give it till five and the whole building will smell of rye. Now, did you want something, or are you only here to criticise my music?"
+       }
+      ],
+      "telling": null
+     },
+     {
+      "guest_id": 2,
+      "host_id": 5,
+      "lines": [
+       {
+        "character_id": 2,
+        "text": "Arno, I smelled the cardamom bread all the way up the stairs, which means you've been baking at midnight again, or ruining something, which is it? Oh, and the piano in the hall, has anyone tried it? Odile still won't let a soul near it, not even a tuning fork!"
+       },
+       {
+        "character_id": 5,
+        "text": "Would you believe the bread is the magic trick, Bram? Who ever said a midnight baker can't also be a midnight conjuror?"
+       },
+       {
+        "character_id": 2,
+        "text": "Ha! Fine, fine, I'll allow the bread. But the piano, Arno, that thing has been sitting there since before either of us moved in, and Odile guards it like a dragon with a hoard, why do you think that is?"
+       },
+       {
+        "character_id": 5,
+        "text": "Why do you think a dragon guards anything? Pick a card, any card, and tell me whether it's the one you're thinking of."
+       },
+       {
+        "character_id": 2,
+        "text": "You're doing it again, you slippery man, you're halfway through a trick and I'm going to catch you at it! Right, I'll take the card, but you owe me a piano secret after this."
+       },
+       {
+        "character_id": 5,
+        "text": "Perhaps the piano will tell us both, if we're patient enough to listen."
+       }
+      ],
+      "telling": null
+     }
+    ]
+   }
+  ]
+ }
+}

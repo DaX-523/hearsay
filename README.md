@@ -3,8 +3,11 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
-**Status:** milestone 2 of 7. You can play a full case on a plain page: tell a secret, let 5 nights pass, talk to people
-alone or in the courtyard, accuse someone, and read what really happened. The real screens come next.
+**Status:** milestone 3 of 7. You can play a full case on the real screens, and change who lives in the building. The
+evals come next, so there is no results table here yet. There are pictures of every screen in
+[docs/screens](docs/screens), an AI playtest of three
+cases in [docs/playtest.md](docs/playtest.md), and an AI test of the screens in
+[docs/screen_test.md](docs/screen_test.md).
 The full plan is in [hearsay-spec.md](hearsay-spec.md), and [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the
 code.
 
@@ -25,6 +28,7 @@ that mode. The free provider may keep and train on what you type, so write made-
 | Command | What it does |
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
+| `make shots` | Photographs every screen from a recorded case into `docs/screens`. Needs Chrome, and `make web` running. No key |
 | `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
 | `make speed` | How long a reply takes to start, with real models. Needs a key, and `make dev` running |
 | `make samples` | 10 replies each from Haiku, Sonnet and DeepSeek. Saves them to `docs/samples.md` without names, and the names to `docs/samples_key.md` |

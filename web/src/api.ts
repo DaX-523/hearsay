@@ -1,4 +1,13 @@
-export type Character = { id: number; name: string; flat: string; about: string; traits: string[] }
+export type Character = { id: number; name: string; flat: string; curtain: string; about: string; traits: string[] }
+export type Resident = Omit<Character, 'traits'> & {
+  samples: string[]
+  gossip: number
+  loyalty: number
+  honesty: number
+  closeness: Record<string, number>
+}
+export type WorldNote = { id: number; text: string; triggers: string[] }
+export type Cast = { locked: boolean; fewest: number; most: number; characters: Resident[]; notes: WorldNote[] }
 export type Building = { name: string; closed: boolean; characters: Character[] }
 export type Message = {
   id: number
@@ -29,6 +38,7 @@ export type Case = {
   told: { character_id: number; version: number }[]
   asked: { character_id: number; night: number } | null
   news: number[] // people whose window is lit
+  mornings: string[] // when each night was over
   can_accuse: boolean
   accusation: { character_id: number; correct: boolean } | null
 }
@@ -51,43 +61,91 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+type Send = (method: string, path: string, body?: unknown) => Promise<unknown>
+let recorded: { send: Send } | undefined
+/** Only while building the screens: answers come from a recorded case and not from the server. */
+export const playRecorded = (send: Send) => {
+  recorded = { send }
+}
+
+/** FastAPI sends a list when a field is wrong. Turn the first one into a sentence. */
+function sentenceFrom(detail: unknown): string | undefined {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const { loc, msg } = detail[0] as { loc: (string | number)[]; msg: string }
+    const field = String(loc.findLast((part) => typeof part === 'string') ?? '').replace('_', ' ')
+    return `Please check "${field}": ${msg.replace('Value error, ', '')}`
+  }
+  return (detail as { message?: string } | null)?.message
+}
+
+const running = new Map<string, Promise<unknown>>()
+
+/** Asks the server. A second click on the same button gets the answer to the first one, and sends nothing. */
+export function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (method === 'GET') return ask<T>(method, path)
+  const key = `${method} ${path} ${JSON.stringify(body)}`
+  const same = running.get(key) as Promise<T> | undefined
+  if (same) return same
+  const answer = ask<T>(method, path, body).finally(() => running.delete(key))
+  running.set(key, answer)
+  return answer
+}
+
+async function ask<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (recorded) return recorded.send(method, path, body) as Promise<T>
   const response = await fetch(`/api${path}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   }).catch(() => {
-    throw new ApiError(0, 'Cannot reach the server. Is `make api` running?')
+    throw new ApiError(0, 'Cannot reach the building. Check your connection and try again.')
   })
   if (!response.ok) {
     const detail = await response.json().then((b) => b.detail).catch(() => null)
-    const message = typeof detail === 'string' ? detail : detail?.message
-    throw new ApiError(response.status, message ?? 'Something went wrong. Please check what you wrote and try again.', detail?.spoils)
+    throw new ApiError(response.status, sentenceFrom(detail) ?? 'Something went wrong. Please try again.', detail?.spoils)
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
-/** Live updates. After a drop it reconnects and asks for everything after the last number it saw. */
-export function listen(onEvent: (event: LiveEvent) => void): () => void {
-  let since = ''
-  let socket: WebSocket
-  let timer: ReturnType<typeof setTimeout>
-  let stopped = false
-  const open = () => {
-    socket = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live${since && `?since=${since}`}`)
-    socket.onmessage = ({ data }) => {
-      const event: LiveEvent = JSON.parse(data)
-      since = event.number
-      onEvent(event)
-    }
-    socket.onclose = () => {
-      if (!stopped) timer = setTimeout(open, 2000)
-    }
+type Handler = (event: LiveEvent) => void
+const handlers = new Set<Handler>()
+let socket: WebSocket | undefined
+let since = ''
+
+function connect() {
+  const mine = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live${since && `?since=${since}`}`)
+  socket = mine
+  mine.onopen = () => {
+    // Nobody can say what happened while the page was loading, so everyone looks again.
+    if (!since) for (const handle of [...handlers]) handle({ number: '', kind: 'connected' })
   }
-  open()
+  mine.onmessage = ({ data }) => {
+    const event: LiveEvent = JSON.parse(data)
+    since = event.number
+    for (const handle of [...handlers]) handle(event)
+  }
+  mine.onclose = () => {
+    if (socket !== mine) return
+    socket = undefined
+    // After a drop, ask for everything after the last number we saw.
+    setTimeout(() => handlers.size && !socket && connect(), 2000)
+  }
+}
+
+/** Live updates. Every screen shares one connection. */
+export function listen(onEvent: Handler): () => void {
+  handlers.add(onEvent)
+  if (!socket && !recorded) connect()
   return () => {
-    stopped = true
-    clearTimeout(timer)
-    socket.close()
+    handlers.delete(onEvent)
+    // React may take a handler away and put it back at once, so wait a moment before hanging up.
+    setTimeout(() => {
+      if (handlers.size || !socket) return
+      const old = socket
+      socket = undefined
+      since = ''
+      old.close()
+    }, 500)
   }
 }

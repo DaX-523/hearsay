@@ -34,6 +34,16 @@ class DailyLimitReached(ModelsUnavailable):
     pass
 
 
+class NoCreditLeft(ModelsUnavailable):
+    """Trying again does not help here, so the message must not say so."""
+
+    def __init__(self):
+        super().__init__(
+            "The OpenRouter account has no credit left, so nobody can answer. Add some at "
+            "openrouter.ai/settings/credits."
+        )
+
+
 def start_eval_mode() -> None:
     """For numbers that go in the README: the models in the spec and no backup. If one fails, that scene fails."""
     global _backups_allowed
@@ -108,6 +118,15 @@ def _too_many_at_once(error: Exception) -> bool:
     return getattr(error, "status_code", None) == 402 and "in-flight" in str(error)
 
 
+def _unavailable(what: str, error: Exception) -> ModelsUnavailable:
+    """The type is enough to debug with. The full error can hold the prompt, so it is not shown."""
+    status = getattr(error, "status_code", None) or getattr(getattr(error, "response", None), "status_code", None)
+    if status == 402 and not _too_many_at_once(error):
+        log.error("OpenRouter refused a call: the account has no credit left")
+        return NoCreditLeft()
+    return ModelsUnavailable(f"{what} ({type(error).__name__}). Please try again.")
+
+
 async def _invoke(role: str, build, messages: Sequence[BaseMessage]):
     await _before_call()  # before build(), which fails without a key
     started = time.perf_counter()
@@ -124,8 +143,7 @@ async def _invoke(role: str, build, messages: Sequence[BaseMessage]):
                 log.warning("too many calls at once, so the %s waits %s seconds", role, wait)
                 await asyncio.sleep(wait)
     except Exception as error:
-        # The type is enough to debug with. The full error can hold the prompt, so it is not shown.
-        raise ModelsUnavailable(f"The model did not answer ({type(error).__name__}). Please try again.") from error
+        raise _unavailable("The model did not answer", error) from error
     raw = result["raw"] if isinstance(result, dict) else result
     usage = raw.usage_metadata or {}
     await _record(
@@ -178,7 +196,7 @@ async def embed(texts: list[str]) -> list[list[float]]:
             body = response.json()
             vectors = [row["embedding"] for row in sorted(body["data"], key=lambda row: row["index"])]
     except (httpx.HTTPError, KeyError, ValueError) as error:
-        raise ModelsUnavailable(f"Embeddings failed ({type(error).__name__}). Please try again.") from error
+        raise _unavailable("Embeddings failed", error) from error
     if len(vectors) != len(texts) or any(len(v) != EMBEDDING_SIZE for v in vectors):
         raise ModelsUnavailable("Embeddings came back in the wrong shape. Please try again.")
     usage = body.get("usage", {})

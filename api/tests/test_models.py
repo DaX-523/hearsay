@@ -172,7 +172,7 @@ async def test_too_many_calls_at_once_wait_a_moment(real, monkeypatch, refusals,
         assert await real.write([HumanMessage("Hi")]) == "Hello."
         assert len(await calls()) == 1
     else:
-        with pytest.raises(real.ModelsUnavailable):
+        with pytest.raises(real.ModelsUnavailable, match="try again"):  # not the message about credit
             await real.write([HumanMessage("Hi")])
 
 
@@ -185,6 +185,14 @@ async def test_no_credit_left_is_not_tried_again(real, monkeypatch):
             raise Refused("Insufficient credits.")
 
     monkeypatch.setattr(real, "_chat", lambda *_: Empty())
-    with pytest.raises(real.ModelsUnavailable):
+    with pytest.raises(real.NoCreditLeft, match="no credit left") as told:
         await real.write([HumanMessage("Hi")])
-    assert len(tries) == 1
+    assert len(tries) == 1 and "try again" not in str(told.value)
+
+
+async def test_embeddings_say_it_too_when_there_is_no_credit(real, monkeypatch):
+    client = httpx.AsyncClient
+    empty = httpx.MockTransport(lambda _: httpx.Response(402, json={"error": {"message": "Insufficient credits."}}))
+    monkeypatch.setattr(real.httpx, "AsyncClient", lambda **_: client(transport=empty))
+    with pytest.raises(real.NoCreditLeft):
+        await real.embed(["a"])

@@ -102,7 +102,7 @@ The default building is Juniper House. All characters are adults and original.
 | 3A | Tansy Oduya | Night nurse. Tired, funny, blunt | 5 | 5 | 8 |
 | 3B | Arno Vale | Amateur magician. Answers questions with questions | 7 | 6 | 3 |
 
-Traits go from 0 to 10. Each pair of characters has a closeness from 3 to 9. The user sees traits as short words, such as "Talks a lot", not as numbers.
+Traits go from 0 to 10. Each pair of characters has a closeness from 3 to 9. The user sees traits as short words, such as "Talks a lot", not as numbers. Honesty of 5 or less is shown as "Bends the truth", because those are the people who will deny it in section 5.
 
 **Character builder.** Name, one-line description, three sample lines, the three traits as sliders, and closeness to others. Keep 4 to 6 characters in a building. Show a sample reply before saving.
 
@@ -262,7 +262,7 @@ Each character has their own memory. What Odile remembers, Bram does not.
 | Table | Holds |
 |---|---|
 | `users` | id, created, age confirmed, settings |
-| `buildings`, `characters`, `closeness`, `world_notes` | The cast and the place |
+| `buildings`, `characters`, `closeness`, `world_notes` | The cast and the place. Each character has a flat and a curtain, and no two in a building share one |
 | `rooms`, `room_members`, `messages` | Chats, and who was present for each message |
 | `memories` | Character, text, embedding, importance, source message ids |
 | `cases` | Secret, 4 values, key nouns, seed, current night, state, and the straight question: who was asked and on which night. Empty until it is used |

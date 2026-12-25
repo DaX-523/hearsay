@@ -59,13 +59,16 @@ class Building(Base):
 
 class Character(Base):
     __tablename__ = "characters"
-    __table_args__ = tuple(
-        CheckConstraint(f"{t} BETWEEN 0 AND 10", name=f"{t}_range") for t in ("gossip", "loyalty", "honesty")
+    __table_args__ = (
+        *(CheckConstraint(f"{t} BETWEEN 0 AND 10", name=f"{t}_range") for t in ("gossip", "loyalty", "honesty")),
+        UniqueConstraint("building_id", "curtain", name="one_curtain_each"),
+        UniqueConstraint("building_id", "flat", name="one_flat_each"),
     )
     id: Mapped[int] = pk()
     building_id: Mapped[int] = child_of("buildings.id", index=True)
     name: Mapped[str]
     flat: Mapped[str]
+    curtain: Mapped[str]  # its pattern, which is how you know someone everywhere
     about: Mapped[str]
     style: Mapped[str]
     samples: Mapped[list[str]]
