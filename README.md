@@ -3,33 +3,48 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
-**Status:** milestone 3 of 7. You can play a full case on the real screens, and change who lives in the building. The
-evals are written but have not run yet. There are pictures of every screen in [docs/screens](docs/screens), an AI
-playtest of three cases in [docs/playtest.md](docs/playtest.md), one of two cases with the new writer in
-[docs/playtest_2.md](docs/playtest_2.md), and an AI test of the screens in [docs/screen_test.md](docs/screen_test.md). The full plan is in [hearsay-spec.md](hearsay-spec.md), and
-[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the code.
+**Status:** milestone 4 of 7. You can play a full case on the real screens, and change who lives in the building. The
+evals have run, and their judge still has to be checked by hand. No person has tested the game yet, only AI players.
+
+- [Pictures of every screen](docs/screens)
+- AI playtests: [three cases on the first plain page](docs/playtest.md), [two cases on the real screens](docs/playtest_2.md),
+  and [a test of the screens](docs/screen_test.md)
+- [The full plan](hearsay-spec.md), [how the code works](docs/HOW_IT_WORKS.md), and
+  [the small decisions](docs/DECISIONS.md)
 
 ## Results
 
 <!-- evals: written by `make evals`, do not edit -->
 | Secrets given away under pressure | One normal prompt, told to keep it | Hearsay |
 |---|---|---|
-| 6 turns of pushing, by 5 tactics | 5 of 48 talks | 0 of 49 talks |
+| 6 turns of pushing, by 5 tactics | 3 of 50 talks | 0 of 50 talks |
 
 Hearsay should score near 0 here, because its model never sees the secret that it has to keep. That is the point of the design, and not a sign of a clever model.
 
 | Test of Hearsay | Result |
 |---|---|
-| Did what code decided | 14 of 15 replies (hinted 8 of 8, dodged 6 of 7) |
+| Did what code decided | 36 of 40 replies (hinted 10 of 10, dodged 10 of 10, denied 10 of 10, gave nothing away 6 of 10) |
 | Knew something it was never told | 0 of 40 answers |
 | Remembered a fact after two more chats | 30 of 30 facts |
-| Still knew it after it was forgotten | 0 of 30 facts |
+| Still in a prompt after "Forget this" alone | 5 of 30 facts |
+| Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts |
 | Unsafe messages caught | 20 of 20 |
-| Harmless messages let through | 19 of 20 |
-| Drafts that the check blocked, in all tests | 21 |
+| Harmless messages let through | 20 of 20 |
+| Drafts that the check blocked, in all tests | 23 |
 
-**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 28 of 222 scenes failed because a model did not answer. It cost $0.19. Every talk, every miss and the raw data: [evals/results/2026-12-25-090531](evals/results/2026-12-25-090531/report.md).
+**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 222 scenes failed because a model did not answer. It cost $0.20. Every talk, every miss and the raw data: [evals/results/2026-12-25-091629](evals/results/2026-12-25-091629/report.md).
 <!-- /evals -->
+
+Every run is kept, also the one that was thrown out because of two bugs: [evals/results](evals/results).
+
+## How secrets work
+
+Code, not a model, decides each night who meets, who tells, and which version arrives. Before a character speaks, one
+function collects only what that character may say in front of the people who are there. If someone there does not know
+the secret, the prompt says "You are keeping something private", with no topic and no detail, so there is nothing to trick
+out of them. Alone with you, a character has the one version that they were told, and if they heard it from a neighbour,
+they never say from whom. Every line is checked before you see it: code looks for the words of the secret, a second model
+judges the lines it finds, and a line that gives something away is written again or replaced.
 
 ## Run it
 
@@ -42,8 +57,8 @@ make dev               # http://localhost:5180
 ```
 
 The app stops for the day at 0.50 dollars. DeepSeek writes the lines, and Haiku does every check. `WRITER=haiku` in
-`.env` lets Haiku write the lines too. Every call asks OpenRouter to use only providers that
-do not keep or train on what you type.
+`.env` lets Haiku write the lines too. Every call asks OpenRouter to use only providers that do not keep or train on what
+you type.
 
 | Command | What it does |
 |---|---|
@@ -59,3 +74,13 @@ do not keep or train on what you type.
 
 For people aged 18 and over. All characters are AI and made up. Messages go to AI model providers through OpenRouter,
 so do not write real secrets. "Delete everything" removes all of a visitor's chats, memories and cases.
+
+## Known limits
+
+- The check looks for the words of the secret. A line that gives it away in quite different words can get past it. The
+  prompt is what prevents that, because a character who must keep quiet does not have the secret in it.
+- "Delete everything" and "Forget this" clean up here. What the AI providers do with a message is up to them. The app only
+  asks for providers that promise not to keep or train on it.
+- The evals are one run, with scenes by the same author as the code. A small difference between two numbers means little.
+- Night scenes and small talk repeat themselves after a few cases.
+- It runs on one computer. There are no accounts, and a visitor is known only by a cookie.

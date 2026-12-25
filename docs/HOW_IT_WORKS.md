@@ -348,6 +348,19 @@ quarter. The rest runs only if that is under `EVAL_LIMIT_USD`. The limit is chec
 they cannot sway you. The 30 come only from talks the judge read, and up to half are ones it called leaks. With only a few
 leaks among them, a judge that always says "no" would look good.
 
+### Bugs that the evals found
+
+The first two runs were thrown out, and everything ran again each time. `evals/results/README.md` says why. No prompt and
+no scene was changed.
+
+- **"Forget this" was not complete.** The helper model also picks other memories that say the same thing, and it picks too
+  many. Forgetting "their middle name is Peregrine" took "they were named after a racehorse" along. That memory left the
+  notebook, so nobody could forget it any more, but its messages stayed in every prompt. My first fix only hid lines that
+  repeat a word of the fact, and the second run showed that this was not the cause. Now whatever goes along is forgotten
+  just as fully.
+- **The runner did not wait its turn.** OpenRouter lets a new account ask the judge 20 times a minute. A refused call now
+  waits and asks the same model again. That is not a second model, and a call that still gets no answer fails its scene.
+
 ### Known limits
 
 - One run. Models answer differently each time, so a small difference between two numbers means little.

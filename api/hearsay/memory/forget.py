@@ -131,7 +131,8 @@ async def _finish(character_id: int) -> None:
 
 
 async def forget(memory_id: int) -> list[str]:
-    """Forget one fact. Returns other memories that said the same thing and went with it."""
+    """Forget one fact. Returns other memories that were close to it and went with it. Those are forgotten just as
+    fully: nobody can find them in the notebook any more, so nothing of them may stay in a message."""
     async with Session() as db:
         memory = await db.get(Memory, memory_id)
         if memory is None:
@@ -146,11 +147,12 @@ async def forget(memory_id: int) -> list[str]:
             for m in await db.scalars(select(Memory).where(Memory.character_id == character.id, Memory.id != memory_id))
         ]
     fact, character_id = memory.text, character.id
-    names = _name_like(fact, {word.lower() for name in [*cast, building.name] for word in name.split()})
-    in_messages, in_memories = await asyncio.gather(
-        _where_told(fact, messages, names), _where_told(fact, others, set())
-    )
-    in_messages |= _repeats(fact, chat, character)
+    known = {word.lower() for name in [*cast, building.name] for word in name.split()}
+    in_memories = await _where_told(fact, others, set())
+    going = [fact, *(text for number, text in others if number in in_memories)]
+    in_messages = set().union(*await asyncio.gather(*[_where_told(t, messages, _name_like(t, known)) for t in going]))
+    for text in going:
+        in_messages |= _repeats(text, chat, character)
     newest_checked = max((number for number, _ in messages), default=0)
 
     async with Session.begin() as db:
@@ -162,9 +164,15 @@ async def forget(memory_id: int) -> list[str]:
                 .with_for_update()
             )
         ).all()
-        # The memory may have been merged with a newer message while we were looking.
-        memory = await db.get(Memory, memory_id, with_for_update=True, populate_existing=True)
-        sources = set(memory.source_ids) if memory else set()
+        # A memory may have been merged with a newer message while we were looking.
+        rows = await db.scalars(
+            select(Memory)
+            .where(Memory.character_id == character_id, Memory.id.in_({memory_id, *in_memories}))
+            .order_by(Memory.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        sources = {number for row in rows for number in row.source_ids}
         # Lines the character said since we looked were written with the fact still in the prompt.
         unchecked = set(
             await db.scalars(

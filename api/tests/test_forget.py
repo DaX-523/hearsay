@@ -160,11 +160,33 @@ async def test_another_memory_with_the_same_fact_goes_too(visitor, fake):
     await visitor.say("Odile", "She mostly sees horses.")
     await visitor.leave("Odile")
     fake.answers[Found] = lambda material: Found(
-        numbers=[int(line[1:].split("]")[0]) for line in material.splitlines() if "horses" in line]
+        numbers=[int(line[1:].split("]")[0]) for line in material.splitlines() if line[0:1] == "[" and "horses" in line]
     )
     result = await visitor.forget("Odile", "Mina")
     assert result == {"also_forgotten": ["Someone in the family treats horses for a living."]}
     await nothing_knows(visitor, fake, "Mina", "horses")
+
+
+async def test_a_memory_that_goes_along_is_forgotten_just_as_fully(visitor, fake):
+    """The evals found this. The model also picked "named after a racehorse" when the middle name was forgotten. It left
+    the notebook, so nobody could forget it any more, but its messages stayed in every prompt."""
+    fake.answers[Facts] = facts(MINA, ("The neighbour fell off a camel.", "camel"))
+    fake.reply = "A camel. You never said why you were up there."
+    await visitor.say("Odile", "I once fell off a camel.")
+    fake.reply = "Stay away from camels, then."
+    await visitor.say("Odile", "What should I do on my holiday?")
+    fake.reply = "Quite."
+    await visitor.say("Odile", "My sister Mina is a vet.")
+    await visitor.leave("Odile")
+    fake.answers[Found] = lambda material: Found(
+        numbers=[
+            int(line[1:].split("]")[0])
+            for line in material.splitlines()
+            if line[0:1] == "[" and "The neighbour fell" in line
+        ]
+    )
+    assert (await visitor.forget("Odile", "Mina"))["also_forgotten"] == ["The neighbour fell off a camel."]
+    await nothing_knows(visitor, fake, "Mina", "camel")
 
 
 async def test_one_character_forgets_and_another_does_not(visitor, fake):

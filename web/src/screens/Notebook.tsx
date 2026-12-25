@@ -66,7 +66,7 @@ function Page({ person }: { person: Character }) {
   return (
     <>
       <h2 ref={heading} tabIndex={-1}>What {name} remembers</h2>
-      <p role="status">{forget.isSuccess && `${name} has forgotten it.`} {!!forget.data?.also_forgotten.length && `These said the same thing, so they went too: ${forget.data.also_forgotten.join(' ')}`}</p>
+      <p role="status">{forget.isSuccess && `${name} has forgotten it.`} {!!forget.data?.also_forgotten.length && `These were close to it, so they went too: ${forget.data.also_forgotten.join(' ')}`}</p>
       {memories.length === 0 && <p className="mt-2">Nothing yet. Visit {name}, tell them something about yourself, and say goodbye. It takes them a moment to think it over.</p>}
       <ul className="mt-3 space-y-5">
         {memories.map((m) => (
