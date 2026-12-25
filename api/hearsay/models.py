@@ -39,8 +39,12 @@ async def _before_call() -> None:
         raise DailyLimitReached("Juniper House has used up its budget for today. Please come back tomorrow.")
 
 
-async def _record(role: str, tokens_in: int, tokens_out: int, cost: float | None, seconds: float) -> None:
+async def _record(
+    role: str, tokens_in: int, tokens_out: int, cost: float | None, seconds: float, answered: str | None = None
+) -> None:
     choice = MODELS[role]
+    if choice.fallback and answered and not answered.startswith(choice.id.removesuffix(":free")):
+        choice = choice.fallback
     if cost is None:
         cost = (tokens_in * choice.usd_in + tokens_out * choice.usd_out) / 1_000_000
     async with Session.begin() as db:
@@ -59,6 +63,7 @@ def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
         max_tokens=max_tokens,
         reasoning={"effort": choice.effort},
         timeout=60_000,  # milliseconds
+        model_kwargs={"models": [choice.id, choice.fallback.id]} if choice.fallback else {},
     )
 
 
@@ -78,6 +83,7 @@ async def _invoke(role: str, build, messages: Sequence[BaseMessage]):
         usage.get("output_tokens", 0),
         raw.response_metadata.get("cost"),
         time.perf_counter() - started,
+        raw.response_metadata.get("model_name"),
     )
     return result
 

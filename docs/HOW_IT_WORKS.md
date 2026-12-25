@@ -122,3 +122,13 @@ source with low honesty says no either way.
 
 The player works out its odds without running the rules, so the tests compare the two. They play the same night 20,000
 times and check that each source was the teller as often as the odds say.
+
+## Models for development
+
+`MODEL_SET` in `.env` picks the writer and the helper. `real` is the choice in the spec. `free` is for everyday work: a
+free model first, then one that costs about 2 cents per 1,000 calls when the free one is down or over its limit.
+OpenRouter does the switch, and `model_calls` saves which one answered. Embeddings are the same in both sets, because
+vectors from two different models cannot be compared.
+
+A pass with free models says that our code works. It says nothing about how well Haiku judges a message, so the
+milestone 1 proof needs `MODEL_SET=real`. `make proof` prints which models answered.

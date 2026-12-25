@@ -25,12 +25,26 @@ class ModelChoice:
     usd_in: float  # per million tokens, used only when a response reports no cost
     usd_out: float
     effort: str = "none"  # reasoning effort. Sonnet 5.6 cannot go below "low"
+    fallback: "ModelChoice | None" = None  # OpenRouter uses it when the first one is down or over its free limit
 
+
+_HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
+# For everyday development. Seen on OpenRouter on 25 Dec 2026: Particle-1 is free but limited (50 calls a day, or 1,000
+# after buying 10 dollars of credit), and its provider may train on what you type. After the limit, DeepSeek answers for
+# about 2 cents per 1,000 calls. Both can turn reasoning off and answer in a fixed shape, which this app needs.
+_FREE = ModelChoice(
+    "particle-ai/particle-1:free", 0, 0, fallback=ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.013, 0.21)
+)
+MODEL_SETS = {"real": _HAIKU, "free": _FREE}
+MODEL_SET = os.getenv("MODEL_SET") or "real"
+if MODEL_SET not in MODEL_SETS:
+    raise ValueError(f"MODEL_SET must be one of: {', '.join(MODEL_SETS)}")
 
 MODELS = {
-    "writer": ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50),
-    "helper": ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50),
+    "writer": MODEL_SETS[MODEL_SET],
+    "helper": MODEL_SETS[MODEL_SET],
     "judge": ModelChoice("openai/gpt-6.1-terra", 1.00, 5.00),
+    # The same in both sets, so memories saved with one still match in the other. It costs next to nothing.
     "embeddings": ModelChoice("openai/text-embedding-3-small", 0.02, 0.0),
     # Only for `make samples`, where you pick the writer.
     "writer_candidate": ModelChoice("anthropic/claude-sonnet-5.6", 2.00, 10.00, effort="low"),

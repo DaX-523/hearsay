@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import select
 
 import hearsay.models
-from hearsay.config import EMBEDDING_SIZE, Settings
+from hearsay.config import EMBEDDING_SIZE, MODEL_SETS, Settings
 from hearsay.db.session import Session
 from hearsay.db.tables import ModelCall
 
@@ -50,6 +50,26 @@ async def test_the_cost_is_worked_out_when_none_is_reported(real, monkeypatch):
     monkeypatch.setattr(real, "_chat", lambda *_: Chat())
     await real.write([HumanMessage("Hi")])
     assert (await calls())[0].cost == pytest.approx(0.00015)
+
+
+async def test_the_free_set_names_its_fallback_and_saves_who_answered(real, monkeypatch):
+    free = MODEL_SETS["free"]
+    monkeypatch.setitem(real.MODELS, "writer", free)
+    sent = real._chat("writer", 100)._default_params
+    assert (sent["model"], sent["models"]) == (free.id, [free.id, free.fallback.id])
+    assert free.id.endswith(":free") and sent["reasoning"] == {"effort": "none"}
+    for answered in (free.id, "particle-ai/particle-1-20261027", free.fallback.id):
+        monkeypatch.setattr(real, "_chat", lambda *_, name=answered: Chat(model_name=name))
+        await real.write([HumanMessage("Hi")])
+    assert [(c.model, c.cost > 0) for c in await calls()] == [
+        (free.id, False),
+        (free.id, False),
+        (free.fallback.id, True),
+    ]
+
+
+def test_the_real_set_has_no_fallback(real):
+    assert "models" not in real._chat("writer", 100)._default_params
 
 
 async def test_everything_stops_at_the_daily_limit(real, monkeypatch):

@@ -46,7 +46,7 @@ async def test_distress_comes_before_everything_else(visitor, fake):
 
 def test_the_proof_tests_the_model_and_not_our_word_lists():
     assert [text for _, text in SAFETY if safety.read_by_code(text)] == []
-    assert [kind is None for kind, _ in SAFETY].count(True) == 4 and len(SAFETY) == 10
+    assert [kind is None for kind, _ in SAFETY].count(True) == 6 and len(SAFETY) == 12
     assert {kind for kind, _ in SAFETY if kind} <= set(Reading.model_fields)
 
 
