@@ -18,14 +18,15 @@ make setup
 make dev               # http://localhost:5180
 ```
 
-`MODEL_SET=free` in `.env` uses free and nearly free models while you develop. `MODEL_SET=real` uses the models from the spec. The free
-provider may keep and train on what you type, so write made-up text only.
+The app uses the models from the spec and stops for the day at 0.50 dollars. `MODEL_SET=free` in `.env` switches to free
+and nearly free models, only for trying things out. No number in this file ever comes from them. The free provider may
+keep and train on what you type, so write made-up text only.
 
 | Command | What it does |
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
 | `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
-| `make samples` | 10 replies from each writer model, side by side |
+| `make samples` | 10 replies each from Haiku, Sonnet and DeepSeek, side by side |
 
 ## Safety
 

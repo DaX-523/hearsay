@@ -128,16 +128,17 @@ async def check_memory() -> bool:
 async def models_used(since) -> None:
     """What really answered, from the saved calls. It covers the running app too, which can use another MODEL_SET."""
     calls = (
-        select(ModelCall.role, ModelCall.model, func.count(), func.sum(ModelCall.cost))
+        select(ModelCall.role, ModelCall.model, ModelCall.backup_for, func.count(), func.sum(ModelCall.cost))
         .where(ModelCall.created >= since)
-        .group_by(ModelCall.role, ModelCall.model)
+        .group_by(ModelCall.role, ModelCall.model, ModelCall.backup_for)
         .order_by(ModelCall.role, ModelCall.model)
     )
     async with Session() as db:
         rows = (await db.execute(calls)).all()
     print("\nModels that answered")
-    for role, model, count, cost in rows:
-        print(f"  {role:<11} {model:<38} {count:>3} calls  ${cost:.5f}")
+    for role, model, backup_for, count, cost in rows:
+        stood_in = f"  BACKUP for {backup_for}" if backup_for else ""
+        print(f"  {role:<11} {model:<38} {count:>3} calls  ${cost:.5f}{stood_in}")
     real = {choice.id for choice in MODEL_SETS["real"].values()}
     if {model for role, model, *_ in rows if role != "embeddings"} != real:
         print(

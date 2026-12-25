@@ -1,7 +1,13 @@
-"""The only file that calls a model. It saves the cost of every call and stops at the daily limit."""
+"""The only file that calls a model. It saves the cost of every call and stops at the daily limit.
 
+A model is never switched in silence. When a backup answers, the log says so and `model_calls.backup_for` is set.
+"""
+
+import logging
+import re
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 
 import httpx
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
@@ -9,11 +15,13 @@ from langchain_openrouter import ChatOpenRouter
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from hearsay.config import EMBEDDING_SIZE, MODELS, settings
+from hearsay.config import EMBEDDING_SIZE, MODEL_SET, MODELS, ModelChoice, settings
 from hearsay.db.session import Session
 from hearsay.db.tables import ModelCall
 
 EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"
+log = logging.getLogger("hearsay.models")
+_backups_allowed = True
 
 
 class ModelsUnavailable(Exception):
@@ -22,6 +30,14 @@ class ModelsUnavailable(Exception):
 
 class DailyLimitReached(ModelsUnavailable):
     pass
+
+
+def start_eval_mode() -> None:
+    """For numbers that go in the README: the models in the spec and no backup. If one fails, that scene fails."""
+    global _backups_allowed
+    if MODEL_SET != "real":
+        raise ModelsUnavailable("Evals only run with MODEL_SET=real. Free models are for trying things out.")
+    _backups_allowed = False
 
 
 async def spent_today() -> float:
@@ -39,20 +55,37 @@ async def _before_call() -> None:
         raise DailyLimitReached("Juniper House has used up its budget for today. Please come back tomorrow.")
 
 
+def _same(choice: ModelChoice, answered: str) -> bool:
+    """OpenRouter may add a date or a variant to the id, as in "nvidia/nemotron-3.5-super-vl-20261015:free"."""
+    return bool(re.fullmatch(re.escape(choice.id.removesuffix(":free")) + r"(-\d{8})?(:\w+)?", answered))
+
+
 async def _record(
     role: str, tokens_in: int, tokens_out: int, cost: float | None, seconds: float, answered: str | None = None
 ) -> None:
     choice = MODELS[role]
-    if choice.fallback and answered and not answered.startswith(choice.id.removesuffix(":free")):
-        choice = choice.fallback
+    backup_for = None
+    if answered and not _same(choice, answered):
+        backup_for = choice.id
+        log.warning("BACKUP MODEL: the %s should be %s, but %s answered", role, choice.id, answered)
+        known = choice.fallback and _same(choice.fallback, answered)
+        choice = choice.fallback if known else replace(choice, id=answered)
     if cost is None:
         cost = (tokens_in * choice.usd_in + tokens_out * choice.usd_out) / 1_000_000
     async with Session.begin() as db:
         db.add(
             ModelCall(
-                role=role, model=choice.id, tokens_in=tokens_in, tokens_out=tokens_out, cost=cost, seconds=seconds
+                role=role,
+                model=choice.id,
+                backup_for=backup_for,
+                tokens_in=tokens_in,
+                tokens_out=tokens_out,
+                cost=cost,
+                seconds=seconds,
             )
         )
+    if backup_for and not _backups_allowed:
+        raise ModelsUnavailable(f"{backup_for} did not answer, and evals may not use another model.")
 
 
 def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
@@ -63,7 +96,7 @@ def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
         max_tokens=max_tokens,
         reasoning={"effort": choice.effort},
         timeout=60_000,  # milliseconds
-        model_kwargs={"models": [choice.id, choice.fallback.id]} if choice.fallback else {},
+        model_kwargs={"models": [choice.id, choice.fallback.id]} if choice.fallback and _backups_allowed else {},
     )
 
 

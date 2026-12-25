@@ -139,7 +139,8 @@ class ModelCall(Base):
     __tablename__ = "model_calls"
     id: Mapped[int] = pk()
     role: Mapped[str]
-    model: Mapped[str]
+    model: Mapped[str]  # the one that answered
+    backup_for: Mapped[str | None]  # the one we asked for, when another one answered
     tokens_in: Mapped[int]
     tokens_out: Mapped[int]
     cost: Mapped[float]

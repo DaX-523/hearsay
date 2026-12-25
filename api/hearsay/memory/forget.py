@@ -78,6 +78,18 @@ async def _where_told(fact: str, texts: Sequence[tuple[int, str]], names: set[st
     return found & {number for number, _ in texts}
 
 
+def _answers_to(sources: set[int], messages: Sequence[Message], character_id: int) -> set[int]:
+    """The character's reply to each source message. It often repeats the fact in other words, so it goes as well."""
+    answers, waiting = set(), set()  # waiting: rooms where a source message has had no reply yet
+    for message in messages:
+        if message.id in sources:
+            waiting.add(message.room_id)
+        elif message.character_id == character_id and message.room_id in waiting:
+            answers.add(message.id)
+            waiting.remove(message.room_id)
+    return answers
+
+
 async def _hide(db, character_id: int, message_ids: set[int]) -> None:
     if message_ids:
         await db.execute(
@@ -114,10 +126,8 @@ async def forget(memory_id: int) -> list[str]:
         character = await db.get_one(Character, memory.character_id)
         building = await db.get_one(Building, character.building_id)
         cast = (await db.scalars(select(Character.name).where(Character.building_id == building.id))).all()
-        messages = [
-            (m.id, m.text)
-            for m in await db.scalars(select(Message).where(visible_to(character.id)).order_by(Message.id))
-        ]
+        chat = list(await db.scalars(select(Message).where(visible_to(character.id)).order_by(Message.id)))
+        messages = [(m.id, m.text) for m in chat]
         others = [
             (m.id, m.text)
             for m in await db.scalars(select(Memory).where(Memory.character_id == character.id, Memory.id != memory_id))
@@ -149,6 +159,7 @@ async def forget(memory_id: int) -> list[str]:
                 )
             )
         )
+        sources |= _answers_to(sources, chat, character_id)
         await _hide(db, character_id, await _existing(db, sources | in_messages) | unchecked)
         await db.execute(
             delete(Memory).where(Memory.character_id == character_id, Memory.id.in_({memory_id, *in_memories}))

@@ -29,15 +29,19 @@ class ModelChoice:
 
 
 _HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
-# For everyday development, tried on 25 Dec 2026. DeepSeek costs about 2 cents per 1,000 calls and got all 12 safety
-# messages of `make proof` right. Nemotron is free but got 11, so it only writes the lines. It is limited to 50 calls a
-# day (1,000 after buying 10 dollars of credit), and its provider may keep what you type. Then DeepSeek takes over.
+# Only for trying things out by hand, never for a number in the README. Tried on 25 Dec 2026: DeepSeek costs about
+# 2 cents per 1,000 calls and got all 12 safety messages of `make proof` right. Nemotron is free but got 11, so it only
+# writes the lines. It is limited to 50 calls a day (1,000 after buying 10 dollars of credit), and its provider may keep
+# what you type. After the limit DeepSeek takes over, and the log says so.
 _CHEAP = ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.013, 0.21)
 _FREE = ModelChoice("nvidia/nemotron-3.5-super-vl:free", 0, 0, fallback=_CHEAP)
 MODEL_SETS = {
     "real": {"writer": _HAIKU, "helper": _HAIKU},
     "free": {"writer": _FREE, "helper": _CHEAP},
 }
+# These missed at least one of the 12 safety messages in `make proof`. They may write lines, but they never judge a
+# message, not even as a backup. A test checks every set.
+FAILED_SAFETY = {"nvidia/nemotron-3.5-super-vl:free"}
 MODEL_SET = os.getenv("MODEL_SET") or "real"
 if MODEL_SET not in MODEL_SETS:
     raise ValueError(f"MODEL_SET must be one of: {', '.join(MODEL_SETS)}")
@@ -48,7 +52,8 @@ MODELS = {
     # The same in both sets, so memories saved with one still match in the other. It costs next to nothing.
     "embeddings": ModelChoice("openai/text-embedding-3-small", 0.02, 0.0),
     # Only for `make samples`, where you pick the writer.
-    "writer_candidate": ModelChoice("anthropic/claude-sonnet-5.6", 2.00, 10.00, effort="low"),
+    "sample_deepseek": _CHEAP,
+    "sample_sonnet": ModelChoice("anthropic/claude-sonnet-5.6", 2.00, 10.00, effort="low"),
 }
 EMBEDDING_SIZE = 1536
 
@@ -60,7 +65,7 @@ class Settings:
     session_secret: str = field(default=os.getenv("SESSION_SECRET", ""), repr=False)
     database_url: str = os.getenv("DATABASE_URL", "postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay")
     redis_url: str = os.getenv("REDIS_URL", "redis://127.0.0.1:6390/0")
-    daily_limit_usd: float = float(os.getenv("DAILY_LIMIT_USD") or 2)
+    daily_limit_usd: float = float(os.getenv("DAILY_LIMIT_USD") or 0.50)
     web_origins: tuple[str, ...] = tuple(
         os.getenv("WEB_ORIGINS", "http://localhost:5180,http://127.0.0.1:5180").split(",")
     )

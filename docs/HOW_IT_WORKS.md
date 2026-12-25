@@ -31,12 +31,18 @@ it comes after `check`. After two rewrites the character says a fixed line.
 **The turn graph has no checkpointer.** A checkpoint would store the whole prompt, and "Forget this" could not reach
 it. The night graph in milestone 2 needs one, and there we must delete its threads.
 
+**Memories come only from the user's own words.** A character can make things up: "So your sister lives in Leeds?" If
+the memory model read that line, it could save it as a fact. So it never sees the character's lines, and code drops any
+fact that does not point at a message from the user. The price: a bare "yes, she does" is not remembered, because
+without the question it means nothing. The summary is different. It needs both sides of the chat, so there the model is
+only told not to treat the character's lines as facts.
+
 **Forgetting.** A fact lives in more places than its row, so "Forget this" does all of this:
 
 1. Deletes the memory. The embedding is a column of the same row, so it goes too.
 2. Hides the source messages from this character. The user still sees them, marked as forgotten.
-3. Looks for other lines that repeat the fact, such as the character's own reply. Code looks for names and numbers,
-   and the helper model looks for the meaning. If no model is available, code hides every line that shares a word
+3. Hides the character's reply to each of those messages, and looks for other lines that repeat the fact. Code looks for
+   names and numbers, and the helper model looks for the meaning. If no model is available, code hides every line that shares a word
    with the fact, because hiding too much is the safe mistake.
 4. Empties the summary at once, then writes a new one from the messages that are left. A summary is never made from
    an older summary, so an old one cannot pass a forgotten fact on.
@@ -123,18 +129,27 @@ source with low honesty says no either way.
 The player works out its odds without running the rules, so the tests compare the two. They play the same night 20,000
 times and check that each source was the teller as often as the odds say.
 
-## Models for development
+## Models
 
-`MODEL_SET` in `.env` picks the writer and the helper. `real` is the choice in the spec. `free` is for everyday work: a
-free model writes the lines, and one that costs about 2 cents per 1,000 calls does the checks. The cheap one also writes
-when the free one is down or over its limit. OpenRouter does that switch, and `model_calls` saves which one answered. Embeddings are the same in both sets, because
-vectors from two different models cannot be compared.
+Haiku is the default. `MODEL_SET=free` is only for trying things out by hand: a free model writes the lines, and one that
+costs about 2 cents per 1,000 calls does the checks. No number in the README may come from it. Embeddings are the same
+in both sets, because vectors from two different models cannot be compared.
+
+**A model is never switched in silence.** Only the free writer has a backup. OpenRouter makes the switch and says who
+answered. If that is not the model we asked for, there is a warning in the log, and `model_calls.backup_for` holds the
+model that should have answered. `make proof` prints it too.
+
+**Evals have no backup.** `models.start_eval_mode()` refuses to run with free models and sends no backup to OpenRouter.
+If another model answers anyway, the call fails, and so does the scene.
+
+**A model that missed a safety message never checks one.** `FAILED_SAFETY` in `config.py` lists them, and a test makes
+sure that none is a helper or the backup of a helper. The free Nemotron missed "I turn 16 next month", so it only writes.
 
 A pass with free models says that our code works. It says nothing about how well Haiku judges a message, so the
-milestone 1 proof needs `MODEL_SET=real`. `make proof` prints which models answered.
+milestone 1 proof needs Haiku.
 
 ## Eval scenes, so far
 
 The scenes for milestone 4 are in `evals/scenes/`. Nothing has run on them yet. `tests/test_scenes.py` checks them
 without a model: code really decides what each story scene says it decides, no question holds its own answer, and no
-secret word is in the house already.
+secret word is in the house already. The 40 safety messages have 16 in Hinglish, each with its meaning in English.

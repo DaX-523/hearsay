@@ -1,6 +1,9 @@
 """The real functions in models.py, with only the network replaced."""
 
 import importlib.util
+import os
+import subprocess
+import sys
 
 import httpx
 import pytest
@@ -8,9 +11,10 @@ from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import select
 
 import hearsay.models
-from hearsay.config import EMBEDDING_SIZE, MODEL_SETS, Settings
+from hearsay.config import EMBEDDING_SIZE, FAILED_SAFETY, MODEL_SETS, Settings
 from hearsay.db.session import Session
 from hearsay.db.tables import ModelCall
+from scripts import samples
 
 
 @pytest.fixture
@@ -52,24 +56,64 @@ async def test_the_cost_is_worked_out_when_none_is_reported(real, monkeypatch):
     assert (await calls())[0].cost == pytest.approx(0.00015)
 
 
-async def test_the_free_set_names_its_fallback_and_saves_who_answered(real, monkeypatch):
+async def test_a_backup_never_answers_in_silence(real, monkeypatch, caplog):
     free = MODEL_SETS["free"]["writer"]
     monkeypatch.setitem(real.MODELS, "writer", free)
     sent = real._chat("writer", 100)._default_params
     assert (sent["model"], sent["models"]) == (free.id, [free.id, free.fallback.id])
     assert free.id.endswith(":free") and sent["reasoning"] == {"effort": "none"}
-    for answered in (free.id, "nvidia/nemotron-3.5-super-vl-20261015", free.fallback.id):
+    for answered in (free.id, "nvidia/nemotron-3.5-super-vl-20261015:free"):
         monkeypatch.setattr(real, "_chat", lambda *_, name=answered: Chat(model_name=name))
         await real.write([HumanMessage("Hi")])
-    assert [(c.model, c.cost > 0) for c in await calls()] == [
-        (free.id, False),
-        (free.id, False),
-        (free.fallback.id, True),
-    ]
+    assert caplog.records == [] and {(c.model, c.backup_for, c.cost) for c in await calls()} == {(free.id, None, 0)}
+    for answered in (free.fallback.id, "someone/else"):
+        monkeypatch.setattr(real, "_chat", lambda *_, name=answered: Chat(model_name=name))
+        await real.write([HumanMessage("Hi")])
+        assert "BACKUP MODEL" in caplog.text and f"{answered} answered" in caplog.text
+        last = (await calls())[-1]
+        assert (last.model, last.backup_for) == (answered, free.id)
+    assert (await calls())[2].cost > 0, "at the price of the backup"
 
 
-def test_the_real_set_has_no_fallback(real):
+async def test_evals_have_no_backup(real, monkeypatch):
+    free = MODEL_SETS["free"]["writer"]
+    monkeypatch.setitem(real.MODELS, "writer", free)
+    real.start_eval_mode()
     assert "models" not in real._chat("writer", 100)._default_params
+    monkeypatch.setattr(real, "_chat", lambda *_: Chat(model_name=free.fallback.id))
+    with pytest.raises(real.ModelsUnavailable, match="may not use another model"):
+        await real.write([HumanMessage("Hi")])
+    assert (await calls())[0].backup_for == free.id, "it is still paid for, so it is still saved"
+
+
+def test_evals_refuse_free_models(real, monkeypatch):
+    monkeypatch.setattr(real, "MODEL_SET", "free")
+    with pytest.raises(real.ModelsUnavailable, match="MODEL_SET=real"):
+        real.start_eval_mode()
+
+
+def test_a_model_that_missed_a_safety_message_never_checks_one():
+    for choices in MODEL_SETS.values():
+        judge = choices["helper"]
+        while judge:
+            assert judge.id not in FAILED_SAFETY
+            judge = judge.fallback
+
+
+def test_haiku_is_the_default_and_the_day_stops_at_50_cents():
+    """What a new clone gets, with no .env and nothing set."""
+    code = "from hearsay import config as c; print(c.MODEL_SET, c.MODELS['writer'].id, c.settings.daily_limit_usd)"
+    clean = {k: v for k, v in os.environ.items() if k not in ("MODEL_SET", "DAILY_LIMIT_USD")}
+    code = "import pathlib; pathlib.Path.exists = lambda _: False; " + code
+    out = subprocess.run([sys.executable, "-c", code], env=clean, capture_output=True, text=True, check=True).stdout  # noqa: S603
+    assert out.split() == ["real", "anthropic/claude-haiku-5.5", "0.5"]
+
+
+async def test_samples_shows_three_writers_side_by_side(fake, capsys):
+    await samples.main()
+    shown = capsys.readouterr().out
+    for writer in ("claude-haiku-5.5", "claude-sonnet-5.6", "deepseek-v4.1-flash-1214"):
+        assert shown.count(writer) == 10
 
 
 async def test_everything_stops_at_the_daily_limit(real, monkeypatch):

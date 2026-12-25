@@ -57,6 +57,18 @@ async def test_a_line_that_repeats_it_without_the_name_is_found_by_the_model(vis
     await nothing_knows(visitor, fake, "Mina", "spaniels")
 
 
+async def test_the_reply_to_a_forgotten_line_goes_even_if_the_model_misses_it(visitor, fake):
+    fake.answers[Facts] = facts(MINA)
+    fake.reply = "Then somebody mends the spaniels."
+    await visitor.say("Odile", "My sister Mina is a vet.")
+    fake.reply = "Quite."
+    await visitor.say("Odile", "The bins are full.")
+    await visitor.leave("Odile")
+    await visitor.forget("Odile", "Mina")
+    assert "bins" in (await visitor.notebook("Odile"))["summary"]
+    await nothing_knows(visitor, fake, "Mina", "spaniels")
+
+
 async def test_it_works_with_no_model_at_all(visitor, fake):
     await told(visitor, fake)
     fake.down = True

@@ -37,14 +37,14 @@ def scene(who: dict, said: str) -> View:
 
 async def main() -> None:
     scenes = [(who, SAID[(i + j) % len(SAID)]) for j in range(2) for i, who in enumerate(CHARACTERS)]
-    roles = ("writer", "writer_candidate")
+    roles = ("writer", "sample_sonnet", "sample_deepseek")
     replies = await asyncio.gather(
         *[models.write(prompt(scene(who, said), Reading()), role=role) for who, said in scenes for role in roles]
     )
     for number, (who, said) in enumerate(scenes):
         print(f"\n{number + 1}. You to {who['name']}: {said}")
-        for role, reply in zip(roles, replies[number * 2 : number * 2 + 2], strict=True):
-            print(f"   {MODELS[role].id.split('/')[1]:<18} {reply}")
+        for role, reply in zip(roles, replies[number * len(roles) :][: len(roles)], strict=True):
+            print(f"   {MODELS[role].id.split('/')[1]:<26} {reply}")
     print(f"\nSpent today: ${await models.spent_today():.4f}")
     await engine.dispose()
 

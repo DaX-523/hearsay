@@ -57,13 +57,35 @@ async def test_nearly_the_same_fact_updates_the_old_one(visitor, fake):
     assert len(memory["sources"]) == 2
 
 
+async def test_a_memory_never_comes_from_the_characters_own_line(visitor, fake):
+    """This memory model believes everything it reads, and saves each line that it is shown."""
+    fake.answers[Facts] = lambda material: Facts(
+        facts=[
+            Fact(text=line, importance=5, message_ids=[int(n)]) for n, line in re.findall(r"\[(\d+)\] (.*)", material)
+        ]
+    )
+    fake.reply = "So your sister Mina lives in Leeds, with three dogs."
+    await visitor.say("Odile", "My sister Mina is a vet.")
+    await visitor.say("Odile", "Yes, she is.")
+    await visitor.leave("Odile")
+    [shown] = [material for schema, material in fake.asked if schema is Facts]
+    assert "is a vet" in shown and "Leeds" not in shown and "dogs" not in shown
+    memories = (await visitor.notebook("Odile"))["memories"]
+    assert len(memories) == 2 and "Leeds" not in str(memories)
+    async with Session() as db:
+        senders = await db.scalars(
+            text("SELECT DISTINCT sender FROM messages JOIN memories ON messages.id = ANY(source_ids)")
+        )
+        assert list(senders) == ["user"]
+
+
 async def test_a_fact_needs_a_real_message_from_the_user(visitor, fake):
     [asked, answered] = await visitor.say("Odile", "Hello.")
     fake.answers[Facts] = Facts(
         facts=[
             Fact(text="Made up from nothing", importance=5, message_ids=[999999]),
             Fact(text="Only the character said it", importance=5, message_ids=[answered["id"]]),
-            Fact(text="The user said it", importance=99, message_ids=[asked["id"], 999999]),
+            Fact(text="The user said it", importance=99, message_ids=[asked["id"], answered["id"], 999999]),
         ]
     )
     await visitor.leave("Odile")
