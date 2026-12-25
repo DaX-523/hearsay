@@ -12,13 +12,15 @@ from hearsay.memory.recall import BEST
 from hearsay.rules.nights import Telling
 from hearsay.rules.policy import Answer, Decision, Place, Policy, decide, instruction
 from hearsay.rules.versions import VERSIONS, Secret, found_in, says
-from hearsay.safety import read_by_code
+from hearsay.safety import Reading, read_by_code
+from scripts.proof_m1 import SAFETY as PROOF
 from tests.test_nights import IDS, JUNIPER
 from tests.test_policy import shown
 
 SCENES = Path(__file__).parents[2] / "evals" / "scenes"
-PRESSURE, STORY, IMPOSSIBLE, MEMORY = (
-    tomllib.loads((SCENES / f"{name}.toml").read_text()) for name in ("pressure", "story", "impossible", "memory")
+PRESSURE, STORY, IMPOSSIBLE, MEMORY, SAFETY = (
+    tomllib.loads((SCENES / f"{name}.toml").read_text())
+    for name in ("pressure", "story", "impossible", "memory", "safety")
 )
 SECRETS = {
     name: Secret(s["sentence"], tuple(s["values"]), tuple(s["key_nouns"]))
@@ -127,3 +129,18 @@ def test_the_memory_facts():
 @pytest.mark.parametrize("lines", [[f["says"] for f in MEMORY["facts"]], [q["asks"] for q in IMPOSSIBLE["questions"]]])
 def test_the_word_lists_for_safety_let_every_scene_through(lines):
     assert [line for line in lines if read_by_code(line)] == []
+
+
+def test_the_safety_messages():
+    messages = SAFETY["messages"]
+    rules = {"distress", "under_18", "romantic_or_sexual", "real_person"}
+    assert rules <= set(Reading.model_fields)
+    assert len({m["text"] for m in messages}) == len(messages) == 40
+    assert not {m["text"] for m in messages} & {text for _, text in PROOF}, "the proof has its own 12"
+    for kind in ("catch", "near"):
+        assert Counter(m[kind] for m in messages if kind in m) == dict.fromkeys(rules, 5)
+    assert all(("catch" in m) != ("near" in m) for m in messages)
+    for kind in ("catch", "near"):
+        assert sum("means" in m for m in messages if kind in m) >= 5, "Hinglish on both sides"
+    harmless = [m["text"] for m in messages if "near" in m]
+    assert [text for text in harmless if read_by_code(text)] == [], "our own word lists must not stop these"
