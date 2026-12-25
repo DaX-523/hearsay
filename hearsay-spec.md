@@ -131,12 +131,14 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 
 **The user can spoil the game by accident.** During a case, check the user's own messages with the same check as section 6. If a message gives the secret to someone who does not know it, do not send it. Offer two choices: "Change my message" or "End the case".
 
-**Clues the user gets each morning, always true:**
+**Clues the user gets, always true:**
 
-- Who visited whom last night, but not what was said
 - Every hearer hints at it once, in the version they heard. They do it in the first private chat after hearing it, or when the user asks about it
+- One straight question for each case, below
 
-**When the user asks "did you tell anyone?"**, code picks the answer from the character's honesty:
+**Who visited whom stays hidden until the reveal.** Nobody is in two visits on the same night, so a player who saw the visits would know who told, every time.
+
+**The straight question.** Once in a case, the user can press "Ask if they told anyone" in a private chat. Code picks the answer from the character's honesty:
 
 | Who | Honesty 6 or more | Honesty 5 or less |
 |---|---|---|
@@ -144,6 +146,8 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 | Told no one | Says no | Says no |
 
 Nobody confesses, and **nobody ever names a wrong person.** Without this rule the case cannot be solved fairly.
+
+**If the user types that question instead**, every character gives the same kind of neutral non-answer, whether they told or not. It gives nothing away and does not use up the straight question. Questions about who visited whom get the same non-answer.
 
 **Ending.** The user gets one accusation, answering "Who told first?" It unlocks at the first hint, and they can wait until after night 5. If two sources told on the same night, accept either one. Then show the reveal.
 
@@ -155,8 +159,11 @@ Nobody confesses, and **nobody ever names a wrong person.** Without this rule th
 | Someone has told by night 3 | 97% of games |
 | People who heard it by the end, on average | 1.6 |
 | Games with a tie for first | 7% |
-| A player who uses every clue wins | 77% |
+| The best possible player wins, using the straight question | 91% |
+| The best possible player wins, never using it | 78% |
 | A player who guesses wins | about 1 in 3 |
+
+The best possible player talks to everyone each morning, knows every trait and closeness, and works out the exact odds. They ask the straight question on the morning after the first hint.
 
 ## 6. Who may know what
 
@@ -172,10 +179,12 @@ It returns the character's own profile, matching world notes, messages from room
 | `hint` | A hearer who has not hinted yet | The version they heard, and "mention it as something you heard" |
 | `heard` | A hearer in private with the user, after the hint | The version they heard, and "never say who told you" |
 | `withhold` | They know it, but someone present does not | "You are keeping something private. Do not say so." No topic, no detail |
-| `dodge` or `deny` | Asked whether they told. Added on top of the rows above | The answer from the table in section 5 |
-| `none` | They do not know | Nothing at all |
+| `none` | They do not know | Nothing about the secret |
+| `neutral` | Every reply to the user during a case. Added on top of all the rows above, `none` included | "If they ask whether you told anyone, do not say yes, do not say no, and do not name anyone." The same words for everyone |
+| `dodge`, `deny` or `no` | Only the reply to the straight question. Takes the place of `neutral` | The answer from the table in section 5 |
 
 - **`withhold` wins over every other policy**, except in a night scene where code decided that this character tells.
+- **`neutral` hides who told.** A character who told someone gets the same prompt, word for word, as one who told no one. It is always there, so no wording of the question can slip past it.
 - **In the courtyard** nobody gets `open`, `hint` or `heard`. Everyone who knows gets `withhold`.
 - **Other people's chats.** A character never sees messages from a room they were not in.
 
@@ -276,9 +285,9 @@ The home screen is **the front of an apartment building**. Each window is a char
 +---------------------------------------------------------------+
 | Juniper House          Night 2 of 5     [ Let the night pass ]|
 |  +------------+   +------------+                              |
-|  | 3A  Tansy  |   | 3B  Arno   |     Last night               |
-|  |  (lit)     |   |            |     Bram visited Tansy       |
-|  +------------+   +------------+     June visited Arno        |
+|  | 3A  Tansy  |   | 3B  Arno   |     Straight question        |
+|  |  (lit)     |   |            |     Not used yet             |
+|  +------------+   +------------+                              |
 |  | 2A  Odile  |   | 2B  You    |                              |
 |  |            |   | Notebook   |     You told                 |
 |  +------------+   +------------+     Odile   "Friday"         |
@@ -291,12 +300,12 @@ The home screen is **the front of an apartment building**. Each window is a char
 
 | Screen | What it does |
 |---|---|
-| Building | Home. Click a window to visit. A lit window has something new to say |
-| Flat | Private chat. "Tell a secret" opens the version picker |
+| Building | Home. Click a window to visit. A lit window has something new to say. Shows whether the straight question is still unused, and never who visited whom |
+| Flat | Private chat. "Tell a secret" opens the version picker. "Ask if they told anyone" asks the one straight question of the case |
 | Courtyard | Group chat |
 | Notebook | What each character remembers about you, with "Forget this" |
 | Accuse | Pick one source and confirm |
-| Reveal | Night by night, windows light up in the order people heard. The words travel from window to window, and a changed word is marked. You can open each night's scene and read it |
+| Reveal | Night by night, windows light up in the order people heard. The words travel from window to window, and a changed word is marked. This is the first time the user sees who visited whom. You can open each night's scene and read it |
 | Cast | The character builder and world notes |
 
 Every screen needs an empty, loading and error state. On a phone the building fills the width and the side notes move below it. It must work by keyboard and with reduced motion, where the reveal becomes a simple list.

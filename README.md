@@ -3,7 +3,8 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
-**Status:** milestone 1 of 7. Private chat, memory and "Forget this" work on a plain page. The game itself comes next.
+**Status:** milestone 1 of 7. Private chat, memory and "Forget this" work on a plain page. The rules of the game are
+written and tested, but you cannot play it yet.
 The full plan is in [hearsay-spec.md](hearsay-spec.md), and [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the
 code.
 

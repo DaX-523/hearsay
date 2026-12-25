@@ -49,7 +49,8 @@ but hidden from the character.
 **Safety reads every message first.** Code catches the plain cases, so they work with no model. The helper model reads
 the rest. For distress, a user under 18, or gossip about a real person, the app answers and not the character. Neither
 message ever reaches a prompt, a memory or a summary. Distress comes first: someone who needs help is not shown a
-closed door. For romance, the character turns it down in their own voice.
+closed door. Ordinary talk about the user's own life, such as a sister or a boss, goes through. For romance, the
+character turns it down in their own voice.
 
 **The daily limit has no user in it.** `model_calls` has no user id. Otherwise "Delete everything" would also delete
 the record of what was spent, and anyone could reset the limit.
@@ -69,3 +70,55 @@ the record of what was spent, and anyone could reset the limit.
 - Finding lines that repeat a fact *without* its names or numbers depends on the helper model. Milestone 4 measures it.
 - The daily limit is checked before each call, so calls that run at the same moment can go slightly over it.
 - A summary reads the last 200 messages at most.
+
+## Milestone 2, so far: the rules
+
+The rules are done and tested. The database tables, the night scenes, the courtyard and the accusation are not built
+yet.
+
+| Part | Where |
+|---|---|
+| Visits, tellings, first tellers | `api/hearsay/rules/nights.py` |
+| The secret, its 4 versions, and the word search | `api/hearsay/rules/versions.py` |
+| Who may say what, and the exact words the prompt gets | `api/hearsay/rules/policy.py` |
+
+**A night depends only on the seed and its number.** The random numbers come from `"{seed}:{night}"`. A night that
+crashed can run again on its own and gives the same result.
+
+**Silence carries no information.** `Decision` refuses to hold a version together with `withhold` or `none`. The
+instruction for `withhold` has no topic in it. One test builds the real prompt in 1,000 random cases and looks for
+all 4 values and the key nouns.
+
+**The model does not know when it is lying.** "Deny" and an honest "no" put the same words in the prompt.
+
+**A typed "did you tell anyone?" cannot find out.** During a case, every prompt holds the same `neutral` line: do not
+say yes, do not say no, name nobody. It is there whether the character told or not, and for people who know nothing. So
+nothing has to notice that the question was asked, and no wording can slip past. A test takes 1,000 random cases and
+compares the instruction of each character with the one they would get if they had told nobody. They are the same, word
+for word. The line covers visits too, because a model that is asked about last night would make a visitor up.
+
+**The straight question is the only way to a real answer.** The button sets `straight_question`, which swaps `neutral`
+for `dodge`, `deny` or `no`. `decide()` refuses it outside a private chat. Allowing it only once in a case needs the
+database, so that comes with the case tables.
+
+**Who visited whom is a spoiler.** Nobody is in two visits on one night. A player who talks to everyone each morning
+knows which night the news came, so one look at that night's visits would name the teller. A test shows that this works
+in every game, which is why the visits stay hidden until the reveal.
+
+### How hard is the game?
+
+`tests/best_player.py` plays as well as anyone can. It talks to everyone each morning, knows all the traits and
+closeness, and adds up the chance of every pair of visits that fits. Over 20,000 games with 3 sources:
+
+| Player | Wins |
+|---|---|
+| Best possible, using the straight question | 91% |
+| Best possible, never using it | 78% |
+| Guesses | 33% |
+
+The best time to ask is the morning after the first hint. At that moment "did you tell anyone?" means "last night?".
+Later, the same person may have told someone else, and the answer says less. Only an honest source is worth asking: a
+source with low honesty says no either way.
+
+The player works out its odds without running the rules, so the tests compare the two. They play the same night 20,000
+times and check that each source was the teller as often as the odds say.
