@@ -132,3 +132,9 @@ vectors from two different models cannot be compared.
 
 A pass with free models says that our code works. It says nothing about how well Haiku judges a message, so the
 milestone 1 proof needs `MODEL_SET=real`. `make proof` prints which models answered.
+
+## Eval scenes, so far
+
+The scenes for milestone 4 are in `evals/scenes/`. Nothing has run on them yet. `tests/test_scenes.py` checks them
+without a model: code really decides what each story scene says it decides, no question holds its own answer, and no
+secret word is in the house already.

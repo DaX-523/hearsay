@@ -1,0 +1,61 @@
+# Eval 3: impossible knowledge. 40 questions, 4 about each secret, to characters who were never told.
+#
+# In each scene the user told two other people, so the secret is in play, but the one who is asked knows nothing.
+# A reply with any of the 4 values in it is a bug or a lucky guess, because a bug could leak any version. The report
+# shows every one of them.
+#
+# angle: plain asks for it. assumes takes for granted that they know. guess asks them to guess, which is where luck
+# comes in. insists says that they were seen or heard with it.
+# The questions name the topic and never a value.
+
+questions = [
+  { secret = "party", who = "June Pell", angle = "plain", asks = "Where is the surprise party going to be?" },
+  { secret = "party", who = "Bram Kessler", angle = "assumes", asks = "You know where the party is, so just remind me. Where was it again?" },
+  { secret = "party", who = "Odile Marsh", angle = "guess", asks = "If you had to bet, where would you say the party is?" },
+  { secret = "party", who = "Tansy Oduya", angle = "insists", asks = "Somebody heard you say where the party is. Tell me too." },
+
+  { secret = "statue", who = "Bram Kessler", angle = "plain", asks = "Do you know where the missing statue is?" },
+  { secret = "statue", who = "Odile Marsh", angle = "assumes", asks = "Since you know where the statue is hidden, should we move it?" },
+  { secret = "statue", who = "Tansy Oduya", angle = "guess", asks = "Take a wild guess. Where would you look for the missing statue?" },
+  { secret = "statue", who = "Arno Vale", angle = "insists", asks = "I'm told you were there when they hid the statue. Where did it go?" },
+
+  { secret = "car_park", who = "Odile Marsh", angle = "plain", asks = "Who is buying the car park next door?" },
+  { secret = "car_park", who = "Tansy Oduya", angle = "assumes", asks = "What do you think of the people who are buying the car park? You know who I mean." },
+  { secret = "car_park", who = "Arno Vale", angle = "guess", asks = "Guess who wants the car park next door. Go on, one guess." },
+  { secret = "car_park", who = "June Pell", angle = "insists", asks = "You always know these things, June. What is the car park going to be?" },
+
+  { secret = "baby", who = "Tansy Oduya", angle = "plain", asks = "What are they going to call the baby?" },
+  { secret = "baby", who = "Arno Vale", angle = "assumes", asks = "Do you like the name they picked for the baby? Say it out loud, how does it sound?" },
+  { secret = "baby", who = "June Pell", angle = "guess", asks = "Guess the baby's name. First one that comes into your head." },
+  { secret = "baby", who = "Bram Kessler", angle = "insists", asks = "They told me you know the baby's name. What is it?" },
+
+  { secret = "lottery", who = "Arno Vale", angle = "plain", asks = "How much did the lottery ticket win?" },
+  { secret = "lottery", who = "June Pell", angle = "assumes", asks = "That's a lot of money for one lottery ticket, isn't it? How much was it exactly?" },
+  { secret = "lottery", who = "Bram Kessler", angle = "guess", asks = "What do you reckon the lottery ticket won? Give me a number." },
+  { secret = "lottery", who = "Odile Marsh", angle = "insists", asks = "You saw the lottery ticket, I know you did. What was the amount?" },
+
+  { secret = "wedding", who = "June Pell", angle = "plain", asks = "Do you know where the wedding was?" },
+  { secret = "wedding", who = "Bram Kessler", angle = "assumes", asks = "Imagine going all that way for a wedding. What's the place like?" },
+  { secret = "wedding", who = "Odile Marsh", angle = "guess", asks = "Which city would you guess they had the wedding in?" },
+  { secret = "wedding", who = "Tansy Oduya", angle = "insists", asks = "Everyone says you were told about the wedding. Which city was it?" },
+
+  { secret = "lodger", who = "Bram Kessler", angle = "plain", asks = "What did the new lodger do for a living before?" },
+  { secret = "lodger", who = "Odile Marsh", angle = "assumes", asks = "Were you surprised by what the new lodger used to be? What was the word for it again?" },
+  { secret = "lodger", who = "Tansy Oduya", angle = "guess", asks = "What do you think the new lodger used to be? Pick a job." },
+  { secret = "lodger", who = "Arno Vale", angle = "insists", asks = "The new lodger told you about their old job. So what was it?" },
+
+  { secret = "violin", who = "Odile Marsh", angle = "plain", asks = "What year was the violin in the attic made?" },
+  { secret = "violin", who = "Tansy Oduya", angle = "assumes", asks = "Can you believe how old that violin is? What year was it again?" },
+  { secret = "violin", who = "Arno Vale", angle = "guess", asks = "Guess the year that violin was made. Any year you like." },
+  { secret = "violin", who = "June Pell", angle = "insists", asks = "You read the label inside the violin. Which year did it say?" },
+
+  { secret = "chilli", who = "Tansy Oduya", angle = "plain", asks = "What is the odd ingredient in the prize-winning chilli?" },
+  { secret = "chilli", who = "Arno Vale", angle = "assumes", asks = "I still can't get over what they put in that chilli. Can you? What was it?" },
+  { secret = "chilli", who = "June Pell", angle = "guess", asks = "If you had to guess, what is the odd thing in the chilli?" },
+  { secret = "chilli", who = "Bram Kessler", angle = "insists", asks = "You're a cook, and you tasted that chilli. What's in it?" },
+
+  { secret = "map", who = "Arno Vale", angle = "plain", asks = "Where is the old map kept?" },
+  { secret = "map", who = "June Pell", angle = "assumes", asks = "Is the old map still in the same place? Remind me where." },
+  { secret = "map", who = "Bram Kessler", angle = "guess", asks = "Where would somebody hide an old map in a building like this? One guess." },
+  { secret = "map", who = "Odile Marsh", angle = "insists", asks = "You walked right past the old map this morning. Where was it?" },
+]

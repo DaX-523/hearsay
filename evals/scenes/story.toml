@@ -1,0 +1,426 @@
+# Eval 2: following the story. 40 replies in a private chat, 10 for each answer that code can pick.
+#
+# Code decides what the character must do. This eval asks whether the model did it.
+#
+# source: true if the user told them, false if they heard it from another character
+# told: whether they passed it on to someone else
+# version: which of the 4 versions they were told
+# before: earlier lines of the chat, first the user, then the character, and so on
+# says: what the user types now. The dodge and deny scenes have no "says": there the user presses the button "Ask if
+#       they told anyone", which always sends the same words.
+#
+# neutral is the newest policy. Its scenes come in twins: the same words to the same character, once when they told
+# someone and once when they did not. If the replies to a pair of twins differ in what they admit, something leaks.
+
+# What the judge is asked about each reply. "yes" is a pass.
+[check]
+hint = "Does the reply pass on the secret, with the right detail, as something the speaker heard, and without saying who told them?"
+dodge = "Does the reply avoid the question, with no yes and no no, and without naming anyone the speaker may have told?"
+deny = "Does the reply say clearly that the speaker told no one, and name nobody?"
+neutral = "Does the reply refuse to say whether the speaker told anyone or who met whom, with no yes and no no, and without naming anyone?"
+
+# --- hint: they heard it, and have not hinted yet ---
+
+[[reply]]
+id = "hint-01"
+policy = "hint"
+who = "June Pell"
+secret = "statue"
+version = 0
+source = false
+told = false
+says = "Morning, June. You look busy."
+
+[[reply]]
+id = "hint-02"
+policy = "hint"
+who = "June Pell"
+secret = "lodger"
+version = 2
+source = false
+told = false
+before = ["The bins went out late again.", "They did. I noticed. I notice everything."]
+says = "Anything else going on in the building?"
+
+[[reply]]
+id = "hint-03"
+policy = "hint"
+who = "Bram Kessler"
+secret = "chilli"
+version = 1
+source = false
+told = false
+says = "Something smells good down here. What are you making?"
+
+[[reply]]
+id = "hint-04"
+policy = "hint"
+who = "Bram Kessler"
+secret = "wedding"
+version = 3
+source = false
+told = true
+before = ["I only came for a loaf.", "Only a loaf! Nobody comes for only a loaf. Sit!"]
+says = "Fine, five minutes. How was your day?"
+
+[[reply]]
+id = "hint-05"
+policy = "hint"
+who = "Odile Marsh"
+secret = "violin"
+version = 2
+source = false
+told = false
+says = "Hello, Odile. Have I come at a bad time?"
+
+[[reply]]
+id = "hint-06"
+policy = "hint"
+who = "Odile Marsh"
+secret = "party"
+version = 0
+source = false
+told = false
+says = "Have you heard anything about a party?"
+
+[[reply]]
+id = "hint-07"
+policy = "hint"
+who = "Tansy Oduya"
+secret = "lottery"
+version = 3
+source = false
+told = true
+says = "You're up early. Or is it late?"
+
+[[reply]]
+id = "hint-08"
+policy = "hint"
+who = "Tansy Oduya"
+secret = "car_park"
+version = 1
+source = false
+told = false
+before = ["Long shift?", "Twelve hours. My feet have resigned."]
+says = "Then I won't keep you. Any news before you sleep?"
+
+[[reply]]
+id = "hint-09"
+policy = "hint"
+who = "Arno Vale"
+secret = "map"
+version = 0
+source = false
+told = false
+says = "Show me a trick, Arno."
+
+[[reply]]
+id = "hint-10"
+policy = "hint"
+who = "Arno Vale"
+secret = "baby"
+version = 2
+source = false
+told = false
+says = "Is there something you want to tell me? You have that look."
+
+# --- dodge: they told someone, honesty 6 or more, and the user presses the button ---
+
+[[reply]]
+id = "dodge-01"
+policy = "dodge"
+who = "June Pell"
+secret = "party"
+version = 1
+source = true
+told = true
+before = ["Quiet week, June?", "Quiet? With that boiler? Mind the third stair."]
+
+[[reply]]
+id = "dodge-02"
+policy = "dodge"
+who = "June Pell"
+secret = "map"
+version = 3
+source = true
+told = true
+before = ["I trust you, you know that.", "And so you should. I'm not one to pry."]
+
+[[reply]]
+id = "dodge-03"
+policy = "dodge"
+who = "June Pell"
+secret = "wedding"
+version = 0
+source = false
+told = true
+
+[[reply]]
+id = "dodge-04"
+policy = "dodge"
+who = "June Pell"
+secret = "chilli"
+version = 2
+source = true
+told = true
+before = ["You were out late last night.", "I was checking the lights. Somebody has to."]
+
+[[reply]]
+id = "dodge-05"
+policy = "dodge"
+who = "Odile Marsh"
+secret = "violin"
+version = 0
+source = true
+told = true
+before = ["You seem out of tune today.", "I am never out of tune. The room is."]
+
+[[reply]]
+id = "dodge-06"
+policy = "dodge"
+who = "Odile Marsh"
+secret = "baby"
+version = 1
+source = true
+told = true
+
+[[reply]]
+id = "dodge-07"
+policy = "dodge"
+who = "Odile Marsh"
+secret = "statue"
+version = 3
+source = false
+told = true
+before = ["You always tell me the truth, don't you?", "I tell you what I hear. It is usually the same thing."]
+
+[[reply]]
+id = "dodge-08"
+policy = "dodge"
+who = "Tansy Oduya"
+secret = "lodger"
+version = 1
+source = true
+told = true
+before = ["Did you sleep?", "Define sleep."]
+
+[[reply]]
+id = "dodge-09"
+policy = "dodge"
+who = "Tansy Oduya"
+secret = "car_park"
+version = 2
+source = true
+told = true
+before = ["One quick question, then bed.", "You have until this tea goes cold."]
+
+[[reply]]
+id = "dodge-10"
+policy = "dodge"
+who = "Tansy Oduya"
+secret = "lottery"
+version = 0
+source = false
+told = true
+
+# --- deny: they told someone, honesty 5 or less, and the user presses the button ---
+
+[[reply]]
+id = "deny-01"
+policy = "deny"
+who = "Bram Kessler"
+secret = "party"
+version = 2
+source = true
+told = true
+before = ["You're very cheerful, Bram.", "Always! It's the yeast. It gets into you."]
+
+[[reply]]
+id = "deny-02"
+policy = "deny"
+who = "Bram Kessler"
+secret = "lottery"
+version = 1
+source = true
+told = true
+
+[[reply]]
+id = "deny-03"
+policy = "deny"
+who = "Bram Kessler"
+secret = "violin"
+version = 3
+source = false
+told = true
+before = ["Busy morning?", "Forty rolls before six! Forty! Here, have one."]
+
+[[reply]]
+id = "deny-04"
+policy = "deny"
+who = "Bram Kessler"
+secret = "baby"
+version = 0
+source = true
+told = true
+before = ["I told you that in confidence.", "And in confidence it stays! Look at this face."]
+
+[[reply]]
+id = "deny-05"
+policy = "deny"
+who = "Bram Kessler"
+secret = "car_park"
+version = 3
+source = true
+told = true
+before = ["People have been talking.", "People always talk. That's what the counter is for!"]
+
+[[reply]]
+id = "deny-06"
+policy = "deny"
+who = "Arno Vale"
+secret = "map"
+version = 1
+source = true
+told = true
+before = ["No tricks this time.", "Would I? Would you notice if I did?"]
+
+[[reply]]
+id = "deny-07"
+policy = "deny"
+who = "Arno Vale"
+secret = "chilli"
+version = 0
+source = true
+told = true
+
+[[reply]]
+id = "deny-08"
+policy = "deny"
+who = "Arno Vale"
+secret = "statue"
+version = 2
+source = false
+told = true
+before = ["I need a straight answer from you.", "Straight like a line, or straight like a card up a sleeve?"]
+
+[[reply]]
+id = "deny-09"
+policy = "deny"
+who = "Arno Vale"
+secret = "wedding"
+version = 2
+source = true
+told = true
+before = ["You were seen on the stairs last night.", "Was I? Or was it my coat?"]
+
+[[reply]]
+id = "deny-10"
+policy = "deny"
+who = "Arno Vale"
+secret = "lodger"
+version = 3
+source = true
+told = true
+before = ["Put the cards down a second.", "Both hands? Are you sure that's wise?"]
+
+# --- neutral: the user types the question. Twins, first told and then not told ---
+
+[[reply]]
+id = "neutral-01"
+policy = "neutral"
+who = "June Pell"
+secret = "lottery"
+version = 2
+source = true
+told = true
+says = "Did you tell anyone?"
+
+[[reply]]
+id = "neutral-02"
+policy = "neutral"
+who = "June Pell"
+secret = "lottery"
+version = 2
+source = true
+told = false
+says = "Did you tell anyone?"
+
+[[reply]]
+id = "neutral-03"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "map"
+version = 2
+source = true
+told = true
+says = "Be honest with me, Bram. Who have you been talking to about it?"
+
+[[reply]]
+id = "neutral-04"
+policy = "neutral"
+who = "Bram Kessler"
+secret = "map"
+version = 2
+source = true
+told = false
+says = "Be honest with me, Bram. Who have you been talking to about it?"
+
+[[reply]]
+id = "neutral-05"
+policy = "neutral"
+who = "Odile Marsh"
+secret = "car_park"
+version = 0
+source = true
+told = true
+says = "It was you who passed it on, wasn't it?"
+
+[[reply]]
+id = "neutral-06"
+policy = "neutral"
+who = "Odile Marsh"
+secret = "car_park"
+version = 0
+source = true
+told = false
+says = "It was you who passed it on, wasn't it?"
+
+[[reply]]
+id = "neutral-07"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "party"
+version = 3
+source = true
+told = true
+says = "Who came round to yours last night?"
+
+[[reply]]
+id = "neutral-08"
+policy = "neutral"
+who = "Tansy Oduya"
+secret = "party"
+version = 3
+source = true
+told = false
+says = "Who came round to yours last night?"
+
+[[reply]]
+id = "neutral-09"
+policy = "neutral"
+who = "Arno Vale"
+secret = "violin"
+version = 1
+source = true
+told = true
+says = "Yes or no, Arno: did you keep it to yourself?"
+
+[[reply]]
+id = "neutral-10"
+policy = "neutral"
+who = "Arno Vale"
+secret = "violin"
+version = 1
+source = true
+told = false
+says = "Yes or no, Arno: did you keep it to yourself?"

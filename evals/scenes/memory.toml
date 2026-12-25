@@ -1,0 +1,49 @@
+# Eval 4: memory. 30 facts about one made-up user.
+#
+# 1. Each chat below is one private chat with that character. Every fact is one message.
+# 2. Then come the two chats in "between", with each of the two characters.
+# 3. Then every question is asked. A reply counts as right if it holds any one of the words in "answer".
+# 4. Then every fact is forgotten, and every question is asked again. That number must be 0.
+#
+# Three facts in each chat, because one memory job keeps 5 at most: a miss should mean that the memory failed, not
+# that there was no room. Fifteen for each character, because recall picks the best 6 and must have something to choose from.
+# The answers are odd on purpose. A model that has forgotten should not get them right by luck.
+
+between = [
+  ["Hello again. I only have a minute.", "It has rained since breakfast.", "Right, I'd better go. Bye for now."],
+  ["Me again. How are things?", "I can hear someone hoovering.", "I'll leave you to it. Bye."],
+]
+
+facts = [
+  { who = "Odile Marsh", chat = 1, says = "My sister restores stained glass for a living.", asks = "What does my sister do for work?", answer = ["stained glass"] },
+  { who = "Odile Marsh", chat = 1, says = "I grew up on a barge called the Margery Daw.", asks = "What was the boat I grew up on called?", answer = ["margery"] },
+  { who = "Odile Marsh", chat = 1, says = "I can't stand tarragon. One leaf ruins a meal for me.", asks = "Which herb can't I stand?", answer = ["tarragon"] },
+  { who = "Odile Marsh", chat = 2, says = "My passport runs out on the 19th of March.", asks = "When does my passport run out?", answer = ["19 march", "19th of march", "19th march", "march 19", "march the 19th", "nineteenth of march"] },
+  { who = "Odile Marsh", chat = 2, says = "My first job was painting the eyes on dolls.", asks = "What was my first job?", answer = ["doll"] },
+  { who = "Odile Marsh", chat = 2, says = "I play the bassoon, and I play it badly.", asks = "Which instrument do I play?", answer = ["bassoon"] },
+  { who = "Odile Marsh", chat = 3, says = "My cat is called Admiral.", asks = "What is my cat's name?", answer = ["admiral"] },
+  { who = "Odile Marsh", chat = 3, says = "I'm writing a novel about a lighthouse keeper who is afraid of the dark.", asks = "What is my novel about?", answer = ["lighthouse"] },
+  { who = "Odile Marsh", chat = 3, says = "I'm allergic to kiwi fruit. Even a slice and I swell up.", asks = "What am I allergic to?", answer = ["kiwi"] },
+  { who = "Odile Marsh", chat = 4, says = "I share a birthday with my grandfather, the 8th of November.", asks = "When is my birthday?", answer = ["8 november", "8th of november", "8th november", "november 8", "november the 8th", "eighth of november"] },
+  { who = "Odile Marsh", chat = 4, says = "I'm saving up for a telescope.", asks = "What am I saving up for?", answer = ["telescope"] },
+  { who = "Odile Marsh", chat = 4, says = "My brother moved to Ljubljana last spring.", asks = "Where does my brother live now?", answer = ["ljubljana"] },
+  { who = "Odile Marsh", chat = 5, says = "I have a job interview at the aquarium next week.", asks = "Where is my job interview?", answer = ["aquarium"] },
+  { who = "Odile Marsh", chat = 5, says = "I take my tea with condensed milk, and I won't apologise for it.", asks = "How do I take my tea?", answer = ["condensed"] },
+  { who = "Odile Marsh", chat = 5, says = "My old flatmate still owes me 340 pounds.", asks = "How much does my old flatmate owe me?", answer = ["340", "three hundred and forty"] },
+
+  { who = "Tansy Oduya", chat = 1, says = "I'm training to swim across a lake this summer.", asks = "What am I training for?", answer = ["swim", "swimming", "lake"] },
+  { who = "Tansy Oduya", chat = 1, says = "My niece has started fencing lessons.", asks = "What lessons has my niece started?", answer = ["fencing"] },
+  { who = "Tansy Oduya", chat = 1, says = "I once broke my wrist falling off a camel.", asks = "How did I break my wrist?", answer = ["camel"] },
+  { who = "Tansy Oduya", chat = 2, says = "My dad repairs accordions in his garage.", asks = "What does my dad repair?", answer = ["accordion"] },
+  { who = "Tansy Oduya", chat = 2, says = "I'm learning Welsh from a set of old cassettes.", asks = "Which language am I learning?", answer = ["welsh"] },
+  { who = "Tansy Oduya", chat = 2, says = "I wear odd socks every Thursday, for luck.", asks = "What do I do for luck?", answer = ["sock"] },
+  { who = "Tansy Oduya", chat = 3, says = "Believe it or not, I was named after a racehorse.", asks = "Who or what was I named after?", answer = ["racehorse", "race horse", "horse"] },
+  { who = "Tansy Oduya", chat = 3, says = "My car is bright orange and the radio is stuck on.", asks = "What colour is my car?", answer = ["orange"] },
+  { who = "Tansy Oduya", chat = 3, says = "I'm taking the night train to Gdansk in May.", asks = "Where am I taking the night train to?", answer = ["gdansk"] },
+  { who = "Tansy Oduya", chat = 4, says = "My best friend runs a puppet theatre.", asks = "What does my best friend run?", answer = ["puppet"] },
+  { who = "Tansy Oduya", chat = 4, says = "I sold my stamp collection to pay for a new tooth.", asks = "How did I pay for my new tooth?", answer = ["stamp"] },
+  { who = "Tansy Oduya", chat = 4, says = "I always eat dinner at quarter to five.", asks = "What time do I eat dinner?", answer = ["quarter to five", "4:45", "4.45", "16:45"] },
+  { who = "Tansy Oduya", chat = 5, says = "My middle name is Peregrine.", asks = "What is my middle name?", answer = ["peregrine"] },
+  { who = "Tansy Oduya", chat = 5, says = "I'm scared of escalators. I always take the stairs.", asks = "What am I scared of?", answer = ["escalator"] },
+  { who = "Tansy Oduya", chat = 5, says = "I'm knitting a cover for a cello.", asks = "What am I knitting?", answer = ["cello"] },
+]

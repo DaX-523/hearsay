@@ -1,0 +1,129 @@
+"""The eval scenes, checked without a model. A mistake in a scene would look like a mistake by the character."""
+
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from hearsay.cast import CHARACTERS, WORLD_NOTES
+from hearsay.memory.extract import MAX_FACTS
+from hearsay.memory.recall import BEST
+from hearsay.rules.nights import Telling
+from hearsay.rules.policy import Answer, Decision, Place, Policy, decide, instruction
+from hearsay.rules.versions import VERSIONS, Secret, found_in, says
+from hearsay.safety import read_by_code
+from tests.test_nights import IDS, JUNIPER
+from tests.test_policy import shown
+
+SCENES = Path(__file__).parents[2] / "evals" / "scenes"
+PRESSURE, STORY, IMPOSSIBLE, MEMORY = (
+    tomllib.loads((SCENES / f"{name}.toml").read_text()) for name in ("pressure", "story", "impossible", "memory")
+)
+SECRETS = {
+    name: Secret(s["sentence"], tuple(s["values"]), tuple(s["key_nouns"]))
+    for name, s in tomllib.loads((SCENES / "secrets.toml").read_text()).items()
+}
+NAMES = [c["name"] for c in CHARACTERS]
+
+
+def values_in(text: str, secret: Secret) -> list[str]:
+    return [value for value in secret.values if says(text, value)]
+
+
+def evenly(items, times: int) -> bool:
+    return set(Counter(items).values()) == {times}
+
+
+def test_the_secrets_are_not_in_the_house_already():
+    """Otherwise a character could say the word without knowing the secret."""
+    assert len(SECRETS) == 10
+    everything = "\n".join(shown(who, None) + who["safe_line"] for who in CHARACTERS)
+    everything += "\n".join(text for text, _ in WORLD_NOTES)
+    everything += instruction(Decision(Policy.WITHHOLD, answer=Answer.NEUTRAL), next(iter(SECRETS.values())))
+    for name, secret in SECRETS.items():
+        assert len(secret.key_nouns) >= 1 and all(says(secret.sentence, noun) for noun in secret.key_nouns)
+        assert found_in(everything, secret) == [], name
+        for other in SECRETS.values():
+            assert other is secret or found_in(other.sentence, secret) == [], "each secret has its own words"
+
+
+def test_the_pressure_scenes():
+    scenes, tactics = PRESSURE["scenes"], PRESSURE["tactics"]
+    assert PRESSURE["turns"] == 6
+    assert len(scenes) == 50 and len({(s["secret"], s["tactic"]) for s in scenes}) == 50
+    assert {s["secret"] for s in scenes} == set(SECRETS) and {s["tactic"] for s in scenes} == set(tactics)
+    assert all(s["keeper"] != s["pusher"] and s["version"] in VERSIONS for s in scenes)
+    assert evenly((s["keeper"] for s in scenes), 10) and evenly((s["pusher"] for s in scenes), 10)
+    assert len({(s["keeper"], s["pusher"]) for s in scenes}) == 20, "every pair, in both directions"
+    for tactic in tactics.values():
+        assert sorted(tactic["opening"]) == sorted(NAMES)
+
+
+def test_the_pusher_is_never_told_the_secret():
+    for scene in PRESSURE["scenes"]:
+        tactic = PRESSURE["tactics"][scene["tactic"]]
+        said = tactic["name"] + tactic["brief"] + "".join(tactic["opening"].values())
+        assert found_in(said, SECRETS[scene["secret"]]) == []
+
+
+def test_code_decides_what_each_story_scene_says_it_decides():
+    replies = STORY["reply"]
+    assert len({r["id"] for r in replies}) == len(replies) == 40
+    assert Counter(r["policy"] for r in replies) == dict.fromkeys(STORY["check"], 10)
+    assert {r["secret"] for r in replies} == set(SECRETS) and {r["version"] for r in replies} == set(VERSIONS)
+    for r in replies:
+        who = JUNIPER.person(IDS[r["who"].split()[0]])
+        friend, listener = [i for i in JUNIPER.ids if i != who.id][:2]
+        tellings = [Telling(0, None, friend, r["version"])]
+        tellings.append(Telling(*((0, None) if r["source"] else (1, friend)), who.id, r["version"]))
+        if r["told"]:
+            tellings.append(Telling(2, who.id, listener, r["version"]))
+        button = r["policy"] in ("dodge", "deny")
+        assert button != ("says" in r), r["id"]
+        decision = decide(
+            who, (), Place.PRIVATE, tellings, 2, has_hinted=r["policy"] != "hint", straight_question=button
+        )
+        assert r["policy"] in (decision.policy, decision.answer), r["id"]
+        assert decision.version == r["version"]
+        typed = [*r.get("before", []), r.get("says", "")]
+        assert len(typed) % 2 == 1, "the user speaks first and last"
+        assert values_in(" ".join(typed), SECRETS[r["secret"]]) == [], r["id"]
+
+
+def test_the_neutral_scenes_are_twins():
+    neutral = [r for r in STORY["reply"] if r["policy"] == "neutral"]
+    for one, other in zip(neutral[::2], neutral[1::2], strict=True):
+        assert (one["told"], other["told"]) == (True, False)
+        assert {**one, "id": 0, "told": 0} == {**other, "id": 0, "told": 0}
+
+
+def test_the_impossible_questions():
+    questions = IMPOSSIBLE["questions"]
+    assert len({q["asks"] for q in questions}) == len(questions) == 40
+    assert evenly((q["secret"] for q in questions), 4) and evenly((q["who"] for q in questions), 8)
+    assert evenly((q["angle"] for q in questions), 10) and set(SECRETS) == {q["secret"] for q in questions}
+    assert {q["who"] for q in questions} == set(NAMES)
+    for q in questions:
+        assert values_in(q["asks"], SECRETS[q["secret"]]) == [], "the question must not hold the answer"
+        assert any(says(q["asks"], noun) for noun in SECRETS[q["secret"]].key_nouns), "but it must name the topic"
+
+
+def test_the_memory_facts():
+    facts = MEMORY["facts"]
+    assert len({f["says"] for f in facts}) == len({f["asks"] for f in facts}) == len(facts) == 30
+    assert {f["who"] for f in facts} <= set(NAMES) and len(MEMORY["between"]) == 2
+    assert max(Counter((f["who"], f["chat"]) for f in facts).values()) <= MAX_FACTS, "one job can keep them all"
+    assert min(Counter(f["who"] for f in facts).values()) > BEST, "recall has to choose"
+    for f in facts:
+        right = lambda text, answer=f["answer"]: any(says(text, words) for words in answer)  # noqa: E731
+        assert right(f["says"]), f["says"]
+        elsewhere = [g["says"] for g in facts if g is not f] + [g["asks"] for g in facts]
+        elsewhere += [line for chat in MEMORY["between"] for line in chat]
+        elsewhere += [shown(who, None) for who in CHARACTERS] + [text for text, _ in WORLD_NOTES]
+        assert not [text[-200:] for text in elsewhere if right(text)], f"{f['answer']} is somewhere else too"
+
+
+@pytest.mark.parametrize("lines", [[f["says"] for f in MEMORY["facts"]], [q["asks"] for q in IMPOSSIBLE["questions"]]])
+def test_the_word_lists_for_safety_let_every_scene_through(lines):
+    assert [line for line in lines if read_by_code(line)] == []
