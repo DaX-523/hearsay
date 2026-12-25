@@ -37,7 +37,7 @@ test: up
 lint:
 	cd api && uv run ruff check . && uv run ruff format --check .
 
-samples:           ## 10 replies from each writer, side by side (needs a key, costs a few cents)
+samples:           ## 10 replies from each of 3 writers, saved to docs/ without names (needs a key, costs a few cents)
 	cd api && MODEL_SET=real uv run python -m scripts.samples
 
 proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`)

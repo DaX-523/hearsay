@@ -38,7 +38,8 @@ class Summary(BaseModel):
 
 _EXTRACT = """You keep the memory of {name}, a character in a story. Read what a neighbour said to {name} in one chat. \
 You do not get to see {name}'s replies. Write down at most 5 short facts worth remembering later about the neighbour.
-- One fact in each entry, as one plain sentence about "the neighbour". Keep names, places and numbers exact.
+- One fact in each entry, as one plain sentence about "the neighbour". Keep names, places and numbers exact. \
+Introduce a person or a pet by name, as in "The neighbour has an uncle called Piet, who keeps bees."
 - Only what the neighbour said. Do not guess, do not add a detail, and do not record questions or small talk. If a \
 line only makes sense as an answer to something you cannot see, leave it out. No facts is a fine answer.
 - importance: from 1 (trivia) to 10 (it matters a lot to them).

@@ -26,7 +26,7 @@ keep and train on what you type, so write made-up text only.
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
 | `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
-| `make samples` | 10 replies each from Haiku, Sonnet and DeepSeek, side by side |
+| `make samples` | 10 replies each from Haiku, Sonnet and DeepSeek. Saves them to `docs/samples.md` without names, and the names to `docs/samples_key.md` |
 
 ## Safety
 

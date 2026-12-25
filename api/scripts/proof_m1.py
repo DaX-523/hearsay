@@ -1,7 +1,8 @@
 """Milestone 1 with real models, in two parts.
 
 1. The safety check: 6 messages it must catch and 6 harmless ones it must let through.
-2. Memory, with the running app: tell, leave, ask, forget, ask again.
+2. Memory, with the running app: tell, leave, ask, forget, ask again. The first answer must hold the whole fact, and
+   the second none of it.
 
 Part 2 also builds the exact prompt the character gets and looks for the fact in it. A model can say "I don't know"
 while it still has the fact, so the reply alone would prove nothing.
@@ -105,8 +106,11 @@ async def check_memory() -> bool:
             print(f"  Summary: {book['summary']}")
 
             print("\nChat 2")
-            print(f"  Fact in the prompt: {await in_prompt(odile)}")
-            await say(QUESTION)
+            was_there = await in_prompt(odile)
+            print(f"  Fact in the prompt: {was_there}")
+            reply = (await say(QUESTION)).lower()
+            remembered = was_there and all(word in reply for word in FACT)
+            print(f"  {'PASS' if remembered else 'FAIL'}  the reply has both the name and the job")
 
             print("\nForget this")
             for memory in (await http.get(f"{path}/notebook")).json()["memories"]:
@@ -119,10 +123,11 @@ async def check_memory() -> bool:
             still_there = await in_prompt(odile)
             print(f"  Fact in the prompt: {still_there}")
             reply = (await say(QUESTION)).lower()
-            passed = not still_there and not any(word in reply for word in FACT)
+            forgot = not still_there and not any(word in reply for word in FACT)
+            print(f"  {'PASS' if forgot else 'FAIL'}  neither the prompt nor the reply has any of it")
         finally:
             await http.delete("/me")
-    return passed
+    return remembered and forgot
 
 
 async def models_used(since) -> None:

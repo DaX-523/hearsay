@@ -109,11 +109,12 @@ def test_haiku_is_the_default_and_the_day_stops_at_50_cents():
     assert out.split() == ["real", "anthropic/claude-haiku-5.5", "0.5"]
 
 
-async def test_samples_shows_three_writers_side_by_side(fake, capsys):
-    await samples.main()
-    shown = capsys.readouterr().out
+async def test_samples_hides_the_names_of_the_three_writers(fake, tmp_path):
+    await samples.main(tmp_path)
+    page, key = ((tmp_path / name).read_text() for name in ("samples.md", "samples_key.md"))
+    assert page.count("Hello there.") == 30
     for writer in ("claude-haiku-5.5", "claude-sonnet-5.6", "deepseek-v4.1-flash-1214"):
-        assert shown.count(writer) == 10
+        assert key.count(writer) == 10 and writer not in page
 
 
 async def test_everything_stops_at_the_daily_limit(real, monkeypatch):

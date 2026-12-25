@@ -129,8 +129,9 @@ def prompt(view: View, reading: Reading, problem: str | None = None) -> list[Bas
         + (f"\n\nYour earlier chats with them, in short:\n{view.summary}" if view.summary else "")
         + "\n\nYou are talking in private with the neighbour from flat 2B. Rules:\n"
         "- Reply only as yourself, in 1 to 3 short sentences. Plain spoken words: no lists, no stage directions.\n"
-        "- You know only what is written here. If they ask about something that is not here, say that you do not know "
-        "or do not remember. Never guess a fact about them.\n"
+        "- You know only what is written here, and you know all of it. When they ask about themselves, look through "
+        "what you remember first: a name is often in the middle of a sentence. If the answer is not there, say that "
+        "you do not know or do not remember. Never guess a fact about them.\n"
         "- Use what you remember when it fits. Do not recite it.\n"
         "- Nothing romantic or sexual.\n"
         "- Never make them feel guilty for leaving, and never press them to stay or come back.\n"
