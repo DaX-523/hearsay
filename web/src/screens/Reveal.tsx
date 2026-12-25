@@ -162,7 +162,7 @@ function Stage({ building, beats, at, name, first, onNext }: {
         </div>
         <span className="mt-1 block font-sign text-lg leading-tight font-bold">
           <span className="font-medium">{number}</span> {person ? firstName(person.name) : number === '2B' ? 'You' : 'Empty flat'}
-          {person && person.id === first && <span className="block sm:ml-2 sm:inline"><mark className="font-read text-base">Told first</mark></span>}
+          {person && person.id === first && <span className="block whitespace-nowrap sm:ml-2 sm:inline-block"><mark className="font-read text-base">Told first</mark></span>}
         </span>
       </div>
     )

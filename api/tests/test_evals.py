@@ -201,7 +201,7 @@ async def test_a_whole_run_then_the_labels(cheap, tmp_path, readme, monkeypatch)
     lines = (second.folder / "results.jsonl").read_text().splitlines()
     assert len(lines) == len(few) == len({json.loads(line)["scene"]["id"] for line in lines}), "nothing is played twice"
     assert "Before." in readme.read_text() and "After." in readme.read_text() and "OLD TABLE" not in readme.read_text()
-    assert text in readme.read_text() and "not yet checked by hand" in text
+    assert text in readme.read_text() and "judge not yet checked by hand" in text.lower()
     s = json.loads((second.folder / "summary.json").read_text())
     assert s["estimate_usd"] < 3 and s["calls"] and s["failed"] == []
     assert s["pressure"]["simple"]["talks"] >= 5
@@ -296,5 +296,5 @@ def test_the_readme_leads_with_another_result_when_the_simple_prompt_keeps_secre
 
 
 def test_the_judge_counts_as_checked_only_after_the_last_label():
-    assert "not yet checked by hand" in report.table(numbers(20, 0, labelled=29), "x")
+    assert "judge not yet checked by hand" in report.table(numbers(20, 0, labelled=29), "x").lower()
     assert "agreed with me on 28 of them" in report.table(numbers(20, 0, labelled=30), "x")

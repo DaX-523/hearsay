@@ -54,21 +54,22 @@ async def test_the_reported_cost_is_saved(real, monkeypatch):
 async def test_the_cost_is_worked_out_when_none_is_reported(real, monkeypatch):
     monkeypatch.setattr(real, "_chat", lambda *_: Chat())
     await real.write([HumanMessage("Hi")])
-    assert (await calls())[0].cost == pytest.approx(0.00015)
+    price = real.MODELS["writer"]
+    assert (await calls())[0].cost == pytest.approx((1000 * price.usd_in + 100 * price.usd_out) / 1_000_000)
 
 
 async def test_another_model_never_answers_in_silence(real, monkeypatch, caplog):
-    haiku = WRITERS["haiku"]
-    for answered in (haiku.id, f"{haiku.id}-20261015"):
+    ours = real.MODELS["writer"]
+    for answered in (ours.id, f"{ours.id}-20261015"):
         monkeypatch.setattr(real, "_chat", lambda *_, name=answered: Chat(model_name=name))
         await real.write([HumanMessage("Hi")])
     assert caplog.records == []
-    assert {(c.model, c.backup_for) for c in await calls()} == {(haiku.id, None)}
+    assert {(c.model, c.backup_for) for c in await calls()} == {(ours.id, None)}
     monkeypatch.setattr(real, "_chat", lambda *_: Chat(model_name="someone/else"))
     await real.write([HumanMessage("Hi")])
     assert "BACKUP MODEL" in caplog.text and "someone/else answered" in caplog.text
     last = (await calls())[-1]
-    assert (last.model, last.backup_for) == ("someone/else", haiku.id)
+    assert (last.model, last.backup_for) == ("someone/else", ours.id)
 
 
 def test_no_call_may_go_to_a_provider_that_keeps_what_people_write(real):
@@ -90,12 +91,12 @@ async def test_evals_accept_no_other_model(real, monkeypatch):
     monkeypatch.setattr(real, "_chat", lambda *_: Chat(model_name="someone/else"))
     with pytest.raises(real.ModelsUnavailable, match="may not use another model"):
         await real.write([HumanMessage("Hi")])
-    assert (await calls())[0].backup_for == WRITERS["haiku"].id, "it is still paid for, so it is still saved"
+    assert (await calls())[0].backup_for == real.MODELS["writer"].id, "it is still paid for, so it is still saved"
 
 
 async def test_evals_refuse_a_writer_that_people_do_not_get(real, monkeypatch):
-    monkeypatch.setattr(real, "WRITER", "deepseek")
-    with pytest.raises(real.ModelsUnavailable, match="WRITER=haiku"):
+    monkeypatch.setattr(real, "WRITER", "haiku")
+    with pytest.raises(real.ModelsUnavailable, match="WRITER=deepseek"):
         real.start_eval_mode(await now())
 
 
@@ -126,8 +127,8 @@ def in_a_new_process(**env):
 
 def test_what_a_new_clone_gets():
     haiku, deepseek = WRITERS["haiku"].id, WRITERS["deepseek"].id
-    assert in_a_new_process().stdout.split() == [haiku, haiku, "0.5", "3.0"]
-    assert in_a_new_process(WRITER="deepseek").stdout.split()[:2] == [deepseek, haiku], "Haiku still does the checks"
+    assert in_a_new_process().stdout.split() == [deepseek, haiku, "0.5", "3.0"], "Haiku does the checks"
+    assert in_a_new_process(WRITER="haiku").stdout.split()[:2] == [haiku, haiku]
     assert "WRITER must be one of" in in_a_new_process(WRITER="nemotron").stderr
     assert "MODEL_SET is gone" in in_a_new_process(MODEL_SET="free").stderr, "never another model in silence"
 

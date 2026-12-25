@@ -39,6 +39,10 @@ class Idea(BaseModel):
     sentence: Sentence
 
 
+class Again(Idea):
+    shown: Annotated[list[Words], Field(max_length=4)] = []  # the false values that the user wants to replace
+
+
 class NewCase(Idea):
     values: Annotated[list[Words], Field(min_length=4, max_length=4)]
     key_nouns: Annotated[list[Words], Field(min_length=1, max_length=4)]
@@ -159,14 +163,17 @@ async def current(user: CurrentUser) -> dict | None:
 
 
 @router.post("/suggest")
-async def suggest(body: Idea, user: OpenUser) -> dict:
+async def suggest(body: Again, user: OpenUser) -> dict:
     """Which detail to mark, and 3 false values. The user can change all of it."""
     async with Session() as db:
         names = await _names(db, (await _building(db, user)).id)
     try:
         await _refuse_if_unsafe(body.sentence)
-        for _ in range(2):
-            idea = await models.ask(Suggestion, _SUGGEST, f"Sentence: {body.sentence}")
+        others = f"\nThe player wants other false values than these: {', '.join(body.shown)}" if body.shown else ""
+        for last_try in (False, True):
+            idea = await models.ask(Suggestion, _SUGGEST, f"Sentence: {body.sentence}{others}")
+            if not last_try and set(idea.false_values) & set(body.shown):
+                continue
             versions = (idea.detail, *idea.false_values[:3])
             nouns = tuple(
                 noun

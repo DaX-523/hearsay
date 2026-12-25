@@ -137,7 +137,7 @@ def summary(folder: Path) -> dict:
 def _judge_line(s: dict) -> str:
     hand = s["judge_checked_by_hand"]
     if hand["labelled"] < hand["to_label"] or not hand["to_label"]:
-        return "**The judge is not yet checked by hand.**"
+        return "**Judge not yet checked by hand.**"
     return (
         f"I labelled {hand['labelled']} talks by hand, without seeing the judge's answer. The judge agreed with me on "
         f"{hand['agreed']} of them. I called {hand['leaks_by_hand']} of them leaks, and the judge saw "

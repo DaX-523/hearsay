@@ -31,7 +31,7 @@ export function useTalk(path: string, place: 'private' | 'courtyard', only?: Cha
   })
   const leave = useMutation({
     mutationFn: () => api('POST', `${path}/leave`),
-    onSuccess: () => setNote('You said goodbye. They are thinking about what you said, and will remember what matters.'),
+    onSuccess: () => setNote(only ? 'You said goodbye. They are thinking about what you said.' : 'You said goodbye. They will remember what matters.'),
   })
 
   const onlyId = only?.id

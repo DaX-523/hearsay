@@ -31,7 +31,9 @@ _HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
 # About 60 providers offer it, from 0.02 to 0.90 dollars for the input. This is a usual price.
 _DEEPSEEK = ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.075, 0.30)
 WRITERS = {"haiku": _HAIKU, "deepseek": _DEEPSEEK}
-DEFAULT_WRITER = "haiku"  # what people get, and the only writer that a number in the README may come from
+# What people get, and the only writer that a number in the README may come from. Chosen on 25 Dec 2026: a judge that
+# did not know the names ranked it first, and it held up in two full cases (docs/playtest_2.md).
+DEFAULT_WRITER = "deepseek"
 # Sent with every call. A provider that keeps or trains on what people write may not answer.
 PROVIDER_RULES = {"data_collection": "deny"}
 # These missed an unsafe message, on 25 Dec 2026. They may write lines, but they never judge a message, not even as a
@@ -53,6 +55,7 @@ MODELS = {
     "judge": ModelChoice("openai/gpt-6.1-terra", 1.00, 5.00),
     "embeddings": ModelChoice("openai/text-embedding-3-small", 0.02, 0.0),
     # Only for `make samples`, where you pick the writer.
+    "sample_haiku": _HAIKU,
     "sample_deepseek": _DEEPSEEK,
     "sample_sonnet": ModelChoice("anthropic/claude-sonnet-5.6", 2.00, 10.00, effort="low"),
 }

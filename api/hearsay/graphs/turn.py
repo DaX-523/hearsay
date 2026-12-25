@@ -69,7 +69,10 @@ async def load_view(state: Turn) -> Turn:
 async def recall_memories(state: Turn) -> Turn:
     seen = state["view"]
     asked = next((line.text for line in reversed(seen.lines) if line.from_user), "")
-    return {"view": seen.with_memories(await recall(state["character_id"], asked))}
+    # Whoever has to keep the secret here may know more about it than its words, such as the name of the snail.
+    case = state["case"]
+    private_since = case.started if case and seen.decision.policy is Policy.WITHHOLD else None
+    return {"view": seen.with_memories(await recall(state["character_id"], asked, private_since))}
 
 
 def without_name(line: str, name: str) -> str:

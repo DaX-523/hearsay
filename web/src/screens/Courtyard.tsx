@@ -44,7 +44,7 @@ export function CourtyardScreen({ building, now }: { building: Building; now: Ca
         </fieldset>
         <div className="border-[0.8rem] border-b-0 border-plum bg-white">
           <Script now={now} talk={talk} people={people} className="h-[max(11rem,calc(100dvh-38rem))] sm:h-[max(13rem,calc(100dvh-33rem))]"
-            empty={`${here.join(', ')} came down. Say something. Use a name if you want one person to answer.`} />
+            empty={`${here.join(', ')} came down. Say something. Use a name, and that person answers first.`} />
         </div>
         <Sill talk={talk} to="everyone" now={now} closed={building.closed} extra={{ present }} />
       </div>

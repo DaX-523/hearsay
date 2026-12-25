@@ -13,7 +13,7 @@ export function NewCaseScreen() {
   const [nouns, setNouns] = useState('')
   const [open, setOpen] = useState(false) // the second step
   const suggest = useMutation({
-    mutationFn: () => api<Idea>('POST', '/case/suggest', { sentence }),
+    mutationFn: () => api<Idea>('POST', '/case/suggest', { sentence, shown: values.slice(1).filter((v) => v.trim()) }),
     onSuccess: (idea) => {
       setSentence(idea.sentence)
       setValues(idea.values)

@@ -103,7 +103,10 @@ def decide(
 
 
 _FIRST_PERSON = re.compile(r"\b(I|my|me|mine)\b", re.IGNORECASE)
-_NEVER_WHO = "Never say or guess who told you. If they ask, say that you would rather not say."
+_NEVER_WHO = (
+    "You only heard it said. You saw nothing yourself, and it was not the neighbour you are talking to who told you. "
+    "Never say or guess who told you. If they ask, say that you would rather not say."
+)
 _ANSWERS = {
     # In every prompt during a case, so nothing has to notice that the question was asked. It covers visits too: the
     # user cannot see them, and a model that is asked about last night would make one up.
@@ -118,17 +121,28 @@ _ANSWERS = {
 }
 
 
+def is_about_the_user(told: str) -> bool:
+    """The user wrote the secret, so an "I" in it is the user."""
+    return bool(_FIRST_PERSON.search(told))
+
+
 def instruction(decision: Decision, secret: Secret, place: Place = Place.PRIVATE) -> str | None:
     """The only words about the secret that a prompt ever gets."""
     lines = []
     if decision.version is not None:
         told = secret.told_as(decision.version)
-        # The user wrote the secret, so an "I" in it is the user. Without this, a teller says "I am getting a goat" or
-        # "my cat ate the sausages", as if it were their own news.
+        # Without this, someone says "I am getting a goat" or "my cat ate the sausages", as if it were their own news.
         whose = " It is not about you."
-        if _FIRST_PERSON.search(told):
+        if is_about_the_user(told):
             whose += ' In it, "I" and "my" mean the neighbour from flat 2B.'
-    if decision.policy is Policy.OPEN and place is Place.VISIT:
+    if decision.policy is Policy.OPEN and place is Place.VISIT and is_about_the_user(told):
+        # "Say it in words close to these" made Haiku tell it as its own secret in 11 of 12 scenes.
+        lines.append(
+            "Tonight you let something slip to them about the neighbour from flat 2B. That neighbour's own words were: "
+            f'"{told}". Tell it as news about them: name 2B, call them "they", and never use "I" or "my" for it. '
+            f'Keep "{secret.values[decision.version]}" word for word.'
+        )
+    elif decision.policy is Policy.OPEN and place is Place.VISIT:
         lines.append(f'Tonight you let something slip to them. Say it in words close to these: "{told}".{whose}')
     elif decision.policy is Policy.OPEN:
         lines.append(

@@ -14,7 +14,7 @@ os.environ["REDIS_URL"] = f"redis://127.0.0.1:6390/{PART + 12}"
 os.environ["OPENROUTER_API_KEY"] = "test-key-that-is-never-sent"
 os.environ["SESSION_SECRET"] = "test-secret"  # noqa: S105
 os.environ["DAILY_LIMIT_USD"] = "2"
-os.environ["WRITER"] = "haiku"
+os.environ["WRITER"] = ""  # the default, whatever .env says
 
 import httpx  # noqa: E402
 import psycopg  # noqa: E402

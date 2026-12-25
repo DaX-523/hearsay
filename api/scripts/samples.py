@@ -16,7 +16,7 @@ from hearsay.view import Line, View, prompt
 
 DOCS = Path(__file__).parents[2] / "docs"
 WAIT, TRIES = 120, 6  # with little credit, OpenRouter asks us to wait this long before the next try
-WRITERS = ("writer", "sample_sonnet", "sample_deepseek")
+WRITERS = ("sample_haiku", "sample_sonnet", "sample_deepseek")
 SAID = [
     "Morning. You look like you have news.",
     "Do you think June reads our post?",

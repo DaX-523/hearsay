@@ -12,8 +12,9 @@ from hearsay import events, jobs, models
 from hearsay.case import house_of, secret_of, tellings_of
 from hearsay.db.session import Session
 from hearsay.db.tables import Case, CaseTelling, CaseVisit, Character, Memory
-from hearsay.graphs.night import Scene, SceneLine, pass_night, topic_for
+from hearsay.graphs.night import Scene, SceneLine, _problem_with, fixed_scene, pass_night, topic_for
 from hearsay.memory.extract import Fact, Facts
+from hearsay.memory.recall import recall
 from hearsay.routes.case import Suggestion
 from hearsay.routes.talk import Drafts, Ranking
 from hearsay.rules.nights import first_teller, play
@@ -255,6 +256,24 @@ async def test_a_bad_scene_is_never_used(visitor, fake, seed, bad):
         assert len({line["character_id"] for line in visit["lines"]}) == 2 and len(visit["lines"]) >= 4
 
 
+GOAT = Secret("I am hiding a goat in my bath until Friday", tuple(DAYS), ("goat", "bath"))
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ("I am hiding a goat in my bath until Friday.", "did not say that it is about the neighbour in 2B"),
+        ("They have a goat in 2B, until Friday.", None),
+    ],
+)
+def test_nobody_tells_your_secret_as_their_own(line, problem):
+    scene = Scene(lines=[SceneLine(speaker=s, text=x) for s, x in [("host", "Tea?"), ("guest", line)] * 2])
+    found = _problem_with(scene, "guest", 0, GOAT)
+    assert problem in found if problem else found is None
+    fixed = " ".join(f"{x.speaker}: {x.text}" for x in fixed_scene("guest", GOAT.told_as(0)))
+    assert 'guest: This is what they said in 2B: "I am hiding a goat in my bath until Friday."' in fixed
+
+
 async def test_the_user_cannot_spoil_the_game_by_accident(visitor, fake):
     await visitor.start_case({"Odile": 0, "Bram": 1})
     fake.answers[Verdict] = Verdict(breaks_rule=True)
@@ -387,6 +406,35 @@ async def test_the_secret_never_becomes_a_memory(visitor, fake):
         assert ["Fig" in memory for memory in await db.scalars(select(Memory.text))] == [True]
 
 
+async def test_what_was_said_in_private_during_a_case_stays_out_of_the_courtyard(visitor, fake):
+    """An AI playtest found this. "The fast one is called Turbo" has no word of the secret about the snails in it, so it
+    became an ordinary memory, and Tansy mentioned Turbo in front of everyone."""
+
+    def everything(material):
+        lines = re.findall(r"\[(\d+)\] (?:[^:\n]+: )?(.*)", material)
+        return Facts(facts=[Fact(text=text, importance=5, message_ids=[int(n)]) for n, text in lines])
+
+    fake.answers[Facts] = everything
+    await visitor.say("Odile", "My sister Mina is a vet.")
+    await visitor.leave("Odile")
+    await visitor.start_case({"Odile": 0, "Bram": 1})
+    await visitor.say("Odile", "The one who brings the balloons is called Turbo.")
+    await visitor.leave("Odile")
+    fake.prompts.clear()
+    await visitor.say("Odile", "Hello again.")
+    assert "Turbo" in fake.prompts[-1] and "Mina" in fake.prompts[-1], "in private it is there"
+    fake.prompts.clear()
+    await visitor.in_courtyard("Odile, how are you?", "Odile", "June")
+    [hers] = [p for p in fake.prompts if p.startswith("You are Odile")]
+    assert "Mina" in hers and "Turbo" not in hers
+
+    # What everyone heard may come up again.
+    await visitor.in_courtyard("I painted my door green.", "Odile", "June")
+    await visitor.call("POST", "/courtyard/leave", 202)
+    mind = await recall(visitor.ids["Odile"], "", (await the_case()).created)
+    assert any("green" in memory for memory in mind) and not any("Turbo" in memory for memory in mind)
+
+
 async def test_a_suggestion(visitor, fake):
     good = Suggestion(detail="Friday", false_values=DAYS[1:], key_nouns=["party", "Bram"])
     answers = iter([Suggestion(detail="Tuesday", false_values=DAYS[1:], key_nouns=["party"]), good])
@@ -395,6 +443,19 @@ async def test_a_suggestion(visitor, fake):
     assert idea == {"sentence": "The party is on Friday", "values": DAYS, "key_nouns": ["party"]}
     fake.answers[Suggestion] = Suggestion(detail="Bram", false_values=["June", "Arno", "Odile"], key_nouns=["cake"])
     await visitor.call("POST", "/case/suggest", 422, sentence="The cake is for Bram")
+
+
+async def test_other_versions_are_really_others(visitor, fake):
+    same = Suggestion(detail="Friday", false_values=DAYS[1:], key_nouns=["party"])
+    other = Suggestion(detail="Friday", false_values=["Thursday", "Tuesday", "Wednesday"], key_nouns=["party"])
+    answers = iter([same, other])
+    fake.answers[Suggestion] = lambda _: next(answers)
+    idea = await visitor.call("POST", "/case/suggest", sentence="The party is on Friday", shown=DAYS[1:])
+    assert idea["values"] == ["Friday", "Thursday", "Tuesday", "Wednesday"]
+    assert ", ".join(DAYS[1:]) in fake.asked[-1][1], "the model is told which ones to leave out"
+    fake.answers[Suggestion] = same
+    idea = await visitor.call("POST", "/case/suggest", sentence="The party is on Friday", shown=DAYS[1:])
+    assert idea["values"] == DAYS, "the same again is better than an error"
 
 
 async def test_what_cannot_be_a_secret(visitor, fake):

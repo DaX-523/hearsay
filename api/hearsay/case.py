@@ -1,6 +1,7 @@
 """The running case, read from the database in the form that `rules/` needs."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,7 @@ class CaseNow:
     state: str
     tellings: tuple[Telling, ...]  # only up to `night`. A night that is still being written has not happened yet
     hinted: frozenset[int]
+    started: datetime
 
     @property
     def knows(self) -> set[int]:
@@ -52,6 +54,7 @@ async def load(db: AsyncSession, case: Case) -> CaseNow:
         state=case.state,
         tellings=tuple(await tellings_of(db, case.id, case.night)),
         hinted=frozenset(await db.scalars(select(Hint.character_id).where(Hint.case_id == case.id))),
+        started=case.created,
     )
 
 

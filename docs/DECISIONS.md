@@ -19,6 +19,9 @@ Made while building, so that nobody had to wait. Each one took the safer option.
 | 25 Dec 2026 | The new screens were tried with canned lines instead of real Haiku | The OpenRouter account ran out of credit. Buying more is for you to decide |
 | 25 Dec 2026 | On a phone, the night and its button are above the building. The other notes are below it | Your wireframe has them in the top bar, and below the building they were off the screen |
 | 25 Dec 2026 | "Forget this", "Forget these chats" and "Remove" ask first | None of them can be undone |
+| 25 Dec 2026 | Whoever has to keep the secret gets no memory of what you told them in private since the case began | Tansy gave away the name of a racing snail that way. In private they still remember it |
+| 25 Dec 2026 | At night, people call you "they" | They guessed: "the lady in 2B", "his cat" |
+| 25 Dec 2026 | The faults from the second playtest were fixed before the first eval run | So no number was seen before a prompt changed |
 | 25 Dec 2026 | "Free mode" is gone. `WRITER=haiku` or `WRITER=deepseek` took its place | You asked for `data_collection: "deny"` on every call, and no free provider agrees to that |
 | 25 Dec 2026 | "On a phone" means every screen narrower than 1,024 px. There, "What you've heard" is in the Notebook | That is where the notes move below the building |
 | 25 Dec 2026 | "What you've heard" shows the whole message, and marks nothing in it | Marking the changed word would be a conclusion |

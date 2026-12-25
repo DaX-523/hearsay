@@ -40,7 +40,7 @@ lint:
 	cd api && uv run ruff check . ../evals --config pyproject.toml && uv run ruff format --check . ../evals --config pyproject.toml
 
 samples:           ## 10 replies from each of 3 writers, saved to docs/ without names (needs a key, costs a few cents)
-	cd api && WRITER=haiku uv run python -m scripts.samples
+	cd api && uv run python -m scripts.samples
 
 proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`)
 	cd api && uv run python -m scripts.proof_m1

@@ -112,7 +112,8 @@ async def view(
         .order_by(Character.flat)
     )
     neighbours = [
-        f"{name}, flat {flat}. {about} You {'are close' if value >= 7 else 'get on' if value >= 5 else 'are polite'}."
+        f"{name}, flat {flat}, {where(flat, character.flat)} you. {about} "
+        f"You {'are close' if value >= 7 else 'get on' if value >= 5 else 'are polite'}."
         for name, flat, about, value in friends
     ]
 
@@ -158,8 +159,17 @@ async def view(
     )
 
 
-# Without this, Odile in 2A placed herself "directly above" 2B, and people climbed four floors.
+# Without these two, Odile in 2A placed herself "directly above" 2B, and people climbed four floors.
 FLOORS = "The number of a flat is its floor, and A and B are next door to each other."
+
+
+def where(flat: str, from_flat: str) -> str:
+    """Where one flat is, seen from another. Models get this wrong when they have to work it out themselves."""
+    floors = int(flat[:-1]) - int(from_flat[:-1])
+    if not floors:
+        return "next door to"
+    many = {1: "one floor", 2: "two floors", 3: "three floors"}[abs(floors)]
+    return f"{many} {'above' if floors > 0 else 'below'}"
 
 
 def _section(title: str, items: list[str]) -> str:

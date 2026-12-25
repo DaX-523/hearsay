@@ -78,17 +78,17 @@ hearsay/
 
 | Role | Model id | Input | Output |
 |---|---|---|---|
-| Writer (all character lines) | `anthropic/claude-haiku-5.5` | 0.10 | 0.50 |
+| Writer (all character lines) | `deepseek/deepseek-v4.1-flash-1214` | about 0.08 | about 0.30 |
 | Helper (extract, check, safety) | `anthropic/claude-haiku-5.5` | 0.10 | 0.50 |
 | Judge (evals only) | `openai/gpt-6.1-terra` | 1.00 | 5.00 |
 | Embeddings | `openai/text-embedding-3-small` | 0.02 | |
 
-I have not compared writing quality. In milestone 1, print 10 sample replies from Haiku and from `anthropic/claude-sonnet-5.6` side by side and let me pick the writer.
+The writer was picked in two steps. `make samples` prints 10 replies each from Haiku, `anthropic/claude-sonnet-5.6` and DeepSeek without names, and a judge ranked DeepSeek first. Then it had to hold up in two full cases (`docs/playtest_2.md`).
 
 - `ChatOpenRouter` reports the cost of a call in `response_metadata["cost"]`. Save it for every call.
 - `langchain-openrouter` has no embeddings class. Call `https://openrouter.ai/api/v1/embeddings` with `httpx`.
 - Every call sends the provider option `data_collection: "deny"`, so only providers that do not keep or train on the text may answer. No free model fits that rule, so there is no free mode.
-- `WRITER` in `.env` picks who writes the character lines, `haiku` or `deepseek`. Haiku does every check, whoever writes.
+- `WRITER` in `.env` picks who writes the character lines, `deepseek` by default, or `haiku`. Haiku does every check, whoever writes.
 - Stop all model calls for the day at `DAILY_LIMIT_USD`, 0.50 by default. Show a plain message when it is reached.
 
 ## 4. The cast

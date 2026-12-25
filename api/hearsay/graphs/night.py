@@ -22,9 +22,9 @@ from hearsay.db.session import Session, engine
 from hearsay.db.tables import Building, Case, CaseNight, CaseTelling, CaseVisit, Character, Closeness, WorldNote
 from hearsay.graphs.turn import without_name
 from hearsay.rules.nights import LAST_NIGHT, plan_night
-from hearsay.rules.policy import Place, Policy, decide, instruction
+from hearsay.rules.policy import Place, Policy, decide, instruction, is_about_the_user
 from hearsay.rules.versions import Secret, found_in, says
-from hearsay.view import FLOORS
+from hearsay.view import FLOORS, where
 
 log = logging.getLogger("hearsay.night")
 TRIES = 3
@@ -53,7 +53,7 @@ class OneVisit(TypedDict):
 
 
 _SCENE = """Write one short scene for a story about {building}, a small apartment building. {guest} visits {host} in \
-flat {flat}, late in the evening. {friends} {floors}
+flat {flat}, late in the evening. {guest} lives in flat {guest_flat}, {where} {host}. {friends} {floors}
 
 Guest: {guest}. {guest_about} How they talk: {guest_style}
 Host: {host}. {host_about} How they talk: {host_style}
@@ -119,6 +119,9 @@ def _problem_with(scene: Scene, teller: str | None, version: int | None, secret:
         return "a line was empty"
     if teller and not any(line.speaker == teller and says(line.text, secret.values[version]) for line in scene.lines):
         return f'the {teller} did not say "{secret.told_as(version)}"'
+    if teller and is_about_the_user(secret.sentence):
+        if not any(line.speaker == teller and "2B" in line.text for line in scene.lines):
+            return f"the {teller} did not say that it is about the neighbour in 2B"
     return None
 
 
@@ -136,7 +139,7 @@ def fixed_scene(teller: str | None, told: str | None) -> list[SceneLine]:
         words = [
             (hearer, "You look like you have something to say."),
             (teller, "I should not. But here it is."),
-            (teller, f"{told.rstrip('.')}."),
+            (teller, f'This is what they said in 2B: "{told.rstrip(".")}."' if is_about_the_user(told) else f"{told}."),
             (hearer, "Well. I did not know that."),
         ]
     return [SceneLine(speaker=speaker, text=line) for speaker, line in words]
@@ -173,6 +176,8 @@ async def write_scene(state: OneVisit) -> Night:
         host_about=host.about,
         host_style=host.style,
         flat=host.flat,
+        guest_flat=guest.flat,
+        where=where(guest.flat, host.flat),
         friends="They are close." if close.value >= 7 else "They get on." if close.value >= 5 else "They are polite.",
         floors=FLOORS,
         topic=topic_for(notes, secret, case.seed, number),

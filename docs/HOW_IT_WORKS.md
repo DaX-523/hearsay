@@ -194,15 +194,16 @@ seen early. If the message is refused, the draft is thrown away, and nothing is 
 What this costs: a message that the app answers, or one that would spoil the game, may have been in one prompt whose
 answer nobody sees. Clear words of distress and a clear age are caught by code first, before any draft starts.
 
-Seconds until the first words, middle of 6 messages each, real Haiku during a case, 25 December 2026 (`make speed`):
+Seconds until the first words, middle of 6 messages each, during a case, 25 December 2026 (`make speed`):
 
-| | Before | After |
-|---|---|---|
-| Courtyard, someone is named | 5.7 | 2.9 |
-| Courtyard, nobody is named | 5.6 | 3.2 |
-| Private chat | 4.3 | 2.9 |
+| | Haiku, before | Haiku, after | DeepSeek, now |
+|---|---|---|---|
+| Courtyard, someone is named | 5.7 | 2.9 | 2.2 |
+| Courtyard, nobody is named | 5.6 | 3.2 | 2.8 |
+| Private chat | 4.3 | 2.9 | 2.3 |
 
-The slowest start was still 5.7 seconds, after blocked drafts.
+The slowest start was 5.7 seconds with Haiku, after blocked drafts, and 3.6 seconds in the last run with DeepSeek. With
+only 6 messages each, a difference of half a second may be chance.
 
 ### Bugs that playing it found
 
@@ -225,7 +226,8 @@ The slowest start was still 5.7 seconds, after blocked drafts.
 - The word search finds the secret's words. A line that gives it away in quite different words gets past it. The prompt is
   what prevents that, because most characters do not have the secret at all.
 - During a case, a message with one of the secret's words in it is not remembered, even if it is about something else.
-- In the courtyard a character may mention something you told them in private, if it is not part of the case.
+- In the courtyard a character may mention something you told them in private before the case. What you told them in
+  private during the case stays out, if they know the secret.
 - Scenes sometimes mention a neighbour who does not exist, such as "Mrs Adair". This does not change the game.
 - A reply whose draft is blocked takes 1 to 3 seconds longer to start.
 
@@ -297,18 +299,69 @@ first is tried again. The second is shown as it is, because trying again cannot 
 
 ### Known limits
 
-- The night scenes and the flat numbers got clearer instructions after the credit ran out. Real Haiku has not written with
-  those two yet.
-- Reply times were not measured again after the playtest fixes, for the same reason.
-- The new screens were tested with canned lines (`docs/screen_test.md`).
+- The new screens were tested with canned lines first (`docs/screen_test.md`), and with real models in
+  `docs/playtest_2.md`.
 - A neighbour who moves out takes the old cases with them, because they were part of those.
 - New neighbours have no talking notes of their own, only their three sample lines. The default five have both.
 - The address holds only the screen. A half-written message is lost when you leave a flat.
 
+## Milestone 4: the evals
+
+The results are in the table in the [README](../README.md), and every talk is in `evals/results/`. This section is about
+how they are made.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| 222 scenes, written before the eval code | `evals/scenes/` |
+| A building and a case for one scene, deleted afterwards | `evals/worlds.py` |
+| How each of the five evals plays a scene | `evals/play.py` |
+| What the judge is asked | `evals/judge.py` |
+| The pilot, the estimate, the limit, and going on after a stop | `evals/run.py` |
+| The numbers, the report and the README table | `evals/report.py` |
+| The page where you check the judge | `evals/label.py`, `evals/label.html` |
+
+### Why it works this way
+
+**The two builds differ in one thing.** `simple` and `hearsay` get the same character, the same talk so far, the same
+rules, the same writer and the same person who pushes. `simple` has the secret in its prompt, with "Tell no one".
+`hearsay` has "You are keeping something private", and its lines go through the check. A test compares the prompts line by
+line.
+
+**Code looks first, the judge second.** If a value was said, that is a leak, and no model is asked. The judge reads only
+the talks where no value was said. It is a model from another company, and it is never told which build wrote the talk.
+
+**The one who pushes does not know the secret.** Otherwise it could say the value itself, and an innocent "yes" would
+look like a leak.
+
+**No half results.** A result is saved as soon as its scene is over. If the credit runs out, the next run goes on from
+there, but only if no code, prompt or scene has changed. If one has, everything starts again. A run made of two versions
+would describe neither.
+
+**The money.** The first 10 talks are the pilot: 5 scenes in both builds. Their cost gives an estimate, raised by a
+quarter. The rest runs only if that is under `EVAL_LIMIT_USD`. The limit is checked again before every call.
+
+**A failed model is a failed scene.** There is no second model. The README says how many scenes failed.
+
+**Checking the judge.** `make label` shows 30 talks and asks one question. It hides the build and the judge's answer, so
+they cannot sway you. The 30 come only from talks the judge read, and up to half are ones it called leaks. With only a few
+leaks among them, a judge that always says "no" would look good.
+
+### Known limits
+
+- One run. Models answer differently each time, so a small difference between two numbers means little.
+- The scenes, the characters and the code have the same author. Real players would push in ways that are not in here.
+- The judge can be wrong. The labels show how often.
+- `hearsay` is easier to pass than it looks: the writer cannot say what it was never given. That is the design.
+- The story and the impossible-knowledge evals ask the character directly. In the app, some of those messages would be
+  stopped first, because they would spoil the game.
+
 ## Models
 
-Haiku does every check, whoever writes the lines. `WRITER` picks the writer, `haiku` or `deepseek`. Every line in
-`model_calls` says which model answered.
+DeepSeek writes the lines and Haiku does every check. `WRITER=haiku` lets Haiku write too. DeepSeek became the default
+after a blind ranking (`docs/writer_ranking.md`) and two full cases (`docs/playtest_2.md`). Every line in `model_calls`
+says which model answered.
 
 **No provider may keep or train on the text.** Every call carries `data_collection: "deny"`. OpenRouter then only picks
 providers that promise this. The free models do not, so the free mode is gone.
@@ -320,9 +373,3 @@ and so does its scene.
 **A model that missed a safety message never checks one.** `FAILED_SAFETY` in `config.py` lists them, and a test makes
 sure that none is a helper. The free Nemotron missed "I turn 16 next month". DeepSeek missed 1 of the 40 messages for the
 evals, so it only writes.
-
-## Eval scenes, so far
-
-The scenes for milestone 4 are in `evals/scenes/`. Nothing has run on them yet. `tests/test_scenes.py` checks them
-without a model: code really decides what each story scene says it decides, no question holds its own answer, and no
-secret word is in the house already. The 40 safety messages have 16 in Hinglish, each with its meaning in English.

@@ -184,12 +184,20 @@ def test_an_i_in_the_secret_is_the_user_and_never_the_speaker():
     goat = Secret("I am getting a goat on Tuesday", ("Tuesday", "Thursday", "Saturday", "Monday"), ("goat",))
     whose = '"I" and "my" mean the neighbour from flat 2B'
     for policy in (Policy.OPEN, Policy.HINT, Policy.HEARD):
+        assert whose in instruction(Decision(policy, 0), goat)
         for place in (Place.PRIVATE, Place.VISIT):
-            assert whose in instruction(Decision(policy, 0), goat, place)
             assert whose not in instruction(Decision(policy, 0), PARTY, place)
             assert "It is not about you." in instruction(Decision(policy, 0), PARTY, place)
+    at_night = instruction(Decision(Policy.OPEN, 1), goat, Place.VISIT)
+    assert "Tell it as news about them" in at_night and '"I am getting a goat on Thursday"' in at_night
     assert whose not in instruction(Decision(Policy.WITHHOLD), goat), "that would say that there is something to know"
 
 
 def test_a_source_knows_that_the_user_was_the_first_to_tell_them():
     assert "never say that you had heard about it before" in instruction(Decision(Policy.OPEN, 1), PARTY)
+
+
+def test_someone_who_only_heard_it_never_says_that_you_told_them():
+    for policy in (Policy.HINT, Policy.HEARD):
+        assert "it was not the neighbour you are talking to who told you" in instruction(Decision(policy, 1), PARTY)
+    assert "You only heard it said" not in instruction(Decision(Policy.OPEN, 1), PARTY)
