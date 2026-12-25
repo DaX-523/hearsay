@@ -129,13 +129,13 @@ async def write(messages: Sequence[BaseMessage], role: str = "writer") -> str:
     return reply.text.strip()
 
 
-async def ask[T: BaseModel](schema: type[T], instructions: str, material: str) -> T:
-    """One question to the helper model, answered in a fixed shape."""
+async def ask[T: BaseModel](schema: type[T], instructions: str, material: str, role: str = "helper") -> T:
+    """One question, answered in a fixed shape. The writer uses it for night scenes."""
 
     def build():
-        return _chat("helper", 1500).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
+        return _chat(role, 1500).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
 
-    result = await _invoke("helper", build, [SystemMessage(instructions), HumanMessage(material)])
+    result = await _invoke(role, build, [SystemMessage(instructions), HumanMessage(material)])
     if result["parsed"] is None:
         raise ModelsUnavailable("The helper model gave an answer we could not read. Please try again.")
     return result["parsed"]

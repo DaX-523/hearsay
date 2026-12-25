@@ -10,7 +10,8 @@ from taskiq_redis import RedisStreamBroker
 from hearsay import events, models
 from hearsay.config import settings
 from hearsay.db.session import Session
-from hearsay.db.tables import Building, Message, Room, RoomMember
+from hearsay.db.tables import Building, Case, Message, Room, RoomMember
+from hearsay.graphs import night
 from hearsay.memory.extract import rebuild_summary, remember
 
 QUIET = timedelta(minutes=10)
@@ -45,6 +46,16 @@ async def finish_summary(room_id: int, character_id: int) -> None:
         return
 
 
+@broker.task
+async def pass_night(case_id: int) -> None:
+    async with Session() as db:
+        user_id = await db.scalar(select(Building.user_id).join(Case).where(Case.id == case_id))
+    passed = await night.pass_night(case_id)
+    if user_id and passed:
+        await events.publish(user_id, "morning", night=passed)
+    await night.drop_lost_threads()
+
+
 async def quiet_chats() -> list[tuple[int, int]]:
     """Chats where nobody has spoken for 10 minutes and something is not yet remembered."""
     newest = (
@@ -72,8 +83,12 @@ async def every_minute() -> None:
         stale = (
             await db.execute(select(RoomMember.room_id, RoomMember.character_id).where(RoomMember.summary_stale))
         ).all()
+        waiting = (await db.scalars(select(Case.id).where(Case.state == "night"))).all()
     for room_id, character_id in stale:
         await finish_summary.kiq(room_id, character_id)
+    for case_id in waiting:  # a night that is still running holds a lock, so this only helps one that crashed
+        await pass_night.kiq(case_id)
+    await night.drop_lost_threads()
 
 
 async def new_message_count(room_id: int, character_id: int) -> int:

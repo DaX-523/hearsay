@@ -14,8 +14,11 @@ from hearsay import events
 from hearsay.app import app
 from hearsay.db.session import Session
 from hearsay.db.tables import Memory
+from hearsay.graphs.night import Scene
 from hearsay.memory.extract import Facts
 from hearsay.routes.auth import COOKIE, sign
+from tests.conftest import a_scene
+from tests.test_case import crash_in_a_scene
 from tests.test_memory import MINA, facts
 
 
@@ -34,6 +37,15 @@ async def test_another_users_rooms_and_memories_are_not_there(visitor, stranger,
     ]:
         assert (await stranger.http.request(method, path)).status_code == 404, path
     assert (await stranger.http.post(f"{theirs}/messages", json={"text": "hi"})).status_code == 404
+    await visitor.start_case({})
+    await stranger.start_case({})
+    await stranger.call("POST", theirs.removeprefix("/api") + "/tell", 404, version=0)
+    await stranger.call("POST", theirs.removeprefix("/api") + "/straight-question", 404)
+    both = [stranger.ids["Odile"], visitor.ids["Bram"]]
+    await stranger.call("POST", "/courtyard/messages", 404, text="hi", present=both)
+    assert (await visitor.call("GET", "/case"))["told"] == []
+    await stranger.call("POST", "/case/end")
+    assert (await visitor.call("GET", "/case"))["state"] == "telling", "each user has their own case"
     assert len((await visitor.notebook("Odile"))["memories"]) == 1
 
 
@@ -57,13 +69,23 @@ async def rows_left() -> dict[str, int]:
         return {name: n for name in names if (n := await db.scalar(text(f'SELECT count(*) FROM "{name}"')))}  # noqa: S608
 
 
-async def test_delete_everything(visitor, fake):
+async def test_delete_everything(visitor, fake, monkeypatch):
     fake.answers[Facts] = facts(MINA)
     await visitor.say("Odile", "My sister Mina is a vet.")
     await visitor.leave("Odile")
     await visitor.forget("Odile", "Mina")
     await visitor.say("Bram", "My sister Mina is a vet.")
     await visitor.leave("Bram")
+    monkeypatch.setattr("hearsay.routes.case.secrets.randbits", lambda _: 7)
+    await visitor.start_case({"Odile": 0, "Bram": 1, "Arno": 2})
+    while not (await visitor.night())["news"]:
+        pass
+    [who, *_] = (await visitor.call("GET", "/case"))["news"]
+    await visitor.say(visitor.names[who], "Morning.")
+    await visitor.call("POST", "/case/accuse", character_id=visitor.ids["Bram"])
+    await visitor.start_case({"Odile": 0, "Bram": 1}, sentence="The cat is in the attic",
+                             values=["attic", "cellar", "shed", "bakery"], key_nouns=["cat"])  # fmt: skip
+    await crash_in_a_scene(visitor, fake)  # or LangGraph would have cleaned up after itself already
     before = await rows_left()
     assert set(before) == await tables() - {"model_calls"}, "a table with no rows here is a table we did not test"
     user_id = await visitor.user_id()
@@ -71,6 +93,24 @@ async def test_delete_everything(visitor, fake):
     assert await rows_left() == {}
     assert [k async for k in events.redis.scan_iter("*") if str(user_id) in k] == []
     assert (await visitor.http.get("/api/building")).status_code == 401
+
+
+async def test_deleting_while_a_night_is_running(visitor, fake):
+    writing, carry_on = asyncio.Event(), asyncio.Event()
+
+    async def slow(shown):
+        writing.set()
+        await carry_on.wait()
+        return a_scene(shown)
+
+    fake.answers[Scene] = slow
+    await visitor.start_case({"Odile": 0, "Bram": 1})
+    night = asyncio.create_task(visitor.http.post("/api/case/night"))
+    await writing.wait()
+    await visitor.http.delete("/api/me")
+    carry_on.set()
+    assert (await night).status_code == 202
+    assert await rows_left() == {}
 
 
 async def test_deleting_one_user_leaves_the_other(visitor, stranger, fake):
@@ -133,6 +173,31 @@ async def test_events_reach_only_their_owner_and_can_be_replayed(visitor, strang
     async with live(server, await visitor.user_id(), since=got[1]["number"]) as again:
         missed = [json.loads(await asyncio.wait_for(again.recv(), 5)) for _ in range(2)]
         assert missed == got[2:]
+
+
+async def test_the_live_socket_survives_a_quiet_spell(visitor, server):
+    """Found in a real game: the Redis client gave up after 5 quiet seconds, and the socket crashed each time."""
+    user_id = await visitor.user_id()
+    async with live(server, user_id) as socket:
+        await asyncio.sleep(5.5)
+        await events.publish(user_id, "morning", night=1)
+        try:
+            event = json.loads(await asyncio.wait_for(socket.recv(), 2))
+        except ConnectionClosed:
+            event = None  # not raised: Python itself crashed while pytest printed this traceback
+        assert event is not None, "the socket closed while it was quiet"
+        assert event["kind"] == "morning"
+
+
+async def test_no_event_is_lost_between_two_quiet_reads(visitor, monkeypatch):
+    monkeypatch.setattr(events, "QUIET_SECONDS", 1)
+    user_id = await visitor.user_id()
+    await events.open_stream(user_id)
+    stream = events.follow(user_id, "$")
+    assert await anext(stream) is None  # one quiet read has ended and the next has not begun
+    await events.publish(user_id, "morning", night=1)
+    assert (await anext(stream))["kind"] == "morning"
+    await stream.aclose()
 
 
 @pytest.mark.parametrize("problem", ["cookie", "origin"])

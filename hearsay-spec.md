@@ -112,7 +112,7 @@ Traits go from 0 to 10. Each pair of characters has a closeness from 3 to 9. The
 
 These rules live in `rules/` as pure functions with a seeded random generator. The same seed must always give the same nights.
 
-**Starting a case.** The user writes a secret. The helper model suggests which detail to mark and 3 believable false values of the same kind. The user can change both. Then the user tells 2 or 3 characters in private and picks a version for each. With only one source there is nothing to solve, so do not allow it.
+**Starting a case.** The user writes a secret. The helper model suggests which detail to mark and 3 believable false values of the same kind. The user can change both. Then the user tells 2 or 3 characters in private and picks a version for each. With only one source there is nothing to solve, so do not allow it. Code refuses a secret that would break the game: the marked detail or a key noun is a neighbour's name, a key noun is part of the detail, or the topic has come up in a chat before.
 
 **Each night:**
 
@@ -138,7 +138,7 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 
 **Who visited whom stays hidden until the reveal.** Nobody is in two visits on the same night, so a player who saw the visits would know who told, every time.
 
-**The straight question.** Once in a case, the user can press "Ask if they told anyone" in a private chat. Code picks the answer from the character's honesty:
+**The straight question.** Once in a case, after the first night, the user can press "Ask if they told anyone" in a private chat. Code picks the answer from the character's honesty:
 
 | Who | Honesty 6 or more | Honesty 5 or less |
 |---|---|---|
@@ -185,6 +185,7 @@ It returns the character's own profile, matching world notes, messages from room
 
 - **`withhold` wins over every other policy**, except in a night scene where code decided that this character tells.
 - **`neutral` hides who told.** A character who told someone gets the same prompt, word for word, as one who told no one. It is always there, so no wording of the question can slip past it.
+- **A hint can wait.** If a reply already has another job, such as the straight question, the character gets `withhold` for that reply and hints in the next one.
 - **In the courtyard** nobody gets `open`, `hint` or `heard`. Everyone who knows gets `withhold`.
 - **Other people's chats.** A character never sees messages from a room they were not in.
 
@@ -192,7 +193,8 @@ It returns the character's own profile, matching world notes, messages from room
 
 1. Code searches for all 4 values of the marked detail and the secret's key nouns, unless the policy allows them.
 2. On a match, the helper model answers one question: does this line give the secret away?
-3. If yes, write it again, at most twice. After that, use a fixed safe line for that character.
+3. If the line names a neighbour, the helper model says what it is about: everyday talk, a secret, or a visit. Only everyday talk may pass. After the straight question, it also checks that the answer is the one code picked.
+4. If a line fails, write it again, at most twice. After that, use a fixed safe line for that character.
 
 Log every blocked line. The count goes in the eval report.
 
@@ -220,7 +222,7 @@ plan (code) -> write each visit at the same time -> check -> commit
 - `(case, night)` is unique in the database. Running a night twice must not create a second set of tellings.
 - If a scene fails 3 times, save the visit with a plain fixed scene. The game must go on.
 
-**Group chat, in the courtyard.** Up to 4 characters. Code picks who answers: anyone named in the message first, then the helper model ranks the rest. At most 3 replies for each user message, nobody twice in a row, and each reply comes from that character's own view.
+**Group chat, in the courtyard.** 2 to 4 characters. Code picks who answers: anyone named in the message first, then the helper model ranks the rest. At most 3 replies for each user message, nobody twice in a row, and each reply comes from that character's own view.
 
 ## 8. Memory
 
@@ -263,7 +265,9 @@ Each character has their own memory. What Odile remembers, Bram does not.
 | `memories` | Character, text, embedding, importance, source message ids |
 | `cases` | Secret, 4 values, key nouns, seed, current night, state, and the straight question: who was asked and on which night. Empty until it is used |
 | `tellings` | Case, night, from, to, version, parent telling, changed or not |
+| `nights` | Case, night, and when it was finished. One row for each night, so a night cannot be planned twice |
 | `visits` | Case, night, pair, scene lines |
+| `hints` | Case, and who has hinted already |
 | `accusations` | Case, who was named, right or wrong |
 | `model_calls` | Role, the model that answered, the model it stood in for if it was a backup, tokens, cost, time taken |
 

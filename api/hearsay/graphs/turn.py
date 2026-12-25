@@ -11,11 +11,14 @@ from typing import TypedDict
 
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
+from sqlalchemy.dialects.postgresql import insert
 
-from hearsay import models, safety
+from hearsay import models, safety, secrecy
+from hearsay.case import CaseNow, running_case
 from hearsay.db.session import Session
-from hearsay.db.tables import ForgottenMessage, Message, RoomMember
+from hearsay.db.tables import Case, ForgottenMessage, Hint, Message, Room, RoomMember
 from hearsay.memory.recall import recall
+from hearsay.rules.policy import Policy
 from hearsay.view import View, prompt, view
 
 log = logging.getLogger("hearsay.turn")
@@ -26,6 +29,9 @@ class Turn(TypedDict, total=False):
     room_id: int
     character_id: int
     reading: safety.Reading
+    others: list[int]  # characters who are there too, in the courtyard
+    straight_question: bool
+    case: CaseNow | None
     view: View
     draft: str
     problem: str | None
@@ -34,8 +40,20 @@ class Turn(TypedDict, total=False):
 
 
 async def load_view(state: Turn) -> Turn:
+    reading = state["reading"]
     async with Session() as db:
-        return {"view": await view(db, state["character_id"], state["room_id"]), "rewrites": 0, "problem": None}
+        room = await db.get_one(Room, state["room_id"])
+        case = await running_case(db, room.building_id)
+        seen = await view(
+            db,
+            state["character_id"],
+            state["room_id"],
+            case,
+            others=state.get("others", []),
+            straight_question=state.get("straight_question", False),
+            hint_can_wait=reading.asks_if_ai or reading.romantic_or_sexual,
+        )
+    return {"view": seen, "case": case, "rewrites": 0, "problem": None}
 
 
 async def recall_memories(state: Turn) -> Turn:
@@ -44,20 +62,28 @@ async def recall_memories(state: Turn) -> Turn:
     return {"view": seen.with_memories(await recall(state["character_id"], asked))}
 
 
+def without_name(line: str, name: str) -> str:
+    """Models like to start a line with the speaker's name, as in a play."""
+    return re.sub(rf"^\s*({re.escape(name)}|{re.escape(name.split()[0])})\s*:\s*", "", line).strip()
+
+
 async def write(state: Turn) -> Turn:
     seen = state["view"]
     draft = await models.write(prompt(seen, state["reading"], state["problem"]))
-    draft = re.sub(rf"^\s*({re.escape(seen.name)}|{re.escape(seen.name.split()[0])})\s*:\s*", "", draft)
-    return {"draft": draft.strip()}
+    return {"draft": without_name(draft, seen.name)}
 
 
 async def check(state: Turn) -> Turn:
+    seen, case = state["view"], state["case"]
     problem = await safety.problem_with(state["draft"], state["reading"])
+    if problem is None and case:
+        problem = await secrecy.problem_with(state["draft"], seen.decision, case.secret, seen.names)
     if problem is None:
         return {"problem": None}
     log.warning("blocked a line from character %s: %s", state["character_id"], problem)
     if state["rewrites"] >= MAX_REWRITES:
-        return {"problem": None, "draft": safety.safe_line(state["view"].safe_line, state["reading"])}
+        line = secrecy.fixed_line(seen.decision, case.secret, seen.safe_line) if case else seen.safe_line
+        return {"problem": None, "draft": safety.safe_line(line, state["reading"])}
     return {"problem": problem, "rewrites": state["rewrites"] + 1}
 
 
@@ -79,13 +105,21 @@ async def save(state: Turn) -> Turn:
         if member is None:  # the user deleted everything while this was being written
             return {"message_id": None}
         message = Message(
-            room_id=room_id, sender="character", character_id=character_id, text=state["draft"], present=[character_id]
+            room_id=room_id,
+            sender="character",
+            character_id=character_id,
+            text=state["draft"],
+            present=[character_id, *state.get("others", [])],
         )
         db.add(message)
         await db.flush()
         if member.epoch != state["view"].epoch:
             # "Forget this" ran after we built the prompt, so this line may repeat the forgotten fact.
             db.add(ForgottenMessage(character_id=character_id, message_id=message.id))
+        case = state["case"]
+        if case and state["view"].decision.policy is Policy.HINT and await db.get(Case, case.id):
+            hint = insert(Hint).values(case_id=case.id, character_id=character_id, message_id=message.id)
+            await db.execute(hint.on_conflict_do_nothing())
         return {"message_id": message.id}
 
 

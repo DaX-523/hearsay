@@ -60,11 +60,13 @@ def decide(
     night: int,
     has_hinted: bool = False,
     straight_question: bool = False,
+    hint_can_wait: bool = False,
 ) -> Decision:
     """`others` are the characters who are present, not counting the user, who always knows.
 
     `night` is the last night that has passed. During a visit it is the night of the visit.
     `straight_question` is true only for the reply to the button. Whoever uses this must allow it once per case.
+    `hint_can_wait` is for a reply that already has another job. A hearer then hints in their next reply.
     """
     if straight_question and place is not Place.PRIVATE:
         raise ValueError("The straight question can only be asked in a private chat.")
@@ -92,7 +94,11 @@ def decide(
         return Decision(Policy.WITHHOLD, answer=answer)
     if mine.teller is None:
         return Decision(Policy.OPEN, mine.version, answer)
-    return Decision(Policy.HEARD if has_hinted else Policy.HINT, mine.version, answer)
+    if has_hinted:
+        return Decision(Policy.HEARD, mine.version, answer)
+    if straight_question or hint_can_wait:
+        return Decision(Policy.WITHHOLD, answer=answer)
+    return Decision(Policy.HINT, mine.version, answer)
 
 
 _NEVER_WHO = "Never say or guess who told you. If they ask, say that you would rather not say."

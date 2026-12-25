@@ -3,18 +3,49 @@ export type Building = { name: string; closed: boolean; characters: Character[] 
 export type Message = {
   id: number
   sender: 'user' | 'character' | 'app'
+  character_id?: number | null
   text: string
   created: string
   forgotten?: boolean
 }
 export type Memory = { id: number; text: string; updated: string; sources: Message[] }
 export type Notebook = { summary: string; summary_pending: boolean; memories: Memory[] }
-export type LiveEvent = { number: string; kind: string; character_id?: number; text?: string; count?: number; problem?: string }
+export type LiveEvent = {
+  number: string
+  kind: string
+  place?: 'private' | 'courtyard'
+  character_id?: number
+  text?: string
+  count?: number
+  problem?: string
+}
+export type Case = {
+  id: number
+  state: 'telling' | 'day' | 'night' | 'closed'
+  night: number
+  last_night: number
+  sentence: string
+  values: string[] // the real detail first, then the 3 false ones
+  told: { character_id: number; version: number }[]
+  asked: { character_id: number; night: number } | null
+  news: number[] // people whose window is lit
+  can_accuse: boolean
+  accusation: { character_id: number; correct: boolean } | null
+}
+export type Idea = { sentence: string; values: string[]; key_nouns: string[] }
+export type Visit = {
+  guest_id: number
+  host_id: number
+  lines: { character_id: number; text: string }[]
+  telling: { from: number; to: number; value: string; changed: boolean } | null
+}
+export type Reveal = Case & { first: number[]; nights: { night: number; visits: Visit[] }[] }
 
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public spoils = false, // the message would have given the secret away
   ) {
     super(message)
   }
@@ -30,7 +61,8 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   })
   if (!response.ok) {
     const detail = await response.json().then((b) => b.detail).catch(() => null)
-    throw new ApiError(response.status, typeof detail === 'string' ? detail : 'Something went wrong. Please try again.')
+    const message = typeof detail === 'string' ? detail : detail?.message
+    throw new ApiError(response.status, message ?? 'Something went wrong. Please check what you wrote and try again.', detail?.spoils)
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }

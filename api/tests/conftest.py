@@ -23,10 +23,13 @@ from hearsay import events, jobs, models  # noqa: E402
 from hearsay.app import app  # noqa: E402
 from hearsay.config import EMBEDDING_SIZE  # noqa: E402
 from hearsay.db.session import Session  # noqa: E402
-from hearsay.db.tables import Base, Building, Character, Message, RoomMember  # noqa: E402
+from hearsay.db.tables import Base, Building, Character, Message, Room, RoomMember  # noqa: E402
+from hearsay.graphs.night import Scene, SceneLine  # noqa: E402
 from hearsay.memory.extract import Facts, Summary  # noqa: E402
 from hearsay.memory.forget import Found  # noqa: E402
+from hearsay.routes.talk import Ranking  # noqa: E402
 from hearsay.safety import Reading, Verdict  # noqa: E402
+from hearsay.secrecy import About, Told  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -54,6 +57,14 @@ def words_as_vector(words: str) -> list[float]:
     return [x / size for x in vector]
 
 
+def a_scene(instructions: str) -> Scene:
+    """Says what it is told to say, and nothing else."""
+    lines = [("guest", "Those stairs."), ("host", "Always."), ("guest", "Well, good night."), ("host", "Good night.")]
+    if told := re.search(r'For the (guest|host) only: .*: "(.+)"\.', instructions):
+        lines.insert(2, told.groups())
+    return Scene(lines=[SceneLine(speaker=who, text=words) for who, words in lines])
+
+
 class FakeModel:
     """Plays every role. Each answer can be a value or a function of what the model was shown."""
 
@@ -65,10 +76,15 @@ class FakeModel:
             Facts: Facts(facts=[]),
             Summary: lambda material: Summary(summary="Summary of: " + material),
             Found: Found(numbers=[]),
+            Told: Told(answer="no"),
+            About: About(about_neighbours="everyday"),
+            Ranking: Ranking(names=[]),
+            Scene: a_scene,
         }
         self.prompts: list[str] = []  # everything the writer was shown
         self.asked: list[tuple[type, str]] = []  # everything the helper was shown
         self.down = False
+        self.broken = models.ModelsUnavailable("One model call failed.")
 
     async def _give(self, answer, shown):
         if self.down:
@@ -81,9 +97,9 @@ class FakeModel:
         self.prompts.append(shown)
         return await self._give(self.reply, shown)
 
-    async def ask(self, schema, instructions, material):
+    async def ask(self, schema, instructions, material, role="helper"):
         self.asked.append((schema, material))
-        return await self._give(self.answers[schema], material)
+        return await self._give(self.answers[schema], instructions if schema is Scene else material)
 
     async def embed(self, texts):
         if self.down:
@@ -96,9 +112,12 @@ def fake(monkeypatch):
     model = FakeModel()
     for name in ("write", "ask", "embed"):
         monkeypatch.setattr(models, name, getattr(model, name))
-    for task in (jobs.save_memories, jobs.finish_summary):  # run jobs at once instead of in a worker
+    for task in (jobs.save_memories, jobs.finish_summary, jobs.pass_night):  # run jobs at once instead of in a worker
         monkeypatch.setattr(task, "kiq", task.original_func, raising=False)
     return model
+
+
+DAYS = ["Friday", "Saturday", "Sunday", "Monday"]
 
 
 class Visitor:
@@ -111,12 +130,37 @@ class Visitor:
         assert (await self.http.post("/api/session", json={"over_18": True})).status_code == 201
         cast = (await self.http.get("/api/building")).json()["characters"]
         self.ids = {c["name"].split()[0]: c["id"] for c in cast}
+        self.names = {number: name for name, number in self.ids.items()}
         return self
 
     async def say(self, who, words):
         response = await self.http.post(f"/api/characters/{self.ids[who]}/messages", json={"text": words})
         assert response.status_code == 200, response.text
         return response.json()
+
+    async def call(self, method, path, expect=200, **body):
+        response = await self.http.request(method, f"/api{path}", json=body or None)
+        assert response.status_code == expect, response.text
+        return response.json()
+
+    async def tell(self, who, version, expect=200):
+        return await self.call("POST", f"/characters/{self.ids[who]}/tell", expect, version=version)
+
+    async def ask_straight(self, who, expect=200):
+        return await self.call("POST", f"/characters/{self.ids[who]}/straight-question", expect)
+
+    async def in_courtyard(self, words, *who, expect=200):
+        return await self.call("POST", "/courtyard/messages", expect, text=words, present=[self.ids[w] for w in who])
+
+    async def start_case(self, told, **changes):
+        case = {"sentence": "The party is on Friday", "values": DAYS, "key_nouns": ["party"]} | changes
+        await self.call("POST", "/case", 201, **case)
+        for who, version in told.items():
+            await self.tell(who, version)
+
+    async def night(self, expect=202):
+        await self.call("POST", "/case/night", expect)
+        return await self.call("GET", "/case")
 
     async def leave(self, who):
         assert (await self.http.post(f"/api/characters/{self.ids[who]}/leave")).status_code == 202
@@ -132,7 +176,8 @@ class Visitor:
 
     async def room(self, who) -> int:
         async with Session() as db:
-            return await db.scalar(select(RoomMember.room_id).where(RoomMember.character_id == self.ids[who]))
+            private = select(RoomMember.room_id).join(Room).where(Room.kind == "private")
+            return await db.scalar(private.where(RoomMember.character_id == self.ids[who]))
 
     async def user_id(self):
         async with Session() as db:

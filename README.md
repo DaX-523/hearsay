@@ -3,8 +3,8 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
-**Status:** milestone 1 of 7. Private chat, memory and "Forget this" work on a plain page. The rules of the game are
-written and tested, but you cannot play it yet.
+**Status:** milestone 2 of 7. You can play a full case on a plain page: tell a secret, let 5 nights pass, talk to people
+alone or in the courtyard, accuse someone, and read what really happened. The real screens come next.
 The full plan is in [hearsay-spec.md](hearsay-spec.md), and [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the
 code.
 
@@ -31,4 +31,4 @@ keep and train on what you type, so write made-up text only.
 ## Safety
 
 For people aged 18 and over. All characters are AI and made up. Messages go to AI model providers through OpenRouter,
-so do not write real secrets. "Delete everything" removes all of a visitor's chats and memories.
+so do not write real secrets. "Delete everything" removes all of a visitor's chats, memories and cases.

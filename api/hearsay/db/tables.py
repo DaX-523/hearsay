@@ -1,10 +1,23 @@
-"""Tables for milestone 1. The case tables arrive with milestone 2."""
+"""All tables. Everything about a user hangs off `users`, except `model_calls` and LangGraph's own checkpoints."""
 
 import uuid
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ARRAY, BigInteger, CheckConstraint, DateTime, ForeignKey, Identity, Index, String, func
+from sqlalchemy import (
+    ARRAY,
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Identity,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -85,7 +98,7 @@ class Room(Base):
     __tablename__ = "rooms"
     id: Mapped[int] = pk()
     building_id: Mapped[int] = child_of("buildings.id", index=True)
-    kind: Mapped[str]  # "private" now, "courtyard" in milestone 2
+    kind: Mapped[str]  # "private": one character. "courtyard": the whole cast, but only some are there each time
 
 
 class RoomMember(Base):
@@ -131,6 +144,104 @@ class Memory(Base):
     importance: Mapped[int]
     source_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger))
     updated: Mapped[datetime] = now()
+
+
+class Case(Base):
+    """One secret, 5 nights, one accusation."""
+
+    __tablename__ = "cases"
+    __table_args__ = (
+        Index("one_running_case", "building_id", unique=True, postgresql_where=text("state <> 'closed'")),
+        CheckConstraint("night BETWEEN 0 AND 5", name="case_night_range"),
+        CheckConstraint("state IN ('telling', 'day', 'night', 'closed')", name="case_state"),
+    )
+    id: Mapped[int] = pk()
+    building_id: Mapped[int] = child_of("buildings.id", index=True)
+    sentence: Mapped[str]
+    values: Mapped[list[str]]  # the real detail first, then the 3 false ones
+    key_nouns: Mapped[list[str]]
+    seed: Mapped[int] = mapped_column(BigInteger)
+    night: Mapped[int] = mapped_column(default=0)  # the last night that has passed
+    state: Mapped[str] = mapped_column(default="telling")
+    # The one straight question. Empty until it is used.
+    asked_id: Mapped[int | None] = mapped_column(ForeignKey("characters.id", ondelete="SET NULL"))
+    asked_night: Mapped[int | None]
+    created: Mapped[datetime] = now()
+    closed: Mapped[datetime | None]
+
+
+class CaseNight(Base):
+    """One row for each night that was planned, so a night can never be planned twice."""
+
+    __tablename__ = "nights"
+    __table_args__ = (CheckConstraint("night BETWEEN 1 AND 5", name="night_range"),)
+    case_id: Mapped[int] = child_of("cases.id", primary_key=True)
+    night: Mapped[int] = mapped_column(primary_key=True)
+    planned: Mapped[datetime] = now()
+    finished: Mapped[datetime | None]
+
+
+class CaseVisit(Base):
+    __tablename__ = "visits"
+    __table_args__ = (
+        ForeignKeyConstraint(["case_id", "night"], ["nights.case_id", "nights.night"], ondelete="CASCADE"),
+        UniqueConstraint("case_id", "night", "guest_id"),
+        UniqueConstraint("case_id", "night", "host_id"),
+    )
+    id: Mapped[int] = pk()
+    case_id: Mapped[int] = mapped_column(BigInteger)
+    night: Mapped[int]
+    guest_id: Mapped[int] = child_of("characters.id")
+    host_id: Mapped[int] = child_of("characters.id")
+    lines: Mapped[list[dict] | None] = mapped_column(JSONB)  # [{"character_id": 1, "text": "..."}]
+
+
+class CaseTelling(Base):
+    """One person passing one version to another. Rows are only added, never edited.
+
+    The database itself keeps two rules: nobody is told twice, and the parent of a telling is the one in which this
+    teller heard it.
+    """
+
+    __tablename__ = "tellings"
+    __table_args__ = (
+        UniqueConstraint("case_id", "hearer_id"),
+        UniqueConstraint("id", "case_id", "hearer_id"),
+        ForeignKeyConstraint(
+            ["parent_id", "case_id", "teller_id"],
+            ["tellings.id", "tellings.case_id", "tellings.hearer_id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "(night = 0) = (teller_id IS NULL) AND (night = 0) = (parent_id IS NULL)", name="only_the_user_tells_first"
+        ),
+        CheckConstraint("version BETWEEN 0 AND 3", name="version_range"),
+    )
+    id: Mapped[int] = pk()
+    case_id: Mapped[int] = child_of("cases.id")
+    night: Mapped[int]  # 0 is the user telling the sources
+    teller_id: Mapped[int | None] = child_of("characters.id")  # empty: the user
+    hearer_id: Mapped[int] = child_of("characters.id")
+    version: Mapped[int]
+    parent_id: Mapped[int | None] = mapped_column(BigInteger)
+    changed: Mapped[bool] = mapped_column(default=False)
+
+
+class Hint(Base):
+    """This hearer has given their one hint, in this message."""
+
+    __tablename__ = "hints"
+    case_id: Mapped[int] = child_of("cases.id", primary_key=True)
+    character_id: Mapped[int] = child_of("characters.id", primary_key=True)
+    message_id: Mapped[int] = child_of("messages.id")
+
+
+class Accusation(Base):
+    __tablename__ = "accusations"
+    case_id: Mapped[int] = child_of("cases.id", primary_key=True)  # one for each case
+    accused_id: Mapped[int] = child_of("characters.id")
+    correct: Mapped[bool]
+    created: Mapped[datetime] = now()
 
 
 class ModelCall(Base):

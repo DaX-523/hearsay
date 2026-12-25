@@ -4,7 +4,7 @@ main { max-width: 64rem; margin: 0 auto; padding: 1rem; }
 header, form, nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 header { justify-content: space-between; }
 button, input { font: inherit; padding: 0.35rem 0.7rem; }
-input { flex: 1; min-width: 12rem; }
+input:not([type='checkbox']) { flex: 1; min-width: 12rem; }
 [aria-pressed='true'] { font-weight: bold; }
 .flat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 2rem; }
 .messages { height: 22rem; overflow-y: auto; border: 1px solid #888; padding: 0 0.75rem; margin-bottom: 0.5rem; }

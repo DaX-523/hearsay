@@ -87,16 +87,60 @@ the record of what was spent, and anyone could reset the limit.
 - The daily limit is checked before each call, so calls that run at the same moment can go slightly over it.
 - A summary reads the last 200 messages at most.
 
-## Milestone 2, so far: the rules
+## Milestone 2: a full case
 
-The rules are done and tested. The database tables, the night scenes, the courtyard and the accusation are not built
-yet.
+**Played with Haiku on 25 December 2026**, once over HTTP for all 5 nights and once by hand on the plain page.
+
+### What was built
 
 | Part | Where |
 |---|---|
 | Visits, tellings, first tellers | `api/hearsay/rules/nights.py` |
 | The secret, its 4 versions, and the word search | `api/hearsay/rules/versions.py` |
 | Who may say what, and the exact words the prompt gets | `api/hearsay/rules/policy.py` |
+| Who answers in the courtyard | `api/hearsay/rules/courtyard.py` |
+| One night: plan, write the scenes, commit | `api/hearsay/graphs/night.py` |
+| The check on every line during a case | `api/hearsay/secrecy.py` |
+| A case as the rest of the code sees it | `api/hearsay/case.py` |
+| Start, night, accuse, end, reveal | `api/hearsay/routes/case.py` |
+| Everything the user says, in a flat or the courtyard | `api/hearsay/routes/talk.py` |
+| The plain page | `web/src/App.tsx`, `web/src/CasePanel.tsx` |
+
+### Why it works this way
+
+**Three locks on a secret.** First, the prompt holds only what this character may say. Second, code searches every
+line for the secret's words, and the helper model judges the lines it finds. Third, after two rewrites the character
+says a fixed line. The first lock does the real work. The others are there for lucky guesses and mistakes.
+
+**The night is decided before a model runs.** `plan` stores the visits and tellings in one transaction. The models then
+write the scenes, all at the same time. If a scene fails 3 times, a plain fixed scene takes its place, with the right
+version in it. No model can change who told whom.
+
+**Nobody knows anything new until the night is over.** The tellings of tonight are in the database while the scenes are
+being written. Every read asks only for nights up to `case.night`, and `commit` moves that number at the very end. So
+the morning comes all at once.
+
+**A crash does not start the night again.** The checkpointer remembers which scenes are written. A job that runs each
+minute finds nights that are waiting and goes on with them. Three things keep a night from happening twice: a Postgres
+lock on the case, a unique `(case, night)`, and a unique `(case, hearer)`. The lock belongs to a connection, so it
+goes away by itself if the worker dies.
+
+**Checkpoints are deleted.** A thread is a second copy of the scenes, so it is deleted when its night is over. "Delete
+everything" deletes the threads too. If the worker crashes at that very moment, the job that runs each minute finds
+threads without a case and removes them.
+
+**The database refuses a false chain.** A foreign key makes the parent of a telling be the telling in which this same
+teller heard it. A bug cannot store gossip from someone who did not know.
+
+**A question with three answers works better than yes or no.** Nobody may name who told. The first check asked Haiku "Does
+this line say who told or who visited?" and it blocked harmless gossip about bread and noise: 7 of 24 lines. Now it
+picks one of three kinds: everyday, secret or visit. That blocked 1 of the 24, and still caught all 15 that it must.
+
+**The user can spoil the game too.** The user's message goes through a check of its own before it is sent. If it would tell
+someone new, nothing is saved and the page offers "Change my message" or "End the case".
+
+**A button that fails gives its turn back.** If no model answers, the straight question is not used up and the telling is
+taken back.
 
 **A night depends only on the seed and its number.** The random numbers come from `"{seed}:{night}"`. A night that
 crashed can run again on its own and gives the same result.
@@ -114,8 +158,8 @@ compares the instruction of each character with the one they would get if they h
 for word. The line covers visits too, because a model that is asked about last night would make a visitor up.
 
 **The straight question is the only way to a real answer.** The button sets `straight_question`, which swaps `neutral`
-for `dodge`, `deny` or `no`. `decide()` refuses it outside a private chat. Allowing it only once in a case needs the
-database, so that comes with the case tables.
+for `dodge`, `deny` or `no`. `decide()` refuses it outside a private chat, and the case row remembers that it was used.
+It opens after the first night, because before that nobody can have told.
 
 **Who visited whom is a spoiler.** Nobody is in two visits on one night. A player who talks to everyone each morning
 knows which night the news came, so one look at that night's visits would name the teller. A test shows that this works
@@ -138,6 +182,32 @@ source with low honesty says no either way.
 
 The player works out its odds without running the rules, so the tests compare the two. They play the same night 20,000
 times and check that each source was the teller as often as the odds say.
+
+### Bugs that playing it found
+
+- **Live updates broke off after 5 quiet seconds.** We asked Redis to wait 15 seconds for an event, but its Python client
+  gives up after 5. The page connected again by itself, which hid it. The log showed it.
+- **An event could get lost.** A page that had seen no event yet asked for "everything from now on", again after each
+  quiet wait. An event between two waits was gone. Now "now" is turned into a number once.
+- **Half of the detail as a key word.** With "old coins" as the detail and "coins" as a key word, someone who heard "silver
+  spoons" could still say "coins". Such a key word is refused now.
+
+### Choices the spec left open
+
+- A hint waits if the reply already has a job, such as the answer to the straight question.
+- The courtyard needs at least 2 people. With 1 it is a private chat.
+- A secret about something you have talked about before is refused. An old chat could give it away.
+- While a night passes, nobody answers.
+
+### Known limits
+
+- The word search finds the secret's words. A line that gives it away in quite different words gets past it. The prompt is
+  what prevents that, because most characters do not have the secret at all.
+- During a case, a message with one of the secret's words in it is not remembered, even if it is about something else.
+- In the courtyard a character may mention something you told them in private, if it is not part of the case.
+- Scenes sometimes mention a neighbour who does not exist, such as "Mrs Adair". This does not change the game.
+- A courtyard reply can take 5 seconds or more to start: the safety check and the choice of speakers run one after the
+  other.
 
 ## Models
 

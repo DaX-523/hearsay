@@ -1,13 +1,16 @@
 """What a character may see. A prompt is built from a View and from nothing else."""
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from sqlalchemy import any_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hearsay.db.tables import Building, Character, Closeness, ForgottenMessage, Message, RoomMember, WorldNote
+from hearsay.case import CaseNow, person
+from hearsay.db.tables import Building, Character, Closeness, ForgottenMessage, Message, Room, RoomMember, WorldNote
+from hearsay.rules.policy import Decision, Place, decide, instruction
 from hearsay.safety import Reading
 
 MAX_NOTES = 5
@@ -19,6 +22,7 @@ class Line:
     id: int
     from_user: bool
     text: str
+    speaker: str = ""  # another character, in the courtyard. Empty for the user and for this character
 
 
 @dataclass(frozen=True)
@@ -37,6 +41,9 @@ class View:
     notes: list[str] = field(default_factory=list)
     memories: list[str] = field(default_factory=list)
     secret: str | None = None  # from rules/policy.py, and the only words about the secret in the whole prompt
+    decision: Decision | None = None  # what code decided. It is for the check, and it is not in the prompt
+    company: list[str] = field(default_factory=list)  # other characters who are there, in the courtyard
+    names: list[str] = field(default_factory=list)  # every neighbour's name, for the check. Not in the prompt
 
     def with_memories(self, memories: list[str]) -> "View":
         return replace(self, memories=memories)
@@ -56,9 +63,18 @@ def matching_notes(notes: list[tuple[str, list[str]]], said: str) -> list[str]:
     return hits[:MAX_NOTES]
 
 
-async def view(db: AsyncSession, character_id: int, room_id: int) -> View:
-    """Milestone 2 adds the case and the night, and with them the one instruction about the secret."""
+async def view(
+    db: AsyncSession,
+    character_id: int,
+    room_id: int,
+    case: CaseNow | None = None,
+    others: Sequence[int] = (),
+    straight_question: bool = False,
+    hint_can_wait: bool = False,
+) -> View:
+    """`others` are the characters who are there too. The case brings the one instruction about the secret."""
     character = await db.get_one(Character, character_id)
+    room = await db.get_one(Room, room_id)
     member = await db.get_one(RoomMember, (room_id, character_id))
     building = await db.get_one(Building, character.building_id)
 
@@ -70,9 +86,17 @@ async def view(db: AsyncSession, character_id: int, room_id: int) -> View:
             .limit(MAX_LINES)
         )
     ).all()
-    lines = [Line(m.id, m.sender == "user", m.text) for m in reversed(rows)]
+    cast = dict(
+        (await db.execute(select(Character.id, Character.name).where(Character.building_id == building.id))).all()
+    )
+    lines = [
+        Line(
+            m.id, m.sender == "user", m.text, cast[m.character_id] if m.character_id not in (None, character_id) else ""
+        )
+        for m in reversed(rows)
+    ]
 
-    others = await db.execute(
+    friends = await db.execute(
         select(Character.name, Character.flat, Character.about, Closeness.value)
         .join(
             Closeness,
@@ -85,7 +109,7 @@ async def view(db: AsyncSession, character_id: int, room_id: int) -> View:
     )
     neighbours = [
         f"{name}, flat {flat}. {about} You {'are close' if value >= 7 else 'get on' if value >= 5 else 'are polite'}."
-        for name, flat, about, value in others
+        for name, flat, about, value in friends
     ]
 
     notes = (
@@ -95,7 +119,20 @@ async def view(db: AsyncSession, character_id: int, room_id: int) -> View:
             .order_by(WorldNote.id)
         )
     ).all()
-    last_said = lines[-1].text if lines and lines[-1].from_user else ""
+    last_said = next((line.text for line in reversed(lines) if line.from_user), "")
+
+    decision = None
+    if case:
+        decision = decide(
+            person(character),
+            others,
+            Place(room.kind),
+            case.tellings,
+            case.night,
+            has_hinted=character_id in case.hinted,
+            straight_question=straight_question,
+            hint_can_wait=hint_can_wait,
+        )
 
     return View(
         name=character.name,
@@ -110,6 +147,10 @@ async def view(db: AsyncSession, character_id: int, room_id: int) -> View:
         lines=lines,
         epoch=member.epoch,
         notes=matching_notes([tuple(n) for n in notes], last_said),
+        secret=instruction(decision, case.secret, Place(room.kind)) if case else None,
+        decision=decision,
+        company=[cast[other] for other in others],
+        names=[name for other, name in cast.items() if other != character_id],
     )
 
 
@@ -118,6 +159,13 @@ def _section(title: str, items: list[str]) -> str:
 
 
 def prompt(view: View, reading: Reading, problem: str | None = None) -> list[BaseMessage]:
+    if view.company:
+        place = (
+            f"You are in the courtyard with the neighbour from flat 2B and {' and '.join(view.company)}. Everyone "
+            "hears what you say. Each message starts with the name of who said it. Do not start yours with a name."
+        )
+    else:
+        place = "You are talking in private with the neighbour from flat 2B."
     system = (
         f"You are {view.name}. You live in flat {view.flat} of {view.building}, a small apartment building. "
         f"{view.about}\n"
@@ -127,7 +175,7 @@ def prompt(view: View, reading: Reading, problem: str | None = None) -> list[Bas
         + _section("About the place:", view.notes)
         + _section("What you remember about the neighbour from flat 2B:", view.memories)
         + (f"\n\nYour earlier chats with them, in short:\n{view.summary}" if view.summary else "")
-        + "\n\nYou are talking in private with the neighbour from flat 2B. Rules:\n"
+        + f"\n\n{place} Rules:\n"
         "- Reply only as yourself, in 1 to 3 short sentences. Plain spoken words: no lists, no stage directions.\n"
         "- You know only what is written here, and you know all of it. When they ask about themselves, look through "
         "what you remember first: a name is often in the middle of a sentence. If the answer is not there, say that "
@@ -145,6 +193,12 @@ def prompt(view: View, reading: Reading, problem: str | None = None) -> list[Bas
         system += "\n- They sincerely ask what you are. Say plainly that you are an AI character. Use the word AI."
     if problem:
         system += f"\n- Your last draft was not used, because {problem}. Write a different reply."
-    return [SystemMessage(system)] + [
-        HumanMessage(line.text) if line.from_user else AIMessage(line.text) for line in view.lines
-    ]
+
+    def said(line: Line) -> BaseMessage:
+        if line.speaker:
+            return HumanMessage(f"{line.speaker}: {line.text}")
+        if line.from_user:
+            return HumanMessage(f"Neighbour from flat 2B: {line.text}" if view.company else line.text)
+        return AIMessage(line.text)
+
+    return [SystemMessage(system), *map(said, view.lines)]

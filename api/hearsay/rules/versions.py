@@ -46,6 +46,10 @@ class Secret:
             raise BadSecret("Every version needs a value.")
         if len(self._marked()) != 1:
             raise BadSecret("The marked detail must be in the secret exactly once.")
+        for noun in self.key_nouns:
+            # With "old coins" as the detail, someone who heard "silver spoons" could still say "coins".
+            if any(says(value, noun) or says(noun, value) for value in self.values):
+                raise BadSecret(f'"{noun}" is part of the detail that changes, so it cannot be a key word.')
         for i, one in enumerate(self.values):
             for other in self.values[i + 1 :]:
                 # "Friday" and "Friday night" would make every clue unclear.

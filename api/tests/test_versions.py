@@ -68,3 +68,11 @@ def test_three_in_ten_change_and_each_other_version_is_as_likely():
     heard = Counter(pass_on(2, rng) for _ in range(20_000))
     assert abs(heard[2] / 20_000 - 0.7) < 0.015
     assert all(abs(heard[v] / 20_000 - 0.1) < 0.01 for v in (0, 1, 3))
+
+
+def test_a_key_word_cannot_be_part_of_the_detail():
+    """Found in a real game: Bram heard "silver spoons", and nothing stopped him from saying "coins"."""
+    values = ("old coins", "silver spoons", "gold rings", "copper keys")
+    with pytest.raises(BadSecret, match="key word"):
+        Secret("There is a box of old coins under the fig tree", values, ("box", "coins"))
+    Secret("There is a box of old coins under the fig tree", values, ("box", "fig tree"))
