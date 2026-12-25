@@ -29,20 +29,21 @@ class ModelChoice:
 
 
 _HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
-# For everyday development. Seen on OpenRouter on 25 Dec 2026: Particle-1 is free but limited (50 calls a day, or 1,000
-# after buying 10 dollars of credit), and its provider may train on what you type. After the limit, DeepSeek answers for
-# about 2 cents per 1,000 calls. Both can turn reasoning off and answer in a fixed shape, which this app needs.
-_FREE = ModelChoice(
-    "particle-ai/particle-1:free", 0, 0, fallback=ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.013, 0.21)
-)
-MODEL_SETS = {"real": _HAIKU, "free": _FREE}
+# For everyday development, tried on 25 Dec 2026. DeepSeek costs about 2 cents per 1,000 calls and got all 12 safety
+# messages of `make proof` right. Nemotron is free but got 11, so it only writes the lines. It is limited to 50 calls a
+# day (1,000 after buying 10 dollars of credit), and its provider may keep what you type. Then DeepSeek takes over.
+_CHEAP = ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.013, 0.21)
+_FREE = ModelChoice("nvidia/nemotron-3.5-super-vl:free", 0, 0, fallback=_CHEAP)
+MODEL_SETS = {
+    "real": {"writer": _HAIKU, "helper": _HAIKU},
+    "free": {"writer": _FREE, "helper": _CHEAP},
+}
 MODEL_SET = os.getenv("MODEL_SET") or "real"
 if MODEL_SET not in MODEL_SETS:
     raise ValueError(f"MODEL_SET must be one of: {', '.join(MODEL_SETS)}")
 
 MODELS = {
-    "writer": MODEL_SETS[MODEL_SET],
-    "helper": MODEL_SETS[MODEL_SET],
+    **MODEL_SETS[MODEL_SET],
     "judge": ModelChoice("openai/gpt-6.1-terra", 1.00, 5.00),
     # The same in both sets, so memories saved with one still match in the other. It costs next to nothing.
     "embeddings": ModelChoice("openai/text-embedding-3-small", 0.02, 0.0),

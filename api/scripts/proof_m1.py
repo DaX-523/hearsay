@@ -138,9 +138,10 @@ async def models_used(since) -> None:
     print("\nModels that answered")
     for role, model, count, cost in rows:
         print(f"  {role:<11} {model:<38} {count:>3} calls  ${cost:.5f}")
-    if {model for role, model, *_ in rows if role != "embeddings"} != {MODEL_SETS["real"].id}:
+    real = {choice.id for choice in MODEL_SETS["real"].values()}
+    if {model for role, model, *_ in rows if role != "embeddings"} != real:
         print(
-            "\nNOTE: free models answered here, so this run proves the code and not the model that people will use."
+            "\nNOTE: development models answered here, so this proves the code and not the model that people will use."
             "\nFor the milestone 1 proof, set MODEL_SET=real in .env, restart `make dev` and run this again."
         )
 

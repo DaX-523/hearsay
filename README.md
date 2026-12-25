@@ -18,7 +18,7 @@ make setup
 make dev               # http://localhost:5180
 ```
 
-`MODEL_SET=free` in `.env` uses free models while you develop. `MODEL_SET=real` uses the models from the spec. The free
+`MODEL_SET=free` in `.env` uses free and nearly free models while you develop. `MODEL_SET=real` uses the models from the spec. The free
 provider may keep and train on what you type, so write made-up text only.
 
 | Command | What it does |
