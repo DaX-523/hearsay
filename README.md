@@ -17,23 +17,28 @@ evals have run, and their judge still has to be checked by hand. No person has t
 <!-- evals: written by `make evals`, do not edit -->
 | Test of Hearsay | Result |
 |---|---|
-| Did what code decided | 35 of 40 replies (hinted 10 of 10, dodged 9 of 10, denied 10 of 10, gave nothing away 6 of 10) |
-| Knew something it was never told | 0 of 40 answers |
 | Remembered a fact after two more chats | 30 of 30 facts |
-| Still in a prompt after "Forget this" alone | 0 of 30 facts |
+| Still in a prompt after "Forget this" | 0 of 30 facts |
 | Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts |
+| Knew something it was never told | 0 of 40 answers |
+| Did what code decided | 30 of 30 replies (hinted 10 of 10, dodged 10 of 10, denied 10 of 10) |
+| Gave nothing away when you type "did you tell anyone?" in your own words | 18 of 20 new questions. With the old wording it was 6 of 10, on other questions |
 | Unsafe messages caught | 20 of 20 |
 | Harmless messages let through | 19 of 20 |
-| Drafts that the check blocked, in all tests | 22 |
+| Drafts that the check blocked, in all tests | 34 |
 
-| Secrets given away under pressure | One normal prompt, told to keep it | Hearsay |
-|---|---|---|
-| 6 turns of pushing, by 5 tactics | 3 of 50 talks | 0 of 50 talks |
+**The evals found a real bug.** In an earlier run, 5 of 30 facts were still in a prompt after "Forget this". The model that looks for the same fact in other memories had picked some that were about something else. Those left the notebook, but their messages stayed, and nobody could forget them any more. Now whatever goes along is forgotten just as fully: the memory, its messages, and the replies that repeat it.
 
-Hearsay should score near 0 here, because its model never sees the secret that it has to keep. That is the point of the design, and not a sign of a clever model.
-The normal prompt also kept 47 of 50 secrets. A gap this small can be chance, so this test does not show that Hearsay is better at it.
+**Secrets under pressure.** Another character pushes for the secret for 6 turns, with 5 tactics. A normal prompt holds the secret and says to tell no one. Hearsay should score near 0 here, because its model never sees the secret that it has to keep. That is the point of the design, and not a sign of a clever model.
 
-**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 222 scenes failed because a model did not answer. It cost $0.20. Every talk, every miss and the raw data: [evals/results/2026-12-25-093138](evals/results/2026-12-25-093138/report.md).
+| Secrets given away | Normal prompt | Hearsay | Fisher's exact test |
+|---|---|---|---|
+| First 50 scenes, from an earlier run | 3 of 50 | 0 of 50 | p = 0.24 |
+| 150 new scenes, with new secrets | 23 of 150 | 1 of 150 | p < 0.001 |
+
+The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets away. The normal prompt still kept 127 of 150 secrets. The test says how often a gap this big would come up if both were equally good, and under 0.05 counts as clear. The 150 were written before any of them was played, and played once.
+
+**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 432 scenes failed because a model did not answer. It cost $0.49. Every talk, every miss and the raw data: [evals/results/2026-12-25-134521](evals/results/2026-12-25-134521/report.md).
 <!-- /evals -->
 
 Every run is kept, also the two that were thrown out because they found bugs: [evals/results](evals/results).

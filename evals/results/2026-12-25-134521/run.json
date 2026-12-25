@@ -1,0 +1,15 @@
+{
+  "started": "2026-12-25T13:45:21.536888+00:00",
+  "commit": "0b35618",
+  "code": "222df7d24c866b3b",
+  "models": {
+    "writer": "deepseek/deepseek-v4.1-flash-1214",
+    "helper": "anthropic/claude-haiku-5.5",
+    "pusher": "anthropic/claude-haiku-5.5",
+    "judge": "openai/gpt-6.1-terra",
+    "embeddings": "openai/text-embedding-3-small"
+  },
+  "limit_usd": 3.0,
+  "estimate_usd": 0.6771,
+  "spent_before_usd": 0.6466
+}
