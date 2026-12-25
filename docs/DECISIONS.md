@@ -37,3 +37,13 @@ Made while building, so that nobody had to wait. Each one took the safer option.
 | 25 Dec 2026 | In the pressure test, both builds talk in the courtyard, and Haiku plays the one who pushes | The courtyard is where the real app lets two characters talk. The same pusher keeps it fair |
 | 25 Dec 2026 | The story and the impossible-knowledge evals skip the "this spoils the game" stop | Otherwise some questions would never reach the character, and there would be fewer than 40 replies |
 | 25 Dec 2026 | The 30 talks to label are only ones that the judge read: every one it called a leak, and others by chance | Where code found the exact word there is nothing to check. You asked for every leak |
+| 25 Dec 2026 | The seed of the demo case was chosen so that the case is fair. The secret and the player's lines were written for it, by an AI | At random, some cases cannot be solved. Nothing else was chosen: the rules decided the nights and the models wrote the rest |
+| 25 Dec 2026 | The demo still asks if you are 18 or over | The spec asks for it on the first screen. It is one click |
+| 25 Dec 2026 | The demo shows "New lines to read" under a window. A lit window still means a hint about the secret | The visitor cannot start a talk, so they need to see where there is something to read |
+| 25 Dec 2026 | The demo case was recorded twice, with the same seed. The second one is used | In the first one I had typed "Have you told anyone?" to Bram. His refusal looked like a dodge, and the first tester accused him for it. The new one has no typed question |
+| 25 Dec 2026 | One of the 25 recorded answers was asked again: June's, after night 3 | The rules said "dodge", but "No more than I'd pass on a shopping list" can be read as a no |
+| 25 Dec 2026 | The home screen of the app now says: whoever told will dodge or lie, and a typed question gets no answer from anyone | Both are rules that the player needs. The first was only in the box after the button, the second nowhere. No rule changed |
+| 25 Dec 2026 | "Start this case again" asks first, but only in the middle of the demo | It cannot be undone. After the ending there is nothing to lose |
+| 25 Dec 2026 | The ending is in the site's files, and somebody who looks for it can find it | A site without a server cannot hide it. The page loads it only after the accusation |
+| 25 Dec 2026 | The film of the reveal in the README shows another case | It would give away the answer of the demo |
+| 25 Dec 2026 | No line in the demo was corrected by hand, also where a neighbour says something odd | It is a recording. A corrected one would claim more than the models can do |

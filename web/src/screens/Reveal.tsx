@@ -3,8 +3,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { api, type Building, type Case, type Reveal } from '../api'
-import { Version } from '../case'
+import { Again, Version } from '../case'
 import { BackHome, firstName, Line, Loading, Pane, Problem, Swatch, Title } from '../parts'
+import { DEMO } from '../mode'
 import { go } from '../route'
 import { type Beat, heardAfter, story, toldBy } from '../story'
 import { Front, Sign } from './Building'
@@ -42,6 +43,12 @@ function Story({ reveal, building, seenBefore }: { reveal: Reveal; building: Bui
   const simple = useStill()
   const [at, setAt] = useState(seenBefore ? beats.length : 0) // the beat that is playing. Everything before it has happened
   const over = simple || at >= beats.length
+  const [ended, setEnded] = useState(0)
+  const skip = () => {
+    if (!over) setEnded(Date.now())
+    else if (Date.now() - ended < 800) return // the second half of a double click must not start it again
+    setAt(over ? 0 : beats.length)
+  }
   const seen = over ? beats : beats.slice(0, at)
   const name = (id: number) => firstName(building.characters.find((c) => c.id === id)?.name ?? 'Someone')
   return (
@@ -50,14 +57,14 @@ function Story({ reveal, building, seenBefore }: { reveal: Reveal; building: Bui
       <div className={`mb-5 flex max-w-[40rem] flex-wrap items-center justify-between gap-x-6 gap-y-2 ${simple ? '' : 'min-h-[5rem]'}`}>
         <div role="status">{over ? <Verdict reveal={reveal} name={name} /> : <p className="text-lg">Night by night, the way it spread.</p>}</div>
         {/* One button and not two, so it keeps the focus. */}
-        {!simple && <button className="act" onClick={() => setAt(over ? 0 : beats.length)}>{over ? 'Play it again' : 'Skip to the end'}</button>}
+        {!simple && <button className="act" onClick={skip}>{over ? 'Watch the nights again' : 'Skip to the end'}</button>}
       </div>
       <div className={simple ? 'max-w-[44rem]' : 'grid gap-x-14 gap-y-8 lg:grid-cols-[clamp(22rem,calc((100dvh-33rem)*1.45),40rem)_minmax(0,1fr)]'}>
-        {!simple && <Stage key={reveal.id} building={building} beats={beats} at={at} name={name} first={over ? reveal.first : null} onNext={setAt} />}
+        {!simple && <Stage key={reveal.id} building={building} beats={beats} at={at} name={name} reveal={reveal} onNext={setAt} />}
         <div>
           <List reveal={reveal} seen={seen} building={building} name={name} />
           {over && reveal.asked && <Asked asked={reveal.asked} beats={beats} name={name} />}
-          {over && <button className="act mt-7" onClick={() => go('/new')}>Start another case</button>}
+          {over && <div className="mt-7">{DEMO ? <Again /> : <button className="act" onClick={() => go('/new')}>Start another case</button>}</div>}
         </div>
       </div>
     </>
@@ -84,26 +91,37 @@ function Verdict({ reveal, name }: { reveal: Reveal; name: (id: number) => strin
         {accusation ? (accusation.correct ? 'You were right.' : 'You were wrong.') : 'You ended the case without accusing anyone.'}
       </p>
       <p className="mt-1 text-lg">
-        {first === null ? 'Nobody told anyone.' : `${name(first)} told first.`}
+        {first === null ? 'Nobody told anyone.' : toldFirst(name(first), reveal)}
         {accusation && !accusation.correct && ` You accused ${name(accusation.character_id)}.`}
       </p>
     </>
   )
 }
 
+/** 'June told first, on night 2.' */
+const toldFirst = (who: string, { nights, first }: Reveal) =>
+  `${who} told first, on night ${nights.find((n) => n.visits.some((v) => v.telling?.from === first))?.night}.`
+
+/** A size at which this word fits its window, however big the window is. Up to 13 letters go on one line. */
+const fit = (word: string) => {
+  const letters = word.length <= 13 ? word.length : Math.max(Math.ceil(word.length / 2) + 1, ...word.split(' ').map((part) => part.length))
+  return `max(0.6rem, min(1.15rem, 12cqw, ${(94 / (letters * 0.56 + 1)).toFixed(1)}cqw))`
+}
+
 /** The front of the building at night, with the words that travel. */
-function Stage({ building, beats, at, name, first, onNext }: {
+function Stage({ building, beats, at, name, reveal, onNext }: {
   building: Building
   beats: Beat[]
   at: number
   name: (id: number) => string
-  first: number | null
+  reveal: Reveal
   onNext: (at: number) => void
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const flying = useRef<HTMLSpanElement>(null)
   const windows = useRef(new Map<number, HTMLElement>()) // 0 is yours
   const beat = beats[at]
+  const first = beat ? null : reveal.first // it stays a secret until the last beat is over
   const heard = heardAfter(beats.slice(0, at))
   const lastNight = beats.slice(0, at + 1).findLast((b) => 'night' in b)
   const night = lastNight && 'night' in lastNight ? lastNight.night : 0
@@ -137,7 +155,7 @@ function Stage({ building, beats, at, name, first, onNext }: {
     }
   }, [at, beat, onNext])
 
-  const caption = !beat ? (first === null ? 'Nobody told anyone.' : `${name(first)} told first.`)
+  const caption = !beat ? (first === null ? 'Nobody told anyone.' : toldFirst(name(first), reveal))
     : beat.kind === 'you-told' ? `You told ${name(beat.to)}.`
     : beat.kind === 'telling' ? `${name(beat.from)} told ${name(beat.to)}.`
     : beat.kind === 'visit' ? `${name(beat.guest)} visited ${name(beat.host)}.`
@@ -154,8 +172,8 @@ function Stage({ building, beats, at, name, first, onNext }: {
         <div ref={place(number === '2B' ? 0 : (person?.id ?? -1))}>
           <Pane curtain={person?.curtain ?? (number === '2B' ? 'you' : undefined)} lit={word !== undefined || number === '2B'} className="aspect-[16/9]">
             {word !== undefined && (
-              <span className="absolute inset-x-[2%] bottom-[8%] flex justify-center">
-                <span className={`word line-clamp-2 text-center [overflow-wrap:anywhere] ${word.length > 14 ? 'text-[clamp(0.68rem,2.7vw,0.95rem)]' : 'text-[clamp(0.8rem,3.4vw,1.15rem)]'}`}>{word}</span>
+              <span className="absolute inset-0 flex items-end justify-center pb-[4%] [container-type:inline-size]">
+                <span className="word line-clamp-2 px-[0.4em]! text-center [overflow-wrap:anywhere]" style={{ fontSize: fit(word) }}>{word}</span>
               </span>
             )}
           </Pane>
@@ -173,7 +191,7 @@ function Stage({ building, beats, at, name, first, onNext }: {
       <Front
         name={
           <div className="min-h-[5.6rem]">
-            <Sign>{night ? `Night ${night}` : building.name}</Sign>
+            <Sign>{night && beat ? `Night ${night}` : building.name}</Sign>
             <span className="mt-2 block text-lg">{caption}</span>
           </div>
         }
@@ -217,7 +235,7 @@ function List({ reveal, seen, building, name }: { reveal: Reveal; seen: Beat[]; 
                 const lines = visits.find((v) => v.guest_id === b.guest && v.host_id === b.host)?.lines ?? []
                 return (
                   <li key={b.guest} className="flex items-start gap-3">
-                    <Swatch curtain={curtain(b.kind === 'telling' ? b.to : b.guest)} className="mt-0.5 h-8 w-8" />
+                    <Swatch curtain={curtain(b.guest)} className="mt-0.5 h-8 w-8" />
                     <div className="min-w-0 flex-1">
                       <p>
                         {name(b.guest)} visited {name(b.host)}.{' '}

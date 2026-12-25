@@ -3,9 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { api } from '../api'
 import { CURTAINS } from '../fabric'
+import { DEMO } from '../mode'
 import { Act, Pane, Problem, Title } from '../parts'
 import { go, useRoute } from '../route'
-import { Front, Sign } from './Building'
+import { DemoRules, Front, Sign } from './Building'
 
 /** The building from outside, with every curtain closed. */
 function Outside({ children, title }: { children: ReactNode; title: string }) {
@@ -36,6 +37,22 @@ export function FirstScreen() {
   const [tooYoung, setTooYoung] = useState(false)
   const deleted = useRoute()[0] === 'deleted'
   if (tooYoung) return <Outside title="Hearsay"><p role="status" className="text-lg">Hearsay is only for people aged 18 and over. Thank you for being honest.</p></Outside>
+  if (DEMO) {
+    return (
+      <Outside title="Hearsay">
+        <p className="max-w-[30rem] text-xl">You are new in flat 2B. You told three neighbours a secret, each in a slightly different version. Work out who told first.</p>
+        <DemoRules />
+        <p className="max-w-[32rem]">Hearsay is a game with AI characters, and this is one case from it, recorded. You read what was said and cannot type. Everything in it is made up, and nothing you do leaves your browser.</p>
+        <div>
+          <h2>Are you 18 or over?</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Act className="act act-main" onClick={() => start.mutate()} waiting={start.isPending}>Yes, open the recorded case</Act>
+            <button className="act" onClick={() => setTooYoung(true)}>No</button>
+          </div>
+        </div>
+      </Outside>
+    )
+  }
   return (
     <Outside title="Hearsay">
       {deleted && <p role="status" className="sheet max-w-[30rem] p-3 font-bold">Everything has been deleted.</p>}

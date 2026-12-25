@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
 import { ApiError, api, type Case, type Character, listen, type Message } from './api'
 import { EndCase } from './case'
-import { Act, byId, Line, Loading, Problem } from './parts'
+import { Act, byId, firstName, Line, Loading, names, Problem } from './parts'
+import { DEMO } from './mode'
 import { firstAfterNight, withNew } from './story'
 
 type Saying = { who: number; text: string } // one person's reply so far
@@ -42,7 +43,7 @@ export function useTalk(path: string, place: 'private' | 'courtyard', only?: Cha
       listen((event) => {
         const here = event.place === place && (!onlyId || event.character_id === onlyId)
         const look = () => client.invalidateQueries({ queryKey: ['messages', path] })
-        if (event.kind === 'connected' && !mine.current) look()
+        if ((event.kind === 'connected' || (DEMO && event.kind === 'morning')) && !mine.current) look()
         if (here && !mine.current && event.kind === 'typing') {
           setOthers(true)
           look()
@@ -81,11 +82,13 @@ export function Script({ talk, people, empty, now, news, className = 'h-[max(16r
 }) {
   const { messages, saying, say, others, busy } = talk
   const end = useRef<HTMLDivElement>(null)
+  const fresh = useRef<HTMLHeadingElement>(null)
   const who = byId(people)
   const nights = firstAfterNight(messages.data ?? [], now?.mornings ?? [])
   useEffect(() => {
     // The braces matter: newer browsers return a Promise here, and React would take it for a cleanup function.
-    end.current?.scrollIntoView({ block: 'nearest' })
+    if (DEMO && say.isIdle) fresh.current?.scrollIntoView({ block: 'center' }) // a reader starts at what is new
+    else end.current?.scrollIntoView({ block: 'nearest' })
   }, [messages.data, saying, busy])
   return (
     <div role="log" aria-label="What was said" tabIndex={0} id="said" className={`relative space-y-5 overflow-y-auto p-4 sm:p-6 ${className}`}>
@@ -94,7 +97,11 @@ export function Script({ talk, people, empty, now, news, className = 'h-[max(16r
       {messages.data?.length === 0 && !busy && !news && <p className="max-w-[32rem]">{empty}</p>}
       {messages.data?.map((m) => (
         <Fragment key={m.id}>
-          {nights.has(m.id) && <h2 className="border-b-2 border-ledge pb-1 text-base">After night {nights.get(m.id)}</h2>}
+          {nights.has(m.id) && (
+            <h2 ref={m.fresh && !talk.messages.data?.find((other) => other.fresh && other.id < m.id) ? fresh : undefined} className="border-b-2 border-ledge pb-1 text-base">
+              After night {nights.get(m.id)}{DEMO && m.present && `. ${names(m.present.map((id) => firstName(who.get(id)?.name ?? '')))} came down.`}
+            </h2>
+          )}
           <Said message={m} person={who.get(m.character_id ?? 0) ?? (people.length === 1 ? people[0] : undefined)} />
         </Fragment>
       ))}
@@ -119,6 +126,20 @@ export function Said({ message, person }: { message: Message; person?: Character
       {message.text}
       {message.forgotten && <i className="block">{person?.name} has forgotten this.</i>}
     </Line>
+  )
+}
+
+/** The window sill in the demo. The lines are recorded, so there is nothing to type. */
+export function RecordedSill({ talk, children }: { talk: ReturnType<typeof useTalk>; children?: ReactNode }) {
+  return (
+    <div className="sill">
+      <Problem error={talk.say.error} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p>These lines are recorded, so you cannot type here.</p>
+        {children}
+        <a href="#/" className="alone ml-auto underline underline-offset-3">Back to the building</a>
+      </div>
+    </div>
   )
 }
 

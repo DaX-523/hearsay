@@ -113,4 +113,7 @@ export function Pane({ curtain, lit = false, children, className = '' }: {
 /** ['Talks a lot', 'Easily swayed'] becomes 'Talks a lot, easily swayed.' */
 export const sentence = (parts: string[]) => `${parts.map((p, i) => (i ? p[0]?.toLowerCase() + p.slice(1) : p)).join(', ')}.`
 
+/** ['June', 'Bram', 'Odile'] becomes 'June, Bram and Odile'. */
+export const names = (all: string[]) => [all.slice(0, -1).join(', '), all.at(-1)].filter(Boolean).join(' and ')
+
 export const byId = (characters: Character[]) => new Map(characters.map((c) => [c.id, c]))

@@ -3,12 +3,15 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
-**Status:** milestone 4 of 7. You can play a full case on the real screens, and change who lives in the building. The
-evals have run, and their judge still has to be checked by hand. No person has tested the game yet, only AI players.
+![The reveal: words travel from window to window at night, and one of them changes on the way](docs/reveal.gif)
+
+**Status:** milestone 5 of 7, but the demo is not online yet. `make demo` shows it on your own computer: one recorded case
+that you can solve, with no server and no key. The judge of the evals still has to be checked by hand. No person has
+tested the game yet, only AI players.
 
 - [Pictures of every screen](docs/screens)
 - AI playtests: [three cases on the first plain page](docs/playtest.md), [two cases on the real screens](docs/playtest_2.md),
-  and [a test of the screens](docs/screen_test.md)
+  [a test of the screens](docs/screen_test.md), and [a test of the demo](docs/demo_test.md)
 - [The full plan](hearsay-spec.md), [how the code works](docs/HOW_IT_WORKS.md), and
   [the small decisions](docs/DECISIONS.md)
 
@@ -69,6 +72,7 @@ you type.
 | Command | What it does |
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
+| `make demo` | Builds the recorded case into `demo/site` and shows it on http://localhost:5190. No key, no database |
 | `make evals` | The tests with real models that fill the table above. Stops at 3 dollars, and goes on where it stopped. Needs a key |
 | `make label` | A page on your own computer where you check the judge: 30 talks, two buttons |
 | `make shots` | Photographs every screen from a recorded case into `docs/screens`. Needs Chrome, and `make web` running. No key |

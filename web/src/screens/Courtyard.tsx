@@ -2,8 +2,9 @@
 import { useState } from 'react'
 import type { Building, Case } from '../api'
 import { fabric } from '../fabric'
+import { DEMO } from '../mode'
 import { BackHome, firstName, Title } from '../parts'
-import { Script, Sill, useTalk } from '../talk'
+import { RecordedSill, Script, Sill, useTalk } from '../talk'
 
 const [FEWEST, MOST] = [2, 4]
 
@@ -21,7 +22,7 @@ export function CourtyardScreen({ building, now }: { building: Building; now: Ca
           <Title>Courtyard</Title>
           <p className="mt-1">Everyone here hears everything, so nobody will talk about a secret. For that, visit them alone.</p>
         </header>
-        <fieldset className="mb-4">
+        {!DEMO && <fieldset className="mb-4">
           <legend className="mb-3 text-lg">Who comes down? Pick {FEWEST} to {MOST} people.</legend>
           <div className="grid grid-cols-3 gap-x-3 gap-y-3 border-t-[3px] border-plum pt-2 sm:grid-cols-6 sm:gap-x-5">
             {people.map((c) => {
@@ -41,12 +42,12 @@ export function CourtyardScreen({ building, now }: { building: Building; now: Ca
           <p role="status" className={present.length === MOST || present.length === FEWEST ? 'mt-2' : ''}>
             {present.length >= MOST && people.length > MOST ? `${MOST} is the most. To swap someone, untick a name first.` : present.length <= FEWEST ? `${FEWEST} is the fewest. To swap someone, tick a name first.` : ''}
           </p>
-        </fieldset>
+        </fieldset>}
         <div className="border-[0.8rem] border-b-0 border-plum bg-white">
-          <Script now={now} talk={talk} people={people} className="h-[max(11rem,calc(100dvh-38rem))] sm:h-[max(13rem,calc(100dvh-33rem))]"
-            empty={`${here.join(', ')} came down. Say something. Use a name, and that person answers first.`} />
+          <Script now={now} talk={talk} people={people} className={DEMO ? 'min-h-[16rem]' : 'h-[max(11rem,calc(100dvh-38rem))] sm:h-[max(13rem,calc(100dvh-33rem))]'}
+            empty={DEMO ? 'Nobody has come down yet.' : `${here.join(', ')} came down. Say something. Use a name, and that person answers first.`} />
         </div>
-        <Sill talk={talk} to="everyone" now={now} closed={building.closed} extra={{ present }} />
+        {DEMO ? <RecordedSill talk={talk} /> : <Sill talk={talk} to="everyone" now={now} closed={building.closed} extra={{ present }} />}
       </div>
     </main>
   )

@@ -4,9 +4,10 @@ import { flushSync } from 'react-dom'
 import type { Building, Case, Character } from '../api'
 import { Version } from '../case'
 import { fabric } from '../fabric'
+import { DEMO } from '../mode'
 import { BackHome, firstName, sentence, Title } from '../parts'
 import { versionOf } from '../story'
-import { Script, Sill, useTalk } from '../talk'
+import { RecordedSill, Script, Sill, useTalk } from '../talk'
 
 export function FlatScreen({ character, building, now }: { character: Character; building: Building; now: Case | null }) {
   const talk = useTalk(`/characters/${character.id}`, 'private', character)
@@ -27,6 +28,7 @@ export function FlatScreen({ character, building, now }: { character: Character;
     document.getElementById('said')?.focus() // the panel goes away, and the focus should not go with it
     talk.say.mutate({ to, body, words })
   }
+  const ask = canAsk && <button type="button" className="act" ref={opener} aria-expanded={open} onClick={() => setOpen(!open)}>Ask if they told anyone</button>
   return (
     <main className="close-up" data-time={night ? 'night' : 'day'}>
       <div className="mx-auto max-w-[72rem] px-3 pt-4 pb-10 sm:px-8">
@@ -34,18 +36,20 @@ export function FlatScreen({ character, building, now }: { character: Character;
         <header className="mt-3 mb-5 max-w-[44rem]">
           <Title>{character.name}, {character.flat}</Title>
           <p className="mt-1">{character.about}</p>
-          <p>{sentence(character.traits)} <a href={`#/notebook/${character.id}`} className="quiet">What {name} remembers about you</a></p>
+          <p>{sentence(character.traits)} {!DEMO && <a href={`#/notebook/${character.id}`} className="quiet">What {name} remembers about you</a>}</p>
         </header>
         <div className="big-window">
           <span aria-hidden className="folds" style={fabric(character.curtain)} />
-          <Script now={now} talk={talk} people={[character]} empty={`${name} has opened the window. Say hello.`}
-            news={news ? `${name} has something new to say. Say good morning, and you will hear it.` : undefined} />
+          <Script now={now} talk={talk} people={[character]} empty={`${name} has opened the window. Say hello.`} className={DEMO ? 'min-h-[16rem]' : undefined}
+            news={news && !DEMO ? `${name} has something new to say. Say good morning, and you will hear it.` : undefined} />
           <span aria-hidden className="folds" style={fabric(character.curtain)} />
         </div>
-        <Sill talk={talk} to={name} now={now} closed={building.closed}>
-          {canTell && <button type="button" className="act" ref={opener} aria-expanded={open} onClick={() => setOpen(!open)}>Tell a secret</button>}
-          {canAsk && <button type="button" className="act" ref={opener} aria-expanded={open} onClick={() => setOpen(!open)}>Ask if they told anyone</button>}
-        </Sill>
+        {DEMO ? <RecordedSill talk={talk}>{ask}</RecordedSill> : (
+          <Sill talk={talk} to={name} now={now} closed={building.closed}>
+            {canTell && <button type="button" className="act" ref={opener} aria-expanded={open} onClick={() => setOpen(!open)}>Tell a secret</button>}
+            {ask}
+          </Sill>
+        )}
         {canTell && open && <Picker name={name} now={now} busy={talk.busy} onClose={close}
           onTell={(version) => say('/tell', `Between you and me: ${versionOf(now.sentence, now.values, version).join('')}`, { version })} />}
         {canAsk && open && (

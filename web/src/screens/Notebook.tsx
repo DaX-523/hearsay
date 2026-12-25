@@ -4,11 +4,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { api, type Building, type Case, type Character, type Notebook } from '../api'
 import { Heard } from '../case'
+import { DEMO } from '../mode'
 import { Ask, BackHome, firstName, Line, Loading, Problem, Swatch, Title } from '../parts'
 
 const TAB = 'flex items-center gap-3 rounded-l-[3px] border-2 border-plum bg-mint px-2 py-1.5 font-sign font-bold aria-[current=page]:bg-white sm:border-r-0'
 
 export function NotebookScreen({ building, now, open }: { building: Building; now: Case | null; open?: Character }) {
+  if (DEMO) {
+    return (
+      <main className="close-up">
+        <div className="mx-auto max-w-[60rem] px-3 pt-4 pb-10 sm:px-8">
+          <BackHome />
+          <Title className="mt-3 mb-4">What you’ve heard</Title>
+          <div className="sheet p-4 sm:p-7"><Heard now={now} characters={building.characters} /></div>
+        </div>
+      </main>
+    )
+  }
   return (
     <main className="close-up">
       <div className="mx-auto max-w-[60rem] px-3 pt-4 pb-10 sm:px-8">

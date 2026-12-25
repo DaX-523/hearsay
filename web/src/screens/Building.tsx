@@ -2,8 +2,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { api, type Building, type Case, type Character } from '../api'
-import { EndCase, Heard, useCaseAction, Version } from '../case'
-import { Act, Ask, firstName, Pane, Problem, Swatch, Title } from '../parts'
+import { Again, EndCase, Heard, useCaseAction, Version } from '../case'
+import { DEMO } from '../mode'
+import { Act, Ask, firstName, names, Pane, Problem, Swatch, Title } from '../parts'
 import { go } from '../route'
 
 const FLOORS = [['3A', '3B'], ['2A', '2B'], ['1A', '1B']]
@@ -43,7 +44,9 @@ export const Sign = ({ children }: { children: ReactNode }) => (
   <span className="block font-sign text-[clamp(2rem,9.5vw,4rem)] leading-none font-extrabold tracking-[-0.03em] [font-stretch:80%]">{children}</span>
 )
 
-function Home({ person, lit, night }: { person: Character; lit: boolean; night: boolean }) {
+const ToRead = () => <span className="block w-full font-read text-base font-normal">New lines to read</span>
+
+function Home({ person, lit, night, unread }: { person: Character; lit: boolean; night: boolean; unread?: boolean }) {
   return (
     <button className="place block w-full text-left" onClick={() => go(`/flat/${person.id}`)}>
       <Pane curtain={person.curtain} lit={lit} className="aspect-[16/9]" />
@@ -51,6 +54,7 @@ function Home({ person, lit, night }: { person: Character; lit: boolean; night: 
         <span className="font-medium">{person.flat}</span> {firstName(person.name)}
         {lit && !night && ' '}
         {lit && !night && <span className="w-full font-read text-base font-bold"><mark>Has something new to say</mark></span>}
+        {unread && !lit && !night && <ToRead />}
       </span>
     </button>
   )
@@ -73,7 +77,7 @@ export function BuildingScreen({ building, now }: { building: Building; now: Cas
   const news = night ? [] : (now?.news ?? []) // a lit window at night would give away who visited whom
   const home = (flat: string) => {
     const person = characters.find((c) => c.flat === flat)
-    return person ? <Home person={person} lit={news.includes(person.id)} night={night} /> : <ToLet flat={flat} />
+    return person ? <Home person={person} lit={news.includes(person.id)} night={night} unread={now?.unread?.includes(person.id)} /> : <ToLet flat={flat} />
   }
   return (
     <main className="sky" data-time={night ? 'night' : 'day'}>
@@ -91,15 +95,16 @@ export function BuildingScreen({ building, now }: { building: Building; now: Cas
                   <span aria-hidden className="absolute bottom-0 left-[30%] h-[22%] w-[40%] border-2 border-b-0 border-plum bg-white shadow-[inset_0_-5px_0_#ffc46b]" />
                 </Pane>
                 <span className="mt-1 block font-sign text-lg leading-tight font-bold"><span className="mr-1 font-medium">2B</span> You</span>
-                <span className="quiet">Notebook: <span className="lg:hidden">what you’ve heard</span><span className="hidden lg:inline">what they remember</span></span>
+                <span className="quiet">Notebook: {DEMO ? 'what you’ve heard' : <><span className="lg:hidden">what you’ve heard</span><span className="hidden lg:inline">what they remember</span></>}</span>
               </button>
             ) : home(flat)}
             below={
               <button className="place mx-auto block w-[64%] text-center" onClick={() => go('/courtyard')}>
                 <span className="arch grid h-24 place-content-center px-3 pt-4 text-white">
                   <span className="font-sign text-lg leading-tight font-bold">Courtyard</span>
-                  <span className="leading-tight">Talk together</span>
+                  <span className="leading-tight">{DEMO ? 'Everyone together' : 'Talk together'}</span>
                 </span>
+                {now?.unread?.includes(0) && !night && <span className="block pt-1 pb-2"><ToRead /></span>}
               </button>
             }
           />
@@ -119,6 +124,7 @@ const running = (now: Case | null): now is Case => !!now && now.state !== 'close
 function Today({ now, building }: { now: Case | null; building: Building }) {
   if (building.closed) return <p role="alert" className="problem">This chat has ended. Hearsay is only for people aged 18 and over.</p>
   if (running(now)) return <Nights now={now} characters={building.characters} />
+  if (DEMO) return <DemoOver now={now} building={building} />
   return (
     <section aria-labelledby="now">
       <h2 id="now" className="text-3xl">Give them something to talk about</h2>
@@ -127,6 +133,20 @@ function Today({ now, building }: { now: Case | null; building: Building }) {
         {now && <button className="act" onClick={() => go('/reveal/end')}>See what happened last time</button>}
       </div>
       <p className="mt-2">Or just visit someone. Pick a window.</p>
+    </section>
+  )
+}
+
+function DemoOver({ now, building }: { now: Case | null; building: Building }) {
+  const accused = now?.accusation
+  return (
+    <section aria-labelledby="now">
+      <h2 id="now" className="text-3xl">This case is over</h2>
+      {accused && <p className="mt-2">You accused {nameOf(building.characters, accused.character_id)}, and you were {accused.correct ? 'right' : 'wrong'}.</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button className="act act-main" onClick={() => go('/reveal/end')}>See what really happened</button>
+        <Again />
+      </div>
     </section>
   )
 }
@@ -140,6 +160,7 @@ function Nights({ now, characters }: { now: Case; characters: Character[] }) {
   const over = now.night >= now.last_night
   const few = 2 - now.told.length
   const news = now.news.map((id) => nameOf(characters, id))
+  const heard = now.heard.filter((h) => h.night === now.night).map((h) => nameOf(characters, h.character_id)) // this morning
   const { reset } = pass
   useEffect(() => reset(), [reset, now.state, now.night]) // an old problem says nothing about the new day
   useEffect(() => {
@@ -151,10 +172,11 @@ function Nights({ now, characters }: { now: Case; characters: Character[] }) {
       <p role="status" className="mt-2">
         {waiting ? 'The night is passing. Someone may be talking.'
           : few > 0 ? `Tell ${few === 2 ? '2 or 3 neighbours' : '1 or 2 more neighbours'}. Pick a window, then “Tell a secret”.`
+          : DEMO && now.night === 0 ? `Pick a window to read how ${names(now.told.map((t) => nameOf(characters, t.character_id)))} took the secret. Then let the first night pass.`
           : now.night === 0 ? (now.told.length < 3 ? 'You can tell one more, or let the first night pass.' : 'Now let the first night pass.')
           : news.length ? `${news.join(' and ')} ${news.length > 1 ? 'have' : 'has'} something new to say. Visit ${news.length > 1 ? 'them' : 'the lit window'}.`
           : over ? 'All 5 nights have passed. Time to accuse someone.'
-          : 'Nobody has anything new to say this morning.'}
+          : `${heard.length ? `You have heard ${names(heard)}. Nobody else has` : 'Nobody has'} anything new to say about the secret this morning.${now.unread?.length ? ' You can still read what else was said.' : ''}`}
       </p>
       {!over && (
         <Act className="act act-main mt-3" onClick={() => pass.mutate(undefined)} waiting={waiting} disabled={few > 0}>
@@ -166,8 +188,19 @@ function Nights({ now, characters }: { now: Case; characters: Character[] }) {
   )
 }
 
+/** Only in the demo: the rules that the visitor needs to solve it. */
+export const DemoRules = () => (
+  <ul className="mt-1 max-w-[32rem] list-disc space-y-1 pl-5">
+    <li>Each night, neighbours visit each other. One of them may pass your secret on, and a detail can change on the way.</li>
+    <li>Whoever has heard it has a lit window the next morning, and mentions it in the version they heard.</li>
+    <li>You can ask one neighbour if they told anyone. Whoever told will dodge the question or lie.</li>
+    <li>You get one accusation: who told first?</li>
+  </ul>
+)
+
 /** What you know so far, and what you can still do. */
 function Notes({ now, characters }: { now: Case | null; characters: Character[] }) {
+  if (DEMO && !running(now)) return null
   if (!running(now)) {
     return (
       <section aria-labelledby="how">
@@ -175,7 +208,7 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
         <ol className="mt-1 list-decimal space-y-1 pl-5">
           <li>Make up a secret. Tell it to 2 or 3 neighbours, each in a slightly different version.</li>
           <li>Let up to 5 nights pass. Someone will not keep it to themselves.</li>
-          <li>Someone will mention it, in the version they heard. Work out who told first.</li>
+          <li>Whoever has heard it has a lit window the next morning, and mentions it in the version they heard. Work out who told first.</li>
         </ol>
       </section>
     )
@@ -205,20 +238,30 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
         <p>{now.asked ? `You asked ${nameOf(characters, now.asked.character_id)} if they told anyone, after night ${now.asked.night}.`
           : now.night === 0 ? 'Not used yet. After the first night, you can ask one neighbour if they told anyone.'
           : 'Not used yet. Visit one neighbour, and press “Ask if they told anyone”.'}</p>
+        {!now.asked && <p className="mt-1">Whoever told will dodge it or lie.{!DEMO && ' If you only type the question, everyone refuses to answer, whether they told or not.'}</p>}
       </section>
       <section>
         <h3>Who told first?</h3>
-        <p>{now.can_accuse ? 'You get one try. A detail can change on its way, so the version you hear is a clue and not proof.' : 'You can accuse someone as soon as one neighbour hints that they heard it.'}</p>
+        <p>{now.can_accuse ? 'It was one of the neighbours you told. You get one try. A detail can change on its way, so the version you hear is a clue and not proof.' : 'You can accuse someone as soon as one neighbour hints that they heard it.'}</p>
         <div className="mt-2 flex flex-wrap items-start gap-2">
           <button className="act" onClick={() => go('/accuse')} disabled={!now.can_accuse || now.state === 'night'}>Accuse someone</button>
-          {now.state !== 'night' && <EndCase onEnded={() => go('/reveal')} />}
+          {!DEMO && now.state !== 'night' && <EndCase onEnded={() => go('/reveal')} />}
         </div>
       </section>
+      {DEMO && <details><summary className="quiet font-bold">How it works</summary><DemoRules /></details>}
     </>
   )
 }
 
 function Housekeeping() {
+  if (DEMO) {
+    return (
+      <footer className="space-y-1 border-t-2 border-current pt-3">
+        <Again look="quiet alone" sure />
+        <p className="text-[0.95rem]">Everyone here is an AI character. This is a recording: you cannot type, and nothing you do leaves your browser.</p>
+      </footer>
+    )
+  }
   const client = useQueryClient()
   const remove = useMutation({ mutationFn: () => api('DELETE', '/me'), onSuccess: () => { go('/deleted'); client.resetQueries() } })
   return (

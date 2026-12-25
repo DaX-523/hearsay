@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { ApiError, api, type Building, type Case, listen } from './api'
+import { DEMO } from './mode'
 import { go, useRoute } from './route'
 import { AccuseScreen } from './screens/Accuse'
 import { BuildingScreen } from './screens/Building'
@@ -14,6 +15,16 @@ import { NotebookScreen } from './screens/Notebook'
 import { RevealScreen } from './screens/Reveal'
 
 export function App() {
+  if (!DEMO) return <Screens />
+  return (
+    <>
+      <p className="recorded-label">Recorded case</p>
+      <Screens />
+    </>
+  )
+}
+
+function Screens() {
   const building = useQuery({ queryKey: ['building'], queryFn: () => api<Building>('GET', '/building') })
   const theCase = useQuery({ queryKey: ['case'], queryFn: () => api<Case | null>('GET', '/case'), enabled: building.isSuccess })
   const [screen, id] = useRoute()
@@ -36,10 +47,10 @@ export function App() {
   if (screen === 'flat' && person) return <FlatScreen key={person.id} character={person} {...props} />
   if (screen === 'courtyard') return <CourtyardScreen {...props} />
   if (screen === 'notebook') return <NotebookScreen {...props} open={person} />
-  if (screen === 'new') return <NewCaseScreen />
+  if (!DEMO && screen === 'new') return <NewCaseScreen />
   if (screen === 'accuse') return <AccuseScreen {...props} />
   if (screen === 'reveal') return <RevealScreen {...props} seen={id === 'end'} />
-  if (screen === 'cast') return <CastScreen key={id ?? 'all'} who={id} />
+  if (!DEMO && screen === 'cast') return <CastScreen key={id ?? 'all'} who={id} />
   return <BuildingScreen {...props} />
 }
 

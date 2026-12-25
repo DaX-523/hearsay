@@ -12,6 +12,9 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false, refe
 const state = new URLSearchParams(location.search).get('recorded')
 if (import.meta.env.DEV && state) await import('./recorded').then(({ start }) => start(state))
 
+// The public demo has no server at all.
+if (import.meta.env.MODE === 'demo') await import('./demo').then(({ start }) => start())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={client}>

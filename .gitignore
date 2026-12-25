@@ -10,3 +10,5 @@ node_modules/
 web/dist/
 .DS_Store
 *.log
+demo/.recording.json
+demo/site/

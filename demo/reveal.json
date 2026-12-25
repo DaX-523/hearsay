@@ -1,0 +1,346 @@
+{
+ "first": 1,
+ "nights": [
+  {
+   "night": 1,
+   "visits": [
+    {
+     "guest_id": 2,
+     "host_id": 3,
+     "lines": [
+      {
+       "character_id": 2,
+       "text": "Two more envelopes for 2C today. Who is 2C? I brought you a roll."
+      },
+      {
+       "character_id": 3,
+       "text": "There is no 2C. Each floor has an A and a B, and that is the whole alphabet here."
+      },
+      {
+       "character_id": 2,
+       "text": "So who's sending it? And while I'm asking, I have a second roll if you want it."
+      },
+      {
+       "character_id": 3,
+       "text": "Someone who has never stood on this landing. The post comes anyway, and no one claims it."
+      },
+      {
+       "character_id": 2,
+       "text": "Then I'll keep stacking it on the sill until it stops. Look at the postmark, though, it's from the same town as ours."
+      },
+      {
+       "character_id": 3,
+       "text": "I noticed that too. You say it as though it explains something, and it very nearly does."
+      }
+     ],
+     "telling": null
+    },
+    {
+     "guest_id": 5,
+     "host_id": 4,
+     "lines": [
+      {
+       "character_id": 5,
+       "text": "Did you know Kessler's opens at six? Doesn't the whole building smell of bread by five?"
+      },
+      {
+       "character_id": 4,
+       "text": "I know. I come off shift at seven, so I smell it through the window."
+      },
+      {
+       "character_id": 5,
+       "text": "Isn't that the best part of a night shift? Wouldn't you say the fresh bread is the reward?"
+      },
+      {
+       "character_id": 4,
+       "text": "The reward is my bed. The bread is a close second."
+      },
+      {
+       "character_id": 5,
+       "text": "Would you bet on it? Is the bread really second?"
+      },
+      {
+       "character_id": 4,
+       "text": "Go to sleep, Arno. Whatever card you're holding can wait till morning."
+      }
+     ],
+     "telling": null
+    }
+   ]
+  },
+  {
+   "night": 2,
+   "visits": [
+    {
+     "guest_id": 2,
+     "host_id": 3,
+     "lines": [
+      {
+       "character_id": 2,
+       "text": "I brought you a lemon bun, still warm, and don't argue."
+      },
+      {
+       "character_id": 3,
+       "text": "I don't argue."
+      },
+      {
+       "character_id": 2,
+       "text": "The fig tree in the courtyard, somebody's been watering it without telling anybody, and the argument's gone all winter."
+      },
+      {
+       "character_id": 3,
+       "text": "It's one bench and one tree, and half the building has an opinion about the soil."
+      },
+      {
+       "character_id": 2,
+       "text": "I'm not saying who, I'm saying the leaves are looking better and nobody's owning up to it."
+      },
+      {
+       "character_id": 3,
+       "text": "Eat the bun, Bram. It's going quiet."
+      }
+     ],
+     "telling": null
+    },
+    {
+     "guest_id": 4,
+     "host_id": 1,
+     "lines": [
+      {
+       "character_id": 4,
+       "text": "Lift's still dead. I walked up from the ground floor with my shoes in my hand."
+      },
+      {
+       "character_id": 1,
+       "text": "Out since March. The landlord's had three reminders and done nothing with any of them."
+      },
+      {
+       "character_id": 4,
+       "text": "Three reminders and a broken lift. He's consistent, I'll give him that."
+      },
+      {
+       "character_id": 1,
+       "text": "2B stopped me on the landing tonight, going at the floor with their shoes. Said they are entering the talent show as a tap dancer."
+      },
+      {
+       "character_id": 4,
+       "text": "Good for them. I'll be asleep by the time it matters."
+      },
+      {
+       "character_id": 1,
+       "text": "I shouldn't be telling you that, it's none of my business. Keys are on the hook, mind the stair light."
+      }
+     ],
+     "telling": {
+      "from": 1,
+      "to": 4,
+      "value": "tap dancer",
+      "changed": false
+     }
+    }
+   ]
+  },
+  {
+   "night": 3,
+   "visits": [
+    {
+     "guest_id": 2,
+     "host_id": 1,
+     "lines": [
+      {
+       "character_id": 2,
+       "text": "Four in the morning, every morning, I counted it off against my mixer timer. It's the boiler, I'd put my rent on it."
+      },
+      {
+       "character_id": 1,
+       "text": "I stood down there Tuesday with a torch and heard it myself, three knocks and a pause, then two more. I checked the pressure gauge and the valve, and both were fine."
+      },
+      {
+       "character_id": 2,
+       "text": "So nobody's touched the thing since—what, March? I'll have a look; I'm up at that hour anyway. Here, take this, day-old but good."
+      },
+      {
+       "character_id": 1,
+       "text": "It's none of my business, that boiler, and no, I'm not calling anyone out over a knock. I'll leave the printout on your door so you can see the readings for yourself."
+      },
+      {
+       "character_id": 2,
+       "text": "It's my business if it's waking the whole house, really. You're a marvel, all the same."
+      }
+     ],
+     "telling": null
+    },
+    {
+     "guest_id": 5,
+     "host_id": 4,
+     "lines": [
+      {
+       "character_id": 5,
+       "text": "Did you know the piano in the hall has a secret? Pick a card and I'll show you."
+      },
+      {
+       "character_id": 4,
+       "text": "Arno, I've been on my feet all night. Just tell me about the piano."
+      },
+      {
+       "character_id": 5,
+       "text": "Why is it a secret, if Odile's the only one who plays it?"
+      },
+      {
+       "character_id": 4,
+       "text": "She's the only one allowed to touch it, is the thing. Nobody else plays a note, not even on the lid."
+      },
+      {
+       "character_id": 5,
+       "text": "So what happens if someone does? Is that the card you picked?"
+      },
+      {
+       "character_id": 4,
+       "text": "You don't want to find out. Anyway, drink your tea and let me get some sleep."
+      }
+     ],
+     "telling": null
+    }
+   ]
+  },
+  {
+   "night": 4,
+   "visits": [
+    {
+     "guest_id": 1,
+     "host_id": 4,
+     "lines": [
+      {
+       "character_id": 1,
+       "text": "I was up on the roof fixing the gutter. Two floors up, past your place."
+      },
+      {
+       "character_id": 4,
+       "text": "And was Arno up there practising?"
+      },
+      {
+       "character_id": 1,
+       "text": "He was. Dry enough for it, so he's been at it half the evening."
+      },
+      {
+       "character_id": 4,
+       "text": "Good. He's got a recital coming that he never stops mentioning."
+      },
+      {
+       "character_id": 1,
+       "text": "Mister Nibs was sitting on the parapet, watching him go. None of my business, of course."
+      },
+      {
+       "character_id": 4,
+       "text": "That dove has better taste than half my patients. Make sure you get some sleep."
+      }
+     ],
+     "telling": null
+    },
+    {
+     "guest_id": 2,
+     "host_id": 5,
+     "lines": [
+      {
+       "character_id": 2,
+       "text": "Tansy's on nights at St Brannock's, three on and four off, so I'll be baking for one."
+      },
+      {
+       "character_id": 5,
+       "text": "Why not ask her in for a midnight bun?"
+      },
+      {
+       "character_id": 2,
+       "text": "Wouldn't want to set the hospital on fire with my warmth. Say, 2B says they are entering the talent show as a sword swallower."
+      },
+      {
+       "character_id": 5,
+       "text": "Do they now? And what do you suppose the prize is?"
+      },
+      {
+       "character_id": 2,
+       "text": "Never thought about it. Sit down, I've got a loaf that needs eating."
+      },
+      {
+       "character_id": 5,
+       "text": "A loaf, or a lead pipe? Either way, why not a card first?"
+      }
+     ],
+     "telling": {
+      "from": 2,
+      "to": 5,
+      "value": "sword swallower",
+      "changed": false
+     }
+    }
+   ]
+  },
+  {
+   "night": 5,
+   "visits": [
+    {
+     "guest_id": 3,
+     "host_id": 4,
+     "lines": [
+      {
+       "character_id": 3,
+       "text": "A letter for flat 2C arrived again today. I checked the directory twice. There is no flat 2C."
+      },
+      {
+       "character_id": 4,
+       "text": "There is no 2C. Every floor has an A and a B, nothing more. Whoever invented C should be promoted to a desk."
+      },
+      {
+       "character_id": 3,
+       "text": "The postman insists it belongs one floor below me. He says it with great conviction, though his tone is flat."
+      },
+      {
+       "character_id": 4,
+       "text": "Conviction is cheap at four in the morning. I am tired enough to sign for almost anything."
+      },
+      {
+       "character_id": 3,
+       "text": "I have kept the envelopes. They are unopened, because I have some standards about other people's post."
+      },
+      {
+       "character_id": 4,
+       "text": "Leave them with me. I will return them to the sender and then sleep, which is my only hobby."
+      }
+     ],
+     "telling": null
+    },
+    {
+     "guest_id": 2,
+     "host_id": 1,
+     "lines": [
+      {
+       "character_id": 2,
+       "text": "Six o'clock, flat out, but the smell gets up the stairs by five. I saw your light under the door, so — bun? Still warm. Take two, I've got a tray going cold."
+      },
+      {
+       "character_id": 1,
+       "text": "I saw the van at half four, then the shutters, then the first lot out on the rack. None of my business, of course."
+      },
+      {
+       "character_id": 2,
+       "text": "Half four! That's the proofing, not me. By five it's all through the building — I had Mrs. Okonkwo on the stairs sniffing like a bloodhound. Here, that one's the seeded, don't let it go stale on you."
+      },
+      {
+       "character_id": 1,
+       "text": "I smelt it at ten past five, in the hallway, right at the second step. I'll take the seeded one, and I won't say a word about the hour."
+      },
+      {
+       "character_id": 2,
+       "text": "Ten past five, that's the second bake going in. You're good at this. Right, I'm off — six o'clock, and I've got to be awake for it."
+      },
+      {
+       "character_id": 1,
+       "text": "Get some sleep, then. And thank you — my door will smell of it till morning."
+      }
+     ],
+     "telling": null
+    }
+   ]
+  }
+ ]
+}

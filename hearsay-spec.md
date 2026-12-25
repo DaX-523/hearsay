@@ -150,7 +150,7 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 
 Nobody confesses, and **nobody ever names a wrong person.** Without this rule the case cannot be solved fairly.
 
-**If the user types that question instead**, every character refuses to answer, whether they told or not. It must sound like a refusal and not like a no, so "I don't carry tales" is wrong too. It gives nothing away and does not use up the straight question. Questions about who visited whom get the same non-answer.
+**If the user types that question instead**, every character refuses to answer, whether they told or not. It must sound like a refusal and not like a no, so "I don't carry tales" is wrong too. It gives nothing away and does not use up the straight question. Questions about who visited whom get the same non-answer. The home screen says that a typed question gets no answer from anyone, because a player could take the refusal for a dodge.
 
 **Ending.** The user gets one accusation, answering "Who told first?" It unlocks at the first hint, and they can wait until after night 5. There is exactly one right answer. Then show the reveal.
 
@@ -370,7 +370,7 @@ Every screen needs an empty, loading and error state. On a phone the building fi
 
 Milestones 1 to 5 are the product: 3.5 days. 6 and 7 are extras: 1 more day. Skip 7 first if time runs out.
 
-**Milestone 5, public demo.** A static site with no server and no keys. The visitor reads one real recorded case: the chats and the hints, but no visits before the accusation. The recording holds every character's answer to the straight question on each morning, because the answer changes once they have told someone. So the visitor can ask any one of them, once. Then they make an accusation and watch the reveal, with the visits. Label it "Recorded case". Check the recording for keys and private text before publishing.
+**Milestone 5, public demo.** A static site with no server and no keys. The visitor reads one real recorded case: the chats and the hints, but no visits before the accusation. The recording holds every character's answer to the straight question on each morning, because the answer changes once they have told someone. So the visitor can ask any one of them, once. Then they make an accusation and watch the reveal, with the visits. Label it "Recorded case". The ending is a file of its own that loads only after the accusation. Check the recording for keys and private text before publishing.
 
 **Milestone 6, voice.** Use LiveKit Agents with `LLMAdapter`, `stream_mode="custom"` and the turn graph, so the same secrecy rules apply on a call.
 - The adapter passes the whole call history. Use only the newest user message from it and build the rest from `view`.

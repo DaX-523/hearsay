@@ -1,3 +1,5 @@
+import { DEMO } from './mode'
+
 export type Character = { id: number; name: string; flat: string; curtain: string; about: string; traits: string[] }
 export type Resident = Omit<Character, 'traits'> & {
   samples: string[]
@@ -16,6 +18,8 @@ export type Message = {
   text: string
   created: string
   forgotten?: boolean
+  fresh?: boolean // only in the demo: new since the last visit
+  present?: number[] // only in the demo: who was in the courtyard
 }
 export type Memory = { id: number; text: string; updated: string; sources: Message[] }
 export type Notebook = { summary: string; summary_pending: boolean; memories: Memory[] }
@@ -39,6 +43,7 @@ export type Case = {
   asked: { character_id: number; night: number } | null
   heard: { character_id: number; night: number; text: string }[] // every hint so far, word for word
   news: number[] // people whose window is lit
+  unread?: number[] // only in the demo: who has recorded lines that the visitor has not read. 0 is the courtyard
   mornings: string[] // when each night was over
   can_accuse: boolean
   accusation: { character_id: number; correct: boolean } | null
@@ -64,9 +69,13 @@ export class ApiError extends Error {
 
 type Send = (method: string, path: string, body?: unknown) => Promise<unknown>
 let recorded: { send: Send } | undefined
-/** Only while building the screens: answers come from a recorded case and not from the server. */
+/** Answers come from a recorded case and not from the server: in the demo, and while building the screens. Returns a way
+ *  to say that something has happened. */
 export const playRecorded = (send: Send) => {
   recorded = { send }
+  return (kind: string) => {
+    for (const handle of [...handlers]) handle({ number: '', kind })
+  }
 }
 
 /** FastAPI sends a list when a field is wrong. Turn the first one into a sentence. */
@@ -94,7 +103,7 @@ export function api<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 async function ask<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (recorded) return recorded.send(method, path, body) as Promise<T>
+  if (DEMO || recorded) return recorded!.send(method, path, body) as Promise<T>
   const response = await fetch(`/api${path}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -137,7 +146,7 @@ function connect() {
 /** Live updates. Every screen shares one connection. */
 export function listen(onEvent: Handler): () => void {
   handlers.add(onEvent)
-  if (!socket && !recorded) connect()
+  if (!DEMO && !socket && !recorded) connect()
   return () => {
     handlers.delete(onEvent)
     // React may take a handler away and put it back at once, so wait a moment before hanging up.

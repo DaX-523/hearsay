@@ -381,6 +381,55 @@ no scene was changed.
 - The story and the impossible-knowledge evals ask the character directly. In the app, some of those messages would be
   stopped first, because they would spoil the game.
 
+## Milestone 5: the public demo
+
+One recorded case that anyone can solve in a browser, with no server and no key. It is built and tested on this computer.
+It is not published.
+
+### What was built
+
+| Part | Where | What it does |
+|---|---|---|
+| The recorder | `demo/record.py`, `make record` | Plays a case step by step through the app's own addresses, in a database of its own, and writes it down |
+| The recording | `demo/case.json`, `demo/reveal.json` | What was said, and the ending. Two files on purpose |
+| The stand-in for the server | `web/src/demo.ts` | Answers what the server would answer, from the recording. Remembers how far the visitor is |
+| The switch | `web/src/mode.ts`, `vite.config.ts` | `vite build --mode demo` puts the demo in `demo/site`. The real build has none of it |
+| Tests | `api/tests/test_demo.py`, `web/src/demo.test.ts` | Is the case fair, true to the rules, and free of private text? Does the demo keep the answer back? |
+| A robot visitor | `web/scripts/demo.mjs` | Plays the built site at both sizes, takes the pictures, and fails if the page asks for anything that is not its own |
+
+### Why it works this way
+
+**The same screens, another source.** Every screen gets its data through one function, `api()`. In the demo that function
+asks `demo.ts` and not a server. So there is no second set of screens that could drift away from the first.
+
+**What is real, and what was chosen.** DeepSeek wrote every line of the characters, and Haiku checked each one. The rules
+decided the nights. I chose three things: the secret, the player's lines, and the seed, so that the case is
+fair to solve. A test measures that: after the first hint, the right person is the best guess but not a sure one, and
+the right question makes it certain.
+
+**Why it was recorded twice.** In the first recording I typed "Have you told anyone?" to Bram, who had told nobody. He
+refused to answer, as everyone does. The first tester took that for a dodge and accused him. The eval had called the same
+kind of refusal a success, because it only asks if the words give something away. It did not ask what a player makes of
+them. So the case was recorded again without that question, and the home screen now says that a typed question gets no
+answer from anyone.
+
+**Everyone's answer is recorded, for each morning.** The visitor may ask any one of five people on any of five mornings,
+and the answer changes once somebody has told. So the recorder asked all five each morning, through the same graph as in
+the app, and then removed the question again. That is 25 answers, and the visitor hears one.
+
+**The ending is a file of its own.** The page loads `reveal.json` only after the accusation, and `case.json` does not say
+who visited whom. A test looks for that. Somebody who opens the files on purpose can still read the ending. A site without
+a server cannot prevent it.
+
+**No request leaves the site.** The page tells the browser to refuse every address but its own (a Content Security Policy).
+The robot visitor checks it as well.
+
+### Known limits
+
+- It is one case. Whoever has solved it knows the answer.
+- The visitor reads, and cannot type. The talk is what the recorded player said.
+- The first screen asks for the age, but nobody checks it, as in the app.
+
 ## Models
 
 DeepSeek writes the lines and Haiku does every check. `WRITER=haiku` lets Haiku write too. DeepSeek became the default
