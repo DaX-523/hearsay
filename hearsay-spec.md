@@ -203,10 +203,12 @@ Log every blocked line. The count goes in the eval report.
 **One reply (`graphs/turn.py`):**
 
 ```
-load view -> recall memories -> write -> check -> say -> save
+load view -> recall memories -> write -> check -> wait -> say -> save
                                   ^        |
                                   +--------+  at most 2 rewrites
 ```
+
+The safety check on the user's message, the choice of who answers, and the first draft all run at the same time. `wait` stands right before `say`: nothing is shown or saved until the message is allowed. If it is not, the draft is thrown away. Code still catches the clear cases of distress and age before any draft starts.
 
 `write` keeps its text in graph state. Only `say` sends text out, with LangGraph's stream writer, one sentence at a time. A blocked draft therefore never reaches the user. I tried this pattern with LiveKit's `LLMAdapter` in `custom` stream mode and a fake model: the blocked draft was not passed on. Voice and Telegram use this same graph.
 

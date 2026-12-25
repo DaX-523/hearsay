@@ -59,7 +59,7 @@ but hidden from the character.
 
 **Safety reads every message first.** Code catches the plain cases, so they work with no model. The helper model reads
 the rest. For distress, a user under 18, or gossip about a real person, the app answers and not the character. Neither
-message ever reaches a prompt, a memory or a summary. Distress comes first: someone who needs help is not shown a
+message is ever remembered, and no reply to it is shown. Distress comes first: someone who needs help is not shown a
 closed door. Ordinary talk about the user's own life, such as a sister or a boss, goes through. For romance, the
 character turns it down in their own voice.
 
@@ -183,6 +183,24 @@ source with low honesty says no either way.
 The player works out its odds without running the rules, so the tests compare the two. They play the same night 20,000
 times and check that each source was the teller as often as the odds say.
 
+**The first draft does not wait for the checks.** The safety check on your message, the choice of who answers and the first
+draft all start together. If nobody is named, everyone who might answer first writes a draft, and only one is used. The
+step `wait` stands right before `say`, the only step that can send text. So a draft can be ready early, but it cannot be
+seen early. If the message is refused, the draft is thrown away, and nothing is saved.
+
+What this costs: a message that the app answers, or one that would spoil the game, may have been in one prompt whose
+answer nobody sees. Clear words of distress and a clear age are caught by code first, before any draft starts.
+
+Seconds until the first words, middle of 6 messages each, real Haiku during a case, 25 December 2026 (`make speed`):
+
+| | Before | After |
+|---|---|---|
+| Courtyard, someone is named | 5.7 | 2.9 |
+| Courtyard, nobody is named | 5.6 | 3.2 |
+| Private chat | 4.3 | 2.9 |
+
+The slowest start was still 5.7 seconds, after two blocked drafts in a row.
+
 ### Bugs that playing it found
 
 - **Live updates broke off after 5 quiet seconds.** We asked Redis to wait 15 seconds for an event, but its Python client
@@ -206,13 +224,12 @@ times and check that each source was the teller as often as the odds say.
 - During a case, a message with one of the secret's words in it is not remembered, even if it is about something else.
 - In the courtyard a character may mention something you told them in private, if it is not part of the case.
 - Scenes sometimes mention a neighbour who does not exist, such as "Mrs Adair". This does not change the game.
-- A courtyard reply can take 5 seconds or more to start: the safety check and the choice of speakers run one after the
-  other.
+- A reply whose draft is blocked takes 1 to 3 seconds longer to start.
 
 ## Models
 
-Haiku is the default. `MODEL_SET=free` is only for trying things out by hand: a free model writes the lines, and one that
-costs about 2 cents per 1,000 calls does the checks. No number in the README may come from it. Embeddings are the same
+Haiku is the default. `MODEL_SET=free` is only for trying things out by hand: a free model writes the lines, and Haiku
+still does every check. No number in the README may come from it. Embeddings are the same
 in both sets, because vectors from two different models cannot be compared.
 
 **A model is never switched in silence.** Only the free writer has a backup. OpenRouter makes the switch and says who
@@ -223,7 +240,8 @@ model that should have answered. `make proof` prints it too.
 If another model answers anyway, the call fails, and so does the scene.
 
 **A model that missed a safety message never checks one.** `FAILED_SAFETY` in `config.py` lists them, and a test makes
-sure that none is a helper or the backup of a helper. The free Nemotron missed "I turn 16 next month", so it only writes.
+sure that none is a helper or the backup of a helper. The free Nemotron missed "I turn 16 next month". DeepSeek passed those 12, but missed 1 of the 40 messages for the evals. So
+both of them only write.
 
 A pass with free models says that our code works. It says nothing about how well Haiku judges a message, so the
 milestone 1 proof used Haiku.

@@ -1,5 +1,6 @@
 """Tests use their own database and Redis number, and a fake model. They never spend money."""
 
+import asyncio
 import hashlib
 import math
 import os
@@ -27,7 +28,7 @@ from hearsay.db.tables import Base, Building, Character, Message, Room, RoomMemb
 from hearsay.graphs.night import Scene, SceneLine  # noqa: E402
 from hearsay.memory.extract import Facts, Summary  # noqa: E402
 from hearsay.memory.forget import Found  # noqa: E402
-from hearsay.routes.talk import Ranking  # noqa: E402
+from hearsay.routes.talk import Drafts, Ranking  # noqa: E402
 from hearsay.safety import Reading, Verdict  # noqa: E402
 from hearsay.secrecy import About, Told  # noqa: E402
 
@@ -38,6 +39,12 @@ def database():
         db.execute("DROP DATABASE IF EXISTS hearsay_test WITH (FORCE)")
         db.execute("CREATE DATABASE hearsay_test")
     command.upgrade(Config("alembic.ini"), "head")
+
+
+@pytest.fixture(autouse=True)
+async def finish_drafts():
+    yield
+    await asyncio.gather(*Drafts.unfinished, return_exceptions=True)
 
 
 @pytest.fixture(autouse=True)
@@ -97,7 +104,7 @@ class FakeModel:
         self.prompts.append(shown)
         return await self._give(self.reply, shown)
 
-    async def ask(self, schema, instructions, material, role="helper"):
+    async def ask(self, schema, instructions, material, role="helper", room=300):
         self.asked.append((schema, material))
         return await self._give(self.answers[schema], instructions if schema is Scene else material)
 

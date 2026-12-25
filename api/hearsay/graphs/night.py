@@ -173,7 +173,7 @@ async def write_scene(state: OneVisit) -> Night:
     for _ in range(TRIES):
         again = f"\n\nThe last draft was not used, because {problem}." if problem else ""
         try:
-            draft = await models.ask(Scene, ask, "Write the scene." + again, role="writer")
+            draft = await models.ask(Scene, ask, "Write the scene." + again, role="writer", room=1000)
             whole = "\n".join(line.text for line in draft.lines)
             problem = _problem_with(draft, teller, version, secret)
             if problem is None and await secrecy.gives_away(whole, secret, version):

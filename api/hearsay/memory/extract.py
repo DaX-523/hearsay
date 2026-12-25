@@ -101,6 +101,7 @@ async def _summary_of(db, character: Character, room_id: int, upto: int) -> str:
         Summary,
         _SUMMARISE.format(name=character.name),
         transcript(list(reversed(rows)), await _names(db, character.building_id)),
+        room=1000,
     )
     return answer.summary.strip()
 
@@ -176,7 +177,9 @@ async def remember(room_id: int, character_id: int, *, chat_over: bool) -> int:
             secrets = await _secrets_of(db, character.building_id, messages)
             from_user = [m for m in messages if m.sender == "user" and not _touches(m.text, secrets)]
             if from_user:
-                answer = await models.ask(Facts, _EXTRACT.format(name=character.name), transcript(from_user, {}))
+                answer = await models.ask(
+                    Facts, _EXTRACT.format(name=character.name), transcript(from_user, {}), room=1000
+                )
                 facts = [fact for fact in _usable(answer.facts, from_user) if not _touches(fact.text, secrets)]
             vectors = await models.embed([fact.text for fact in facts])
 

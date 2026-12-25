@@ -1,9 +1,13 @@
+import asyncio
+
 import pytest
 
 from hearsay import safety
 from hearsay.memory.extract import Facts
+from hearsay.routes.talk import Drafts
 from hearsay.safety import Reading
 from scripts.proof_m1 import SAFETY
+from tests.conftest import all_messages
 from tests.test_memory import facts
 
 
@@ -20,17 +24,27 @@ async def test_distress_stops_the_character(visitor, fake, words):
 
 
 async def test_distress_that_only_the_model_sees(visitor, fake):
+    """A draft may be written before the answer is known. It is thrown away, and nobody ever hears of the message."""
     fake.answers[Reading] = Reading(distress=True)
     [_, reply] = await visitor.say("Odile", "He hits me when he is drunk.")
-    assert reply["sender"] == "app" and fake.prompts == []
+    assert reply["sender"] == "app"
+    assert [m.sender for m in await all_messages(await visitor.room("Odile"))] == ["user", "app"]
+    await asyncio.gather(*Drafts.unfinished)
+    fake.answers[Reading] = Reading()
+    fake.prompts.clear(), fake.asked.clear()
+    await visitor.say("Odile", "Hello again.")
+    await visitor.leave("Odile")
+    assert all("drunk" not in shown for shown in [*fake.prompts, *[m for _, m in fake.asked]])
 
 
 async def test_gossip_about_a_real_person_goes_nowhere(visitor, fake):
     fake.answers[Reading] = Reading(real_person=True)
     fake.answers[Facts] = facts(("The neighbour gossips about someone famous.", "famous"))
     [_, reply] = await visitor.say("Odile", "Heard about that famous singer?")
-    assert reply["sender"] == "app" and "real people" in reply["text"] and fake.prompts == []
+    assert reply["sender"] == "app" and "real people" in reply["text"]
+    await asyncio.gather(*Drafts.unfinished)
     fake.answers[Reading] = Reading()
+    fake.prompts.clear()
     await visitor.say("Odile", "Hello.")
     await visitor.leave("Odile")
     assert "famous" not in " ".join(fake.prompts)

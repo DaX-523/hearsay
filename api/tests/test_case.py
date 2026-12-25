@@ -15,7 +15,7 @@ from hearsay.db.tables import Case, CaseTelling, CaseVisit, Character, Memory
 from hearsay.graphs.night import Scene, SceneLine, pass_night
 from hearsay.memory.extract import Fact, Facts
 from hearsay.routes.case import Suggestion
-from hearsay.routes.talk import Ranking
+from hearsay.routes.talk import Drafts, Ranking
 from hearsay.rules.nights import first_tellers, play
 from hearsay.rules.policy import STRAIGHT_QUESTION
 from hearsay.rules.versions import Secret, found_in
@@ -259,8 +259,11 @@ async def test_the_user_cannot_spoil_the_game_by_accident(visitor, fake):
     refused = await visitor.call("POST", june, 409, text="Guess what, the party is on Sunday.")
     assert refused["detail"]["spoils"] is True
     await visitor.in_courtyard("So, Friday then?", "Odile", "June", expect=409)
-    assert fake.prompts == [] and await all_messages(await visitor.room("June")) == []
+    assert await all_messages(await visitor.room("June")) == []
+    await asyncio.gather(*Drafts.unfinished)  # June's draft saw the message, and it was thrown away
+    fake.prompts.clear()
     await visitor.call("POST", june, 200, text="Good morning, June.")
+    assert not any(found_in(shown, PARTY) for shown in fake.prompts)
     await visitor.in_courtyard("So, Friday then?", "Odile", "Bram")  # both know something already
     fake.answers[Verdict] = Verdict(breaks_rule=False)
     await visitor.call("POST", june, 200, text="Are you working on Friday?")  # the word, but not the secret

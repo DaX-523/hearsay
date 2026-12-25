@@ -1,5 +1,6 @@
 """What happens when the user says something, in a flat or in the courtyard."""
 
+import asyncio
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -73,27 +74,70 @@ async def _answer_as_app(user: User, place: Place, text: str, reply: str, readin
     ]
 
 
-async def _reply(user_id: uuid.UUID, place: Place, who: int, reading: safety.Reading, straight: bool) -> Message | None:
+async def _reply(
+    user_id: uuid.UUID,
+    place: Place,
+    who: int,
+    reading: safety.Reading | None = None,
+    straight: bool = False,
+    said: str = "",
+    allowed: asyncio.Future | None = None,
+) -> Message | None:
+    """One character answers. With `allowed`, the draft is written ahead and waits for it before anything is said."""
     message_id = None
     state = {
         "room_id": place.room_id,
         "character_id": who,
-        "reading": reading,
+        "reading": reading or safety.Reading(),
         "others": [other for other in place.ids if other != who],
         "straight_question": straight,
+        "said": said,
+        "allowed": allowed,
     }
-    await events.publish(user_id, "typing", place=place.kind, character_id=who)
     async for mode, chunk in turn.astream(state, stream_mode=["custom", "updates"]):
         if mode == "custom":
             await events.publish(user_id, "sentence", place=place.kind, character_id=who, text=chunk)
         elif "save" in chunk:
             message_id = chunk["save"]["message_id"]
+        elif "wait" in chunk and chunk["wait"]["stop"]:
+            return None
     async with Session() as db:
         message = await db.get(Message, message_id) if message_id else None
     await events.publish(
         user_id, "message_done", place=place.kind, character_id=who, message_id=message.id if message else None
     )
     return message
+
+
+class Drafts:
+    """First replies, written while the message is still being checked. Only one of them is ever said."""
+
+    unfinished: set[asyncio.Task] = set()  # a call that has started is paid for, so it runs to its end and is counted
+
+    def __init__(self, user_id: uuid.UUID, place: Place, people: Sequence[int], said: str):
+        self.doors = {who: asyncio.get_running_loop().create_future() for who in people}
+        self.tasks = {
+            who: asyncio.create_task(_reply(user_id, place, who, said=said, allowed=door))
+            for who, door in self.doors.items()
+        }
+
+    def let_only(self, who: int, reading: safety.Reading) -> asyncio.Task | None:
+        """This one may speak. Returns its reply, or None if nobody wrote a draft for this person."""
+        if door := self.doors.pop(who, None):
+            door.set_result(reading)
+        return self.tasks.pop(who, None)
+
+    def drop(self) -> None:
+        for door in self.doors.values():
+            door.set_result(None)
+        for task in self.tasks.values():
+            self.unfinished.add(task)
+            task.add_done_callback(self._finished)
+
+    def _finished(self, task: asyncio.Task) -> None:
+        self.unfinished.discard(task)
+        if not task.cancelled():
+            task.exception()  # nobody waits for this draft, so its problem is nobody's problem
 
 
 async def _line_before(place: Place) -> Message | None:
@@ -106,17 +150,27 @@ async def _line_before(place: Place) -> Message | None:
         )
 
 
-async def _speakers(place: Place, text: str, before: Message | None) -> list[int]:
+async def _speakers(place: Place, text: str, before: Message | None, named: Sequence[int]) -> list[int]:
     if place.kind == "private":
         return place.ids
     names = {character.id: character.name for character in place.present}
-    named = named_in(text, names)
     people = "\n".join(f"- {c.name}. {c.about}" for c in place.present if c.id not in named)
     ranked = []
     if people:
         answer = await models.ask(Ranking, _RANK, f"People:\n{people}\n\nMessage: {text}")
         ranked = [who for name in answer.names for who in named_in(name, names)]
     return who_answers(place.ids, named, ranked, last_speaker=before.character_id if before else None)
+
+
+def _who_may_be_first(place: Place, before: Message | None, named: Sequence[int]) -> list[int]:
+    """If the message names someone, they answer first. If not, it is almost always anyone but the last speaker."""
+    if place.kind == "private" or named:
+        return [*named, *place.ids][:1]
+    return [who for who in place.ids if not before or who != before.character_id]
+
+
+async def _spoils(place: Place, text: str, case: CaseNow | None) -> bool:
+    return bool(case) and await secrecy.tells_someone_new(text, case.secret, place.ids, case.knows)
 
 
 def _refuse_to_spoil(case: CaseNow, place: Place) -> HTTPException:
@@ -178,20 +232,31 @@ async def talk(
     await events.open_stream(user.id)
     if not await events.lock_room(user.id, place.room_id):
         raise HTTPException(409, "They are still answering.")
-    asked, answers = None, []
+    asked, answers, drafts = None, [], None
     try:
         async with Session() as db:
             case = await running_case(db, place.building_id)
         if case and case.state == "night":
             raise HTTPException(409, ASLEEP)
-        before, reading = await _line_before(place), safety.Reading()
+        reading, speakers = safety.Reading(), place.ids
         if typed:
-            reading = await safety.read_message(text, before.text if before else "")
+            if clear := safety.read_by_code(text):  # before anyone starts a draft
+                return await _answer_as_app(user, place, text, safety.app_reply(clear), clear)
+            before = await _line_before(place)
+            named = []
+            if place.kind == "courtyard":
+                named = named_in(text, {character.id: character.name for character in place.present})
+            # All at the same time. Nothing is saved or shown until the first two say that the message is fine.
+            drafts = Drafts(user.id, place, _who_may_be_first(place, before, named), text)
+            reading, spoils, speakers = await asyncio.gather(
+                safety.read_message(text, before.text if before else ""),
+                _spoils(place, text, case),
+                _speakers(place, text, before, named),
+            )
             if reply := safety.app_reply(reading):
                 return await _answer_as_app(user, place, text, reply, reading)
-            if case and await secrecy.tells_someone_new(text, case.secret, place.ids, case.knows):
+            if spoils:
                 raise _refuse_to_spoil(case, place)
-        speakers = await _speakers(place, text, before)
 
         if tell_version is not None:
             text = await _tell(place, tell_version)
@@ -200,7 +265,12 @@ async def talk(
         try:
             asked = await _add(place, "user", text)
             for who in speakers:
-                if answer := await _reply(user.id, place, who, reading, straight_question):
+                await events.publish(user.id, "typing", place=place.kind, character_id=who)
+                ahead = drafts.let_only(who, reading) if drafts else None
+                if drafts:
+                    drafts.drop()
+                    drafts = None
+                if answer := await (ahead or _reply(user.id, place, who, reading, straight_question)):
                     answers.append(answer)
         except Exception:
             if not answers:
@@ -217,6 +287,8 @@ async def talk(
     except models.ModelsUnavailable as error:
         raise HTTPException(503, str(error)) from error
     finally:
+        if drafts:
+            drafts.drop()
         await events.unlock_room(user.id, place.room_id)
     for who in place.ids:
         if await jobs.new_message_count(place.room_id, who) >= jobs.MANY_MESSAGES:

@@ -1,12 +1,16 @@
-"""One reply: load view -> recall -> write -> check -> say -> save.
+"""One reply: load view -> recall -> write -> check -> wait -> say -> save.
 
-`write` only puts its draft in the graph's state. `say` is the only node that sends text out, so a draft that
-`check` blocks never reaches the user. There is no checkpointer here on purpose: a saved state would keep a copy
-of the prompt, and "Forget this" could not reach it.
+`write` only puts its draft in the graph's state. `say` is the only node that sends text out, so a draft that `check`
+blocks never reaches the user. `wait` comes right before `say`: a draft may be written while the user's own message is
+still being checked, but nothing is said until that message is allowed.
+
+There is no checkpointer here on purpose: a saved state would keep a copy of the prompt, and "Forget this" could not
+reach it.
 """
 
 import logging
 import re
+from collections.abc import Awaitable
 from typing import TypedDict
 
 from langgraph.config import get_stream_writer
@@ -31,6 +35,10 @@ class Turn(TypedDict, total=False):
     reading: safety.Reading
     others: list[int]  # characters who are there too, in the courtyard
     straight_question: bool
+    said: str  # what the user just said, while it is not saved yet
+    allowed: Awaitable[safety.Reading | None] | None  # None in the end means: do not say this
+    stop: bool
+    again: bool
     case: CaseNow | None
     view: View
     draft: str
@@ -52,6 +60,7 @@ async def load_view(state: Turn) -> Turn:
             others=state.get("others", []),
             straight_question=state.get("straight_question", False),
             hint_can_wait=reading.asks_if_ai or reading.romantic_or_sexual,
+            said=state.get("said", ""),
         )
     return {"view": seen, "case": case, "rewrites": 0, "problem": None}
 
@@ -85,6 +94,16 @@ async def check(state: Turn) -> Turn:
         line = secrecy.fixed_line(seen.decision, case.secret, seen.safe_line) if case else seen.safe_line
         return {"problem": None, "draft": safety.safe_line(line, state["reading"])}
     return {"problem": problem, "rewrites": state["rewrites"] + 1}
+
+
+async def wait(state: Turn) -> Turn:
+    """The draft was written as if the message was ordinary. If it was not, write again and start from the view."""
+    if state.get("allowed") is None:
+        return {"stop": False, "again": False}
+    reading = await state["allowed"]
+    if reading is None:
+        return {"stop": True}
+    return {"allowed": None, "said": "", "reading": reading, "stop": False, "again": reading != state["reading"]}
 
 
 def sentences(text: str) -> list[str]:
@@ -130,6 +149,7 @@ def build():
         ("recall", recall_memories),
         ("write", write),
         ("check", check),
+        ("wait", wait),
         ("say", say),
         ("save", save),
     ]:
@@ -138,7 +158,10 @@ def build():
     graph.add_edge("load_view", "recall")
     graph.add_edge("recall", "write")
     graph.add_edge("write", "check")
-    graph.add_conditional_edges("check", lambda s: "write" if s["problem"] else "say", ["write", "say"])
+    graph.add_conditional_edges("check", lambda s: "write" if s["problem"] else "wait", ["write", "wait"])
+    graph.add_conditional_edges(
+        "wait", lambda s: END if s["stop"] else "load_view" if s["again"] else "say", [END, "load_view", "say"]
+    )
     graph.add_edge("say", "save")
     graph.add_edge("save", END)
     return graph.compile()

@@ -3,6 +3,7 @@
 A model is never switched in silence. When a backup answers, the log says so and `model_calls.backup_for` is set.
 """
 
+import asyncio
 import logging
 import re
 import time
@@ -22,6 +23,7 @@ from hearsay.db.tables import ModelCall
 EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"
 log = logging.getLogger("hearsay.models")
 _backups_allowed = True
+RETRY_AFTER = (0.5, 1, 2)  # seconds
 
 
 class ModelsUnavailable(Exception):
@@ -100,11 +102,27 @@ def _chat(role: str, max_tokens: int) -> ChatOpenRouter:
     )
 
 
+def _too_many_at_once(error: Exception) -> bool:
+    """An account with little credit may only have a little running at one time. OpenRouter counts the longest answer
+    that each running call could give."""
+    return getattr(error, "status_code", None) == 402 and "in-flight" in str(error)
+
+
 async def _invoke(role: str, build, messages: Sequence[BaseMessage]):
     await _before_call()  # before build(), which fails without a key
     started = time.perf_counter()
+    waits = iter(RETRY_AFTER)
     try:
-        result = await build().ainvoke(list(messages))
+        while True:
+            try:
+                result = await build().ainvoke(list(messages))
+                break
+            except Exception as error:
+                wait = next(waits, None) if _too_many_at_once(error) else None
+                if wait is None:
+                    raise
+                log.warning("too many calls at once, so the %s waits %s seconds", role, wait)
+                await asyncio.sleep(wait)
     except Exception as error:
         # The type is enough to debug with. The full error can hold the prompt, so it is not shown.
         raise ModelsUnavailable(f"The model did not answer ({type(error).__name__}). Please try again.") from error
@@ -129,11 +147,14 @@ async def write(messages: Sequence[BaseMessage], role: str = "writer") -> str:
     return reply.text.strip()
 
 
-async def ask[T: BaseModel](schema: type[T], instructions: str, material: str, role: str = "helper") -> T:
-    """One question, answered in a fixed shape. The writer uses it for night scenes."""
+async def ask[T: BaseModel](
+    schema: type[T], instructions: str, material: str, role: str = "helper", room: int = 300
+) -> T:
+    """One question, answered in a fixed shape. The writer uses it for night scenes. `room` is the longest answer in
+    tokens. Keep it small: OpenRouter sets that much money aside while the call runs."""
 
     def build():
-        return _chat(role, 1500).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
+        return _chat(role, room).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
 
     result = await _invoke(role, build, [SystemMessage(instructions), HumanMessage(material)])
     if result["parsed"] is None:

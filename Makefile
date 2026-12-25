@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 NODE = if [ -s "$$HOME/.nvm/nvm.sh" ]; then . "$$HOME/.nvm/nvm.sh" --no-use && nvm use --silent; fi
 
-.PHONY: setup up migrate dev api worker scheduler web test lint samples proof
+.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed
 
 setup: up          ## install everything and prepare the database
 	cd api && uv sync
@@ -42,3 +42,6 @@ samples:           ## 10 replies from each of 3 writers, saved to docs/ without 
 
 proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`)
 	cd api && uv run python -m scripts.proof_m1
+
+speed:             ## how long a reply takes to start, with real models (needs a key and `make dev`, costs about 2 cents)
+	cd api && uv run python -u -m scripts.time_replies

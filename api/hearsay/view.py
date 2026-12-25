@@ -71,8 +71,10 @@ async def view(
     others: Sequence[int] = (),
     straight_question: bool = False,
     hint_can_wait: bool = False,
+    said: str = "",
 ) -> View:
-    """`others` are the characters who are there too. The case brings the one instruction about the secret."""
+    """`others` are the characters who are there too. The case brings the one instruction about the secret. `said` is
+    what the user has just said, if it is not saved yet."""
     character = await db.get_one(Character, character_id)
     room = await db.get_one(Room, room_id)
     member = await db.get_one(RoomMember, (room_id, character_id))
@@ -95,6 +97,8 @@ async def view(
         )
         for m in reversed(rows)
     ]
+    if said:
+        lines.append(Line(0, True, said))
 
     friends = await db.execute(
         select(Character.name, Character.flat, Character.about, Closeness.value)

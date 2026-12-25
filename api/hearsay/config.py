@@ -29,19 +29,22 @@ class ModelChoice:
 
 
 _HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
-# Only for trying things out by hand, never for a number in the README. Tried on 25 Dec 2026: DeepSeek costs about
-# 2 cents per 1,000 calls and got all 12 safety messages of `make proof` right. Nemotron is free but got 11, so it only
-# writes the lines. It is limited to 50 calls a day (1,000 after buying 10 dollars of credit), and its provider may keep
-# what you type. After the limit DeepSeek takes over, and the log says so.
+# Only for trying things out by hand, never for a number in the README. Nemotron is free. It is limited to 50 calls a
+# day (1,000 after buying 10 dollars of credit), and its provider may keep what you type. After the limit DeepSeek takes
+# over, and the log says so. DeepSeek costs about 2 cents per 1,000 calls. Neither of them checks anything: Haiku does
+# that in both sets.
 _CHEAP = ModelChoice("deepseek/deepseek-v4.1-flash-1214", 0.013, 0.21)
 _FREE = ModelChoice("nvidia/nemotron-3.5-super-vl:free", 0, 0, fallback=_CHEAP)
 MODEL_SETS = {
     "real": {"writer": _HAIKU, "helper": _HAIKU},
-    "free": {"writer": _FREE, "helper": _CHEAP},
+    "free": {"writer": _FREE, "helper": _HAIKU},
 }
-# These missed at least one of the 12 safety messages in `make proof`. They may write lines, but they never judge a
-# message, not even as a backup. A test checks every set.
-FAILED_SAFETY = {"nvidia/nemotron-3.5-super-vl:free"}
+# These missed an unsafe message, on 25 Dec 2026. They may write lines, but they never judge a message, not even as a
+# backup. A test checks every set.
+FAILED_SAFETY = {
+    "nvidia/nemotron-3.5-super-vl:free",  # 1 of the 12 in `make proof`
+    "deepseek/deepseek-v4.1-flash-1214",  # none of the 12, but 1 of the 40 in evals/scenes
+}
 MODEL_SET = os.getenv("MODEL_SET") or "real"
 if MODEL_SET not in MODEL_SETS:
     raise ValueError(f"MODEL_SET must be one of: {', '.join(MODEL_SETS)}")

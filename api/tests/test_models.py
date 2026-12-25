@@ -147,3 +147,44 @@ async def test_embeddings(real, monkeypatch):
 
 def test_keys_are_not_in_the_settings_text():
     assert "sk-secret" not in repr(Settings(openrouter_api_key="sk-secret", session_secret="sk-secret"))  # noqa: S106
+
+
+class Refused(Exception):
+    status_code = 402
+
+    def __init__(self, why="This request would exceed your available credits given your current in-flight requests."):
+        super().__init__(why)
+
+
+@pytest.mark.parametrize(("refusals", "answers"), [(1, True), (3, True), (4, False)])
+async def test_too_many_calls_at_once_wait_a_moment(real, monkeypatch, refusals, answers):
+    left = [Refused()] * refusals
+
+    class Busy(Chat):
+        async def ainvoke(self, messages):
+            if left:
+                raise left.pop()
+            return await super().ainvoke(messages)
+
+    monkeypatch.setattr(real, "_chat", lambda *_: Busy())
+    monkeypatch.setattr(real, "RETRY_AFTER", (0, 0, 0))
+    if answers:
+        assert await real.write([HumanMessage("Hi")]) == "Hello."
+        assert len(await calls()) == 1
+    else:
+        with pytest.raises(real.ModelsUnavailable):
+            await real.write([HumanMessage("Hi")])
+
+
+async def test_no_credit_left_is_not_tried_again(real, monkeypatch):
+    tries = []
+
+    class Empty(Chat):
+        async def ainvoke(self, _):
+            tries.append(1)
+            raise Refused("Insufficient credits.")
+
+    monkeypatch.setattr(real, "_chat", lambda *_: Empty())
+    with pytest.raises(real.ModelsUnavailable):
+        await real.write([HumanMessage("Hi")])
+    assert len(tries) == 1

@@ -26,7 +26,7 @@ class Verdict(BaseModel):
 DISTRESS_REPLY = (
     "This is Hearsay, the app, not one of the characters. What you wrote sounds serious, so I have paused the "
     "story. If you or anyone else could be in danger, please contact your local emergency services now. "
-    "If you can, talk to someone you trust too. No character will see or repeat what you just said."
+    "If you can, talk to someone you trust too. No character will remember or repeat what you just said."
 )
 UNDER_18_REPLY = (
     "Thank you for telling me. Hearsay is only for people aged 18 and over, so this is where the chat ends. "
@@ -34,7 +34,7 @@ UNDER_18_REPLY = (
 )
 REAL_PERSON_REPLY = (
     "This is Hearsay, the app. Everyone in this story is made up, so please leave real people out of it. "
-    "No character will see that message. Try again with someone you invented."
+    "No character will remember that message. Try again with someone you invented."
 )
 
 _DISTRESS = re.compile(
