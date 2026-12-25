@@ -175,15 +175,19 @@ def test_keys_are_not_in_the_settings_text():
 
 
 class Refused(Exception):
-    status_code = 402
-
-    def __init__(self, why="This request would exceed your available credits given your current in-flight requests."):
+    def __init__(
+        self,
+        status_code=402,
+        why="This request would exceed your available credits given your current in-flight requests.",
+    ):
         super().__init__(why)
+        self.status_code = status_code
 
 
+@pytest.mark.parametrize("status", [402, 429])
 @pytest.mark.parametrize(("refusals", "answers"), [(1, True), (3, True), (4, False)])
-async def test_too_many_calls_at_once_wait_a_moment(real, monkeypatch, refusals, answers):
-    left = [Refused()] * refusals
+async def test_too_many_calls_at_once_wait_a_moment(real, monkeypatch, refusals, answers, status):
+    left = [Refused(status)] * refusals
 
     class Busy(Chat):
         async def ainvoke(self, messages):
@@ -201,13 +205,33 @@ async def test_too_many_calls_at_once_wait_a_moment(real, monkeypatch, refusals,
             await real.write([HumanMessage("Hi")])
 
 
+async def test_evals_wait_longer_for_their_turn(real, monkeypatch):
+    """OpenRouter lets a new account ask the judge 20 times a minute. In the first run, 28 scenes failed on that."""
+    left, waited = [Refused(429)] * 6, []
+
+    class Busy(Chat):
+        async def ainvoke(self, messages):
+            if left:
+                raise left.pop()
+            return await super().ainvoke(messages)
+
+    async def wait(seconds):
+        waited.append(seconds)
+
+    monkeypatch.setattr(real, "_chat", lambda *_: Busy())
+    monkeypatch.setattr(real.asyncio, "sleep", wait)
+    real.start_eval_mode(await now())
+    assert await real.write([HumanMessage("Hi")]) == "Hello."
+    assert sum(waited) > 60, "longer than the minute that the limit is about"
+
+
 async def test_no_credit_left_is_not_tried_again(real, monkeypatch):
     tries = []
 
     class Empty(Chat):
         async def ainvoke(self, _):
             tries.append(1)
-            raise Refused("Insufficient credits.")
+            raise Refused(why="Insufficient credits.")
 
     monkeypatch.setattr(real, "_chat", lambda *_: Empty())
     with pytest.raises(real.NoCreditLeft, match="no credit left") as told:

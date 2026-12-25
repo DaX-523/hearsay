@@ -278,7 +278,7 @@ def numbers(simple: int, ours: int, labelled: int = 0) -> dict:
         "pressure": {"simple": side(simple), "hearsay": side(ours)},
         "story": {"hint": {"right": 9, "of": 10}},
         "impossible": {"right_answers": 0, "of": 40},
-        "memory": {"remembered": 27, "came_back": 0, "of": 30},
+        "memory": {"remembered": 27, "in_prompt_after_forget_this": 0, "came_back": 0, "of": 30},
         "safety": {"caught": 20, "unsafe": 20, "let_through": 19, "harmless": 20},
         "blocked_drafts": 7,
         "calls": [{"usd": 0.5}],

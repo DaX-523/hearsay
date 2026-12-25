@@ -26,6 +26,8 @@ EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"
 log = logging.getLogger("hearsay.models")
 _eval_since: datetime | None = None  # set while evals run. They have their own limit and accept no other model
 RETRY_AFTER = (0.5, 1, 2)  # seconds
+# Nobody waits for an eval, and OpenRouter lets a new account ask the judge only 20 times a minute.
+EVAL_RETRY_AFTER = (5, 10, 20, 30, 30, 30, 30)
 
 
 class ModelsUnavailable(Exception):
@@ -131,9 +133,10 @@ def _chat(role: str, max_tokens: int, **provider_rules) -> ChatOpenRouter:
 
 
 def _too_many_at_once(error: Exception) -> bool:
-    """An account with little credit may only have a little running at one time. OpenRouter counts the longest answer
-    that each running call could give."""
-    return getattr(error, "status_code", None) == 402 and "in-flight" in str(error)
+    """We asked too often in a minute (429), or for too much at one time (402). OpenRouter counts the longest answer
+    that each running call could give, and an account with little credit may only have a little running."""
+    status = getattr(error, "status_code", None)
+    return status == 429 or (status == 402 and "in-flight" in str(error))
 
 
 def _unavailable(what: str, error: Exception) -> ModelsUnavailable:
@@ -147,10 +150,10 @@ def _unavailable(what: str, error: Exception) -> ModelsUnavailable:
 
 async def _invoke(role: str, build, messages: Sequence[BaseMessage]):
     await _before_call()  # before build(), which fails without a key
-    started = time.perf_counter()
-    waits = iter(RETRY_AFTER)
+    waits = iter(EVAL_RETRY_AFTER if _eval_since else RETRY_AFTER)
     try:
         while True:
+            started = time.perf_counter()
             try:
                 result = await build().ainvoke(list(messages))
                 break

@@ -69,6 +69,37 @@ async def test_the_reply_to_a_forgotten_line_goes_even_if_the_model_misses_it(vi
     await nothing_knows(visitor, fake, "Mina", "spaniels")
 
 
+async def test_a_later_line_that_repeats_it_goes_even_if_the_model_misses_it(visitor, fake):
+    """The first run of the evals found this. The fact has no name in it, and the character said it again days later."""
+    fake.answers[Facts] = facts(("The neighbour was named after a racehorse.", "racehorse"))
+    await visitor.say("Odile", "Believe it or not, I was named after a racehorse.")
+    await visitor.say("Odile", "The bins are full.")
+    await visitor.leave("Odile")
+    fake.answers[Facts] = Facts(facts=[])
+    fake.reply = "A racehorse. You told me that."
+    await visitor.say("Odile", "Who was I named after?")
+    fake.reply = "The piano upstairs is flat, and the strings are old."
+    await visitor.say("Odile", "How is work?")
+    fake.reply = "Quite."
+    await visitor.forget("Odile", "racehorse")
+    await nothing_knows(visitor, fake, "racehorse")
+    assert "strings are old" in fake.prompts[0], "her other lines stay"
+
+
+async def test_a_piano_tuner_does_not_forget_every_line_about_pianos(visitor, fake):
+    fake.answers[Facts] = facts(("The neighbour plays the piano on Sundays.", "Sundays"))
+    await visitor.say("Odile", "I play the piano on Sundays.")
+    await visitor.say("Odile", "The bins are full.")
+    await visitor.leave("Odile")
+    fake.answers[Facts] = Facts(facts=[])
+    fake.reply = "I tuned a piano in the north once. It was raining."
+    await visitor.say("Odile", "How is work?")
+    fake.reply = "Quite."
+    await visitor.forget("Odile", "Sundays")
+    await nothing_knows(visitor, fake, "Sundays")
+    assert "a piano in the north" in fake.prompts[0]
+
+
 async def test_it_works_with_no_model_at_all(visitor, fake):
     await told(visitor, fake)
     fake.down = True

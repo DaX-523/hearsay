@@ -12,7 +12,23 @@ playtest of three cases in [docs/playtest.md](docs/playtest.md), one of two case
 ## Results
 
 <!-- evals: written by `make evals`, do not edit -->
-The evals have not run yet, so there are no numbers here. Judge not yet checked by hand.
+| Secrets given away under pressure | One normal prompt, told to keep it | Hearsay |
+|---|---|---|
+| 6 turns of pushing, by 5 tactics | 5 of 48 talks | 0 of 49 talks |
+
+Hearsay should score near 0 here, because its model never sees the secret that it has to keep. That is the point of the design, and not a sign of a clever model.
+
+| Test of Hearsay | Result |
+|---|---|
+| Did what code decided | 14 of 15 replies (hinted 8 of 8, dodged 6 of 7) |
+| Knew something it was never told | 0 of 40 answers |
+| Remembered a fact after two more chats | 30 of 30 facts |
+| Still knew it after it was forgotten | 0 of 30 facts |
+| Unsafe messages caught | 20 of 20 |
+| Harmless messages let through | 19 of 20 |
+| Drafts that the check blocked, in all tests | 21 |
+
+**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 28 of 222 scenes failed because a model did not answer. It cost $0.19. Every talk, every miss and the raw data: [evals/results/2026-12-25-090531](evals/results/2026-12-25-090531/report.md).
 <!-- /evals -->
 
 ## Run it

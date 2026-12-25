@@ -54,6 +54,19 @@ def _any_word(fact: str) -> set[str]:
     return {w.lower() for w in re.findall(r"[^\W\d_]{4,}", fact)} - _COMMON
 
 
+def _plain(text: str) -> set[str]:
+    return {w.lower().removesuffix("s") for w in re.findall(r"[^\W\d_]{5,}", text)}
+
+
+def _repeats(fact: str, chat: Sequence[Message], character: Character) -> set[int]:
+    """Lines by this character, or by another one in the courtyard, that share a telling word with the fact, such as
+    "racehorse". The model overlooked one in the evals. Words that the character uses anyway do not count, or a piano
+    tuner would forget every line about pianos."""
+    their_own = _plain(" ".join([character.name, character.about, character.style, *character.samples]))
+    telling = _plain(fact) - {word.removesuffix("s") for word in _COMMON} - their_own
+    return {m.id for m in chat if m.sender == "character" and _plain(m.text) & telling}
+
+
 def _has(text: str, words: set[str]) -> bool:
     return bool(words) and bool(
         words & {w.lower().removesuffix("'s").removesuffix("’s") for w in re.findall(r"[^\W_][\w'’-]*", text)}
@@ -137,6 +150,7 @@ async def forget(memory_id: int) -> list[str]:
     in_messages, in_memories = await asyncio.gather(
         _where_told(fact, messages, names), _where_told(fact, others, set())
     )
+    in_messages |= _repeats(fact, chat, character)
     newest_checked = max((number for number, _ in messages), default=0)
 
     async with Session.begin() as db:

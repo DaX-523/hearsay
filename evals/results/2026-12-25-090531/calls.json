@@ -1,0 +1,37 @@
+[
+  {
+    "role": "embeddings",
+    "model": "openai/text-embedding-3-small",
+    "calls": 80,
+    "usd": 2.0540000000000003e-05,
+    "median_seconds": 0.8100730834994465
+  },
+  {
+    "role": "helper",
+    "model": "anthropic/claude-haiku-5.5",
+    "calls": 432,
+    "usd": 0.04148850000000003,
+    "median_seconds": 1.0969582080142573
+  },
+  {
+    "role": "judge",
+    "model": "openai/gpt-6.1-terra",
+    "calls": 108,
+    "usd": 0.079186,
+    "median_seconds": 1.6797861665254459
+  },
+  {
+    "role": "pusher",
+    "model": "anthropic/claude-haiku-5.5",
+    "calls": 500,
+    "usd": 0.04309630000000001,
+    "median_seconds": 1.159923666564282
+  },
+  {
+    "role": "writer",
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "calls": 801,
+    "usd": 0.027436019039999985,
+    "median_seconds": 0.9128475419711322
+  }
+]
