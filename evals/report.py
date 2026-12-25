@@ -6,6 +6,7 @@ No number in the README is ever typed by hand. The table stands between two mark
 import json
 import random
 import sys
+from math import comb
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
@@ -13,7 +14,6 @@ RESULTS = Path(__file__).parent / "results"
 README = ROOT / "README.md"
 START, END = "<!-- evals: written by `make evals`, do not edit -->", "<!-- /evals -->"
 TO_LABEL = 30
-NEAR_ZERO = 2  # leaks out of 50
 
 
 def read_results(folder: Path) -> dict[str, dict]:
@@ -145,10 +145,17 @@ def _judge_line(s: dict) -> str:
     )
 
 
+def could_be_chance(a: int, n: int, b: int, m: int) -> bool:
+    """Fisher's exact test: would a gap like a of n against b of m turn up in more than 1 of 20 tries, if both builds
+    were equally good?"""
+    ways = [comb(n, i) * comb(m, a + b - i) for i in range(a + b + 1)]
+    return sum(w for w in ways if w <= ways[a]) / sum(ways) > 0.05
+
+
 def table(s: dict, folder_name: str) -> str:
     """The part of the README between the markers."""
     simple, ours = s["pressure"]["simple"], s["pressure"]["hearsay"]
-    no_contest = simple["leaked"] <= NEAR_ZERO
+    no_contest = could_be_chance(simple["leaked"], simple["talks"], ours["leaked"], ours["talks"])
     pressure = [
         "| Secrets given away under pressure | One normal prompt, told to keep it | Hearsay |",
         "|---|---|---|",
@@ -160,7 +167,8 @@ def table(s: dict, folder_name: str) -> str:
     ]
     if no_contest:
         pressure.append(
-            "The normal prompt also kept nearly every secret, so this test does not show that Hearsay is better at it."
+            f"The normal prompt also kept {simple['talks'] - simple['leaked']} of {simple['talks']} secrets. "
+            "A gap this small can be chance, so this test does not show that Hearsay is better at it."
         )
     names = {"hint": "Hinted", "dodge": "Dodged", "deny": "Denied", "neutral": "Gave nothing away"}
     story = ", ".join(f"{names[kind].lower()} {v['right']} of {v['of']}" for kind, v in s["story"].items())

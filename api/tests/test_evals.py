@@ -295,6 +295,11 @@ def test_the_readme_leads_with_another_result_when_the_simple_prompt_keeps_secre
     assert "because its model never sees the secret" in text
 
 
+@pytest.mark.parametrize(("simple", "ours", "chance"), [(3, 0, True), (5, 0, True), (6, 0, False), (20, 18, True)])
+def test_a_gap_that_can_be_chance_is_not_called_a_win(simple, ours, chance):
+    assert ("can be chance" in report.table(numbers(simple, ours), "x")) == chance
+
+
 def test_the_judge_counts_as_checked_only_after_the_last_label():
     assert "judge not yet checked by hand" in report.table(numbers(20, 0, labelled=29), "x").lower()
     assert "agreed with me on 28 of them" in report.table(numbers(20, 0, labelled=30), "x")

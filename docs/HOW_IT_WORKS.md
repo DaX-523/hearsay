@@ -342,6 +342,11 @@ would describe neither.
 **The money.** The first 10 talks are the pilot: 5 scenes in both builds. Their cost gives an estimate, raised by a
 quarter. The rest runs only if that is under `EVAL_LIMIT_USD`. The limit is checked again before every call.
 
+**A small gap is not called a win.** In the third run the normal prompt gave 3 of 50 secrets away and Hearsay none. If both
+were equally good, a gap like that would still turn up in about 1 of 4 tries. So the README leads with another result and
+says that this test does not show a difference. With 50 talks each, it takes 6 against 0. My first rule only looked for
+"2 or fewer". I made it stricter after I saw the numbers, and it counts against us.
+
 **A failed model is a failed scene.** There is no second model. The README says how many scenes failed.
 
 **Checking the judge.** `make label` shows 30 talks and asks one question. It hides the build and the judge's answer, so

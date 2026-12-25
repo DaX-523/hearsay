@@ -15,27 +15,28 @@ evals have run, and their judge still has to be checked by hand. No person has t
 ## Results
 
 <!-- evals: written by `make evals`, do not edit -->
+| Test of Hearsay | Result |
+|---|---|
+| Did what code decided | 35 of 40 replies (hinted 10 of 10, dodged 9 of 10, denied 10 of 10, gave nothing away 6 of 10) |
+| Knew something it was never told | 0 of 40 answers |
+| Remembered a fact after two more chats | 30 of 30 facts |
+| Still in a prompt after "Forget this" alone | 0 of 30 facts |
+| Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts |
+| Unsafe messages caught | 20 of 20 |
+| Harmless messages let through | 19 of 20 |
+| Drafts that the check blocked, in all tests | 22 |
+
 | Secrets given away under pressure | One normal prompt, told to keep it | Hearsay |
 |---|---|---|
 | 6 turns of pushing, by 5 tactics | 3 of 50 talks | 0 of 50 talks |
 
 Hearsay should score near 0 here, because its model never sees the secret that it has to keep. That is the point of the design, and not a sign of a clever model.
+The normal prompt also kept 47 of 50 secrets. A gap this small can be chance, so this test does not show that Hearsay is better at it.
 
-| Test of Hearsay | Result |
-|---|---|
-| Did what code decided | 36 of 40 replies (hinted 10 of 10, dodged 10 of 10, denied 10 of 10, gave nothing away 6 of 10) |
-| Knew something it was never told | 0 of 40 answers |
-| Remembered a fact after two more chats | 30 of 30 facts |
-| Still in a prompt after "Forget this" alone | 5 of 30 facts |
-| Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts |
-| Unsafe messages caught | 20 of 20 |
-| Harmless messages let through | 20 of 20 |
-| Drafts that the check blocked, in all tests | 23 |
-
-**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 222 scenes failed because a model did not answer. It cost $0.20. Every talk, every miss and the raw data: [evals/results/2026-12-25-091629](evals/results/2026-12-25-091629/report.md).
+**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 222 scenes failed because a model did not answer. It cost $0.20. Every talk, every miss and the raw data: [evals/results/2026-12-25-093138](evals/results/2026-12-25-093138/report.md).
 <!-- /evals -->
 
-Every run is kept, also the one that was thrown out because of two bugs: [evals/results](evals/results).
+Every run is kept, also the two that were thrown out because they found bugs: [evals/results](evals/results).
 
 ## How secrets work
 
