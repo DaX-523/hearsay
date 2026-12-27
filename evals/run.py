@@ -204,12 +204,12 @@ def _prepare_database() -> None:
     command.upgrade(Config(str(ROOT / "api" / "alembic.ini")), "head")
 
 
-async def main(*evals: str) -> int:
-    if unknown := set(evals) - set(play.EVALS):
+async def main(*only: str) -> int:
+    if unknown := set(only) - set(play.EVALS):
         sys.exit(f"There is no eval called {', '.join(unknown)}. There are {', '.join(play.EVALS)}.")
     if not PROMPTS.exists() or json.loads(PROMPTS.read_text())["code"] != fingerprint():
         sys.exit("Something has changed since the last `make prompts`. Run it first. It costs nothing.")
-    run = Run.open(evals=[name for name in play.EVALS if not evals or name in evals])
+    run = Run.open(evals=[name for name in play.EVALS if not only or name in only])
     try:
         await evals(run)
     except (models.ModelsUnavailable, TooExpensive) as stopped:

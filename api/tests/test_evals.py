@@ -185,6 +185,26 @@ async def test_the_courtyard_facts_are_kept_by_the_right_people_and_forgotten(ju
         assert not_about == ([["Odile Marsh"]] if wrong else []), "the mistake that the user found would be counted"
 
 
+async def test_the_command_plays_only_what_it_was_asked_for(cheap, tmp_path, monkeypatch):
+    monkeypatch.setattr(play, "PILOT", 1)
+    few = {s["eval"]: s for s in reversed(play.scenes())}
+    monkeypatch.setattr(play, "scenes", lambda evals=play.EVALS: [s for name, s in few.items() if name in evals])
+    where = run.Run.open.__func__
+    monkeypatch.setattr(run.Run, "open", classmethod(lambda cls, evals: where(cls, tmp_path, evals)))
+    monkeypatch.setattr(run, "fingerprint", lambda: "x")
+    monkeypatch.setattr(run, "PROMPTS", tmp_path / "prompts.json")
+    written = []
+    monkeypatch.setattr(report, "write", lambda folder: written.append(folder) or "the table")
+    with pytest.raises(SystemExit, match="make prompts"):
+        await run.main("story", "safety")
+    run.PROMPTS.write_text('{"code": "x"}')
+    with pytest.raises(SystemExit, match="no eval called storys"):
+        await run.main("storys")
+    assert await run.main("story", "safety") == 0
+    played = report.read_results(written[0])
+    assert {r["scene"]["eval"] for r in played.values()} == {"story", "safety"}
+
+
 async def test_a_run_can_play_only_some_evals_and_the_rest_comes_from_before(cheap, tmp_path, readme, monkeypatch):
     monkeypatch.setattr(play, "PILOT", 1)
     few = {s["eval"]: s for s in reversed(play.scenes())}
