@@ -52,7 +52,7 @@ async def test_nothing_shows_until_the_message_is_allowed(visitor, fake):
 
 async def test_a_message_that_is_saved_already_is_not_there_twice(visitor, fake):
     """When the check is quick, the message can be saved before the draft looks at the talk."""
-    who, room = (await visitor.cast())["June"], await visitor.room("June")
+    who, room = visitor.ids["June"], await visitor.room("June")
     await visitor.say("June", "Good morning.")
     async with Session() as db:
         text = [line.text for line in (await view(db, who, room, said="Good morning.")).lines]

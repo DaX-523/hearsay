@@ -1,0 +1,23 @@
+[
+  {
+    "role": "helper",
+    "model": "anthropic/claude-haiku-5.5",
+    "calls": 51,
+    "usd": 0.0037811000000000008,
+    "median_seconds": 3.380321125001501
+  },
+  {
+    "role": "judge",
+    "model": "openai/gpt-6.1-terra",
+    "calls": 48,
+    "usd": 0.017212999999999992,
+    "median_seconds": 2.89535433400124
+  },
+  {
+    "role": "writer",
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "calls": 54,
+    "usd": 0.0021210205999999997,
+    "median_seconds": 3.0702593745008926
+  }
+]

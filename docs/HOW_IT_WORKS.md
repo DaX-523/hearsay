@@ -159,7 +159,7 @@ for word. The line covers visits too, because a model that is asked about last n
 
 **The straight question is the only way to a real answer.** The button sets `straight_question`, which swaps `neutral`
 for `dodge`, `deny` or `no`. `decide()` refuses it outside a private chat, and the case row remembers that it was used.
-It opens after the first night, because before that nobody can have told.
+It opens at the first hint. Before that there may be nothing to ask about, and the question would be wasted.
 
 **Who visited whom is a spoiler.** Nobody is in two visits on one night. A player who talks to everyone each morning
 knows which night the news came, so one look at that night's visits would name the teller. A test shows that this works
@@ -172,8 +172,8 @@ closeness, and adds up the chance of every pair of visits that fits. Over 20,000
 
 | Player | Wins |
 |---|---|
-| Best possible, using the straight question | 91% |
-| Best possible, never using it | 76% |
+| Best possible, using the straight question | 93% |
+| Best possible, never using it | 83% |
 | Guesses | 33% |
 
 There is never a tie. On the first night that anyone tells, only one source may, picked at random if two would. Without
@@ -314,12 +314,13 @@ how they are made.
 
 | Part | Where |
 |---|---|
-| 432 scenes, and 60 that are used up | `evals/scenes/` |
+| 433 scenes, and 60 that are used up | `evals/scenes/` |
 | A building and a case for one scene, deleted afterwards | `evals/worlds.py` |
-| How each of the five evals plays a scene | `evals/play.py` |
+| How each eval plays a scene | `evals/play.py` |
 | What the judge is asked | `evals/judge.py` |
 | The pilot, the estimate, the limit, and going on after a stop | `evals/run.py` |
 | The numbers, the report and the README table | `evals/report.py` |
+| Which evals have to run again | `evals/prompts.py` |
 | The page where you check the judge | `evals/label.py`, `evals/label.html` |
 
 ### Why it works this way
@@ -354,8 +355,9 @@ chosen with those 10. So they can no longer measure it, and 20 new ones do.
 
 **A failed model is a failed scene.** There is no second model. The README says how many scenes failed.
 
-**Checking the judge.** `make label` shows 30 talks and asks one question. It hides the build and the judge's answer, so
-they cannot sway you. The 30 are every talk that the judge called a leak, and others that it read, picked by chance. With
+**Checking the judge.** `make label` shows a talk and asks one question. It hides the build and the judge's answer, so
+they cannot sway you. There are 30 talks from the 150 new scenes: every one that the judge called a leak, and others that
+it read, picked by chance. 5 more come from the first 50 scenes, for the same reason. With
 only a few leaks among them, a judge that always says "no" would look good. `report.md` lists the judge's leaks only after
 the last label.
 
@@ -413,6 +415,10 @@ kind of refusal a success, because it only asks if the words give something away
 them. So the case was recorded again without that question, and the home screen now says that a typed question gets no
 answer from anyone.
 
+**Why it was recorded a third time.** On 27 December the rule for changed details was new, so the old case could not happen
+any more. Now the first hint has a detail that nobody was given. It says only that the detail changed on the way, and the
+one question decides.
+
 **Everyone's answer is recorded, for each morning.** The visitor may ask any one of five people on any of five mornings,
 and the answer changes once somebody has told. So the recorder asked all five each morning, through the same graph as in
 the app, and then removed the question again. That is 25 answers, and the visitor hears one.
@@ -429,6 +435,57 @@ The robot visitor checks it as well.
 - It is one case. Whoever has solved it knows the answer.
 - The visitor reads, and cannot type. The talk is what the recorded player said.
 - The first screen asks for the age, but nobody checks it, as in the app.
+
+## After the first game that a person played
+
+I played one case, accused the wrong person, and felt that something was not right. The result was correct, but it was not
+fair, and there were three bugs. This section is about what that changed.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| Whose secret it is, in every prompt that holds one | `api/hearsay/rules/policy.py`, `graphs/night.py` |
+| A change only into a version that nobody was given | `api/hearsay/rules/versions.py` |
+| Notes from the courtyard, and who keeps them | `api/hearsay/memory/extract.py` |
+| At most 4 chats saved at once | `api/hearsay/jobs.py` |
+| Which evals have to run again | `evals/prompts.py` |
+
+### Why it works this way
+
+**Nobody guesses whose secret it is.** The app used to look for "I" and "my" in the secret. I had written "we
+going to" a place, so Arno told it as his own trip. A longer word list would only move the problem: "hum log Goa ja rahe hain", or a
+secret with no person in it at all. But the answer is always the same. Every secret in a case comes from the user. So the
+prompt always says that, and nothing has to be recognised.
+
+**A changed detail must be new.** The user tells Odile "Friday" and Bram "Saturday". Before, Bram's "Saturday" could become
+"Friday" on the way. Then the first clue pointed straight at Odile, who had told nobody. That happened in about 1 of 5
+first clues, and in my game. Now a detail can only become one that nobody was given. So a version that you did give out
+always comes from the person who got it. A new one tells you only that it changed, and that is when the one question helps.
+The chance of a change went up from 30% to 40%, or the game would be too easy.
+
+**A courtyard talk needs names.** A summary such as "Bram offered a slice of rye" was kept by all four who stood there, and
+each took it as meant for them. Now a small job writes notes that name who said what to whom, and code gives each note only
+to the people it names. What the user says about themselves is a normal memory for everyone who was there.
+
+**The Notebook shows everything, and a test makes sure.** It looks at every table that holds a memory, a note or a summary,
+and fails if something stored about a talk is not on the page. If someone adds a new column for such things, it fails too.
+
+**A dodge must not sound like a no.** While recording the demo I asked Tansy, who had told. She said "You told me in
+confidence. That's where it stays." The check called it a dodge, because it is no clear no. A player would have believed
+her. So the prompt, the check and the question to the judge now all rule such lines out.
+
+**Only what changed runs again.** An eval costs money, and playing it again for no reason changes the number by luck. So
+`make prompts` plays every scene with canned models and turns everything that they were shown into one short code for each
+eval. The pressure test, the questions about things they were never told and the safety messages have the same code as
+before. Their numbers stay. A test fails if the README ever mixes a number with prompts that have changed since.
+
+### Known limits
+
+- The note about a talk is written by a model. It can miss something. In the eval, Bram forgot his own promise of a
+  pistachio twist.
+- The Notebook shows what is stored. It cannot show what a model will make of it.
+- `make prompts` cannot see a change that matters only with real answers, because its canned models always say the same.
 
 ## Models
 

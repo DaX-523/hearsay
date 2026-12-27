@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
-from hearsay import events, jobs, models
+from hearsay import events, jobs, models, secrecy
 from hearsay.case import house_of, secret_of, tellings_of
 from hearsay.db.session import Session
 from hearsay.db.tables import Case, CaseTelling, CaseVisit, Character, Memory
@@ -18,7 +18,7 @@ from hearsay.memory.recall import recall
 from hearsay.routes.case import Suggestion
 from hearsay.routes.talk import Drafts, Ranking
 from hearsay.rules.nights import first_teller, play
-from hearsay.rules.policy import STRAIGHT_QUESTION
+from hearsay.rules.policy import STRAIGHT_QUESTION, Answer, Decision, Policy
 from hearsay.rules.versions import Secret, found_in
 from hearsay.safety import Reading, Verdict
 from hearsay.secrecy import About, Told
@@ -403,6 +403,14 @@ async def test_the_hint_waits_for_a_reply_that_can_hold_it(visitor, fake, seed):
     [_, answer] = await visitor.say(name, "Fair enough.")
     assert DAYS[(await tellings())[-1].version] in answer["text"]
     assert (await visitor.call("GET", "/case"))["news"] == []
+
+
+async def test_a_hint_names_the_topic_too(fake):
+    """ "You are up early for a Friday" has the detail in it, and nobody would notice that it is a hint."""
+    hint = Decision(Policy.HINT, 0, Answer.NEUTRAL)
+    problem = await secrecy.problem_with("You are up early for a Friday.", hint, PARTY, [])
+    assert "Say what it is about" in problem
+    assert await secrecy.problem_with("I heard that the party is on Friday.", hint, PARTY, []) is None
 
 
 async def test_the_secret_never_becomes_a_memory(visitor, fake):

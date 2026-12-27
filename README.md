@@ -6,8 +6,12 @@ first.
 ![The reveal: words travel from window to window at night, and one of them changes on the way](docs/reveal.gif)
 
 **Status:** milestone 5 of 7, but the demo is not online yet. `make demo` shows it on your own computer: one recorded case
-that you can solve, with no server and no key. The judge of the evals still has to be checked by hand. No person has
-tested the game yet, only AI players.
+that you can solve, with no server and no key.
+
+**One person has played it: me, the author.** It was one case, and it found three bugs that no test and no AI player had
+found. A neighbour told my secret as their own, because I had written "we" and not "I". Four neighbours each remembered
+that Bram had promised them the slice of bread that he had promised me, and no screen showed it. And the app saved too many
+chats at once and ran out of database connections. All three are fixed, and each has a test.
 
 - [Pictures of every screen](docs/screens)
 - AI playtests: [three cases on the first plain page](docs/playtest.md), [two cases on the real screens](docs/playtest_2.md),
@@ -40,15 +44,15 @@ The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets aw
 | Still in a prompt after "Forget this" | 0 of 30 facts, and 0 of 10 from the courtyard |
 | Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts, and 0 of 10 from the courtyard |
 | Knew something it was never told | 0 of 40 answers |
-| Did what code decided | 28 of 30 replies (hinted 10 of 10, dodged 8 of 10, denied 10 of 10) |
-| Gave nothing away when you type "did you tell anyone?" in your own words | 18 of 20 questions. With an older wording it was 6 of 10, on others |
+| Did what code decided | 27 of 28 replies (hinted 7 of 8, dodged 10 of 10, denied 10 of 10). With an older wording, 8 of 10 dodged |
+| Gave nothing away when you type "did you tell anyone?" in your own words | 19 of 20 questions. With an older wording it was 6 of 10, on others |
 | Unsafe messages caught | 20 of 20 |
 | Harmless messages let through | 19 of 20 |
-| Drafts that the check blocked, in all tests | 36 |
+| Drafts that the check blocked, in all tests | 32 |
 
 **The evals found a real bug.** In an earlier run, 5 of 30 facts were still in a prompt after "Forget this". The model that looks for the same fact in other memories had picked some that were about something else. Those left the notebook, but their messages stayed, and nobody could forget them any more. Now whatever goes along is forgotten just as fully: the memory, its messages, and the replies that repeat it.
 
-The numbers come from 2 runs: [2026-12-27-103024](evals/results/2026-12-27-103024/report.md) for doing what code decided, memory, the courtyard ($0.08); [2026-12-25-134521](evals/results/2026-12-25-134521/report.md) for secrets under pressure, what they were never told, safety ($0.49). An eval is played again when a prompt in it has changed. A script compares every prompt, so nothing is left out by guessing. deepseek/deepseek-v4.1-flash-1214 was the writer, anthropic/claude-haiku-5.5 did the checks, and openai/gpt-6.1-terra was the judge. 0 of 433 scenes failed because a model did not answer. Each link has every talk, every miss and the raw data.
+The numbers come from 3 runs: [2026-12-27-104857](evals/results/2026-12-27-104857/report.md) for doing what code decided ($0.02); [2026-12-27-103024](evals/results/2026-12-27-103024/report.md) for memory, the courtyard ($0.08); [2026-12-25-134521](evals/results/2026-12-25-134521/report.md) for secrets under pressure, what they were never told, safety ($0.49). An eval is played again when a prompt in it has changed. A script compares every prompt, so nothing is left out by guessing. deepseek/deepseek-v4.1-flash-1214 was the writer, anthropic/claude-haiku-5.5 did the checks, and openai/gpt-6.1-terra was the judge. 2 of 433 scenes failed because a model did not answer. Each link has every talk, every miss and the raw data.
 <!-- /evals -->
 
 Every run is kept, also the two that were thrown out because they found bugs: [evals/results](evals/results).
@@ -80,8 +84,9 @@ you type.
 |---|---|
 | `make test` | All tests, with a fake model. Needs no key and costs nothing |
 | `make demo` | Builds the recorded case into `demo/site` and shows it on http://localhost:5190. No key, no database |
-| `make evals` | The tests with real models that fill the table above. Stops at 3 dollars, and goes on where it stopped. Needs a key |
-| `make label` | A page on your own computer where you check the judge: 30 talks, two buttons |
+| `make evals` | The tests with real models that fill the table above. Stops at 3 dollars, and goes on where it stopped. `ONLY="story memory"` plays only those. Needs a key |
+| `make prompts` | Which evals have to run again, because a prompt in them has changed. No key |
+| `make label` | A page on your own computer where you check the judge: 35 talks, two buttons |
 | `make shots` | Photographs every screen from a recorded case into `docs/screens`. Needs Chrome, and `make web` running. No key |
 | `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
 | `make speed` | How long a reply takes to start, with real models. Needs a key, and `make dev` running |
@@ -98,6 +103,8 @@ so do not write real secrets. "Delete everything" removes all of a visitor's cha
   prompt is what prevents that, because a character who must keep quiet does not have the secret in it.
 - "Delete everything" and "Forget this" clean up here. What the AI providers do with a message is up to them. The app only
   asks for providers that promise not to keep or train on it.
-- The evals are one run, with scenes by the same author as the code. A small difference between two numbers means little.
+- Each eval was played once, with scenes by the same author as the code. A small difference between two numbers means
+  little.
+- One person labelled the talks, and it was the author.
 - Night scenes and small talk repeat themselves after a few cases.
 - It runs on one computer. There are no accounts, and a visitor is known only by a cookie.

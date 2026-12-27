@@ -109,17 +109,19 @@ class Player:
         async with Session.begin() as db:
             asked = Message(room_id=room, sender="user", text=STRAIGHT_QUESTION, present=[who])
             db.add(asked)
-        done = await turn.ainvoke(
-            {
-                "room_id": room,
-                "character_id": who,
-                "others": [],
-                "reading": safety.Reading(),
-                "straight_question": True,
-            }
-        )
-        async with Session.begin() as db:
-            await db.execute(delete(Message).where(Message.room_id == room, Message.id >= asked.id))
+        try:
+            done = await turn.ainvoke(
+                {
+                    "room_id": room,
+                    "character_id": who,
+                    "others": [],
+                    "reading": safety.Reading(),
+                    "straight_question": True,
+                }
+            )
+        finally:  # even if no model answers, the question must not stay in the chat
+            async with Session.begin() as db:
+                await db.execute(delete(Message).where(Message.room_id == room, Message.id >= asked.id))
         print(f"  {done['view'].name}, asked ({done['view'].decision.answer}): {done['draft']}")
         return done["draft"]
 

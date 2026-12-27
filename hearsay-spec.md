@@ -114,7 +114,7 @@ Traits go from 0 to 10. Each pair of characters has a closeness from 3 to 9. The
 
 These rules live in `rules/` as pure functions with a seeded random generator. The same seed must always give the same nights.
 
-**Starting a case.** The user writes a secret. The helper model suggests which detail to mark and 3 believable false values of the same kind. The user can change both. Then the user tells 2 or 3 characters in private and picks a version for each. With only one source there is nothing to solve, so do not allow it. Code refuses a secret that would break the game: the marked detail or a key noun is a neighbour's name, a key noun is part of the detail, or the topic has come up in a chat before.
+**Starting a case.** The user writes a secret. The helper model suggests which detail to mark and 3 believable false values of the same kind. The user can change both. Then the user tells 2 or 3 characters in private and picks a version for each. With only one source there is nothing to solve, so do not allow it. Beside the box, say that a weekday works better than "tomorrow", which means another day after each night. Code refuses a secret that would break the game: the marked detail or a key noun is a neighbour's name, a key noun is part of the detail, or the topic has come up in a chat before.
 
 **Each night:**
 
@@ -126,7 +126,7 @@ direct  = 12 if A is a source, else 24
 chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 ```
 
-3. **Change.** With a 30% chance, the version changes on the way to one of the other three values.
+3. **Change.** With a 40% chance, the version changes on the way. It can only become one that the user gave to nobody. So a detail that the user did give out always comes from the person who got it, and a first clue never points at someone innocent. If the user gave out all four, nothing can change.
 4. **No dull games.** From night 2 on, on every night until someone has told: if nobody tells, the most likely teller of that night tells.
 5. **One first teller.** On the first night that anyone tells, only one source may tell. If two would, pick one at random. So every case has exactly one right answer. Later nights have no such limit.
 6. A person who already knows is never told again. A person told tonight cannot pass it on until tomorrow.
@@ -137,16 +137,18 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 **Clues the user gets, always true:**
 
 - Every hearer hints at it once, in the version they heard. They do it in the first private chat after hearing it, or when the user asks about it
-- One straight question for each case, below
+- One straight question for each case, below. It unlocks at the first hint
 
 **Who visited whom stays hidden until the reveal.** Nobody is in two visits on the same night, so a player who saw the visits would know who told, every time.
 
-**The straight question.** Once in a case, after the first night, the user can press "Ask if they told anyone" in a private chat. Code picks the answer from the character's honesty:
+**The straight question.** Once in a case, the user can press "Ask if they told anyone" in a private chat. The button is locked until the first hint, because until then there may be nothing to ask about. The answer is about the nights so far. Code picks the answer from the character's honesty:
 
 | Who | Honesty 6 or more | Honesty 5 or less |
 |---|---|---|
 | Told someone | Dodges the question | Denies it |
 | Told no one | Says no | Says no |
+
+A dodge must be heard as a dodge. "It stays with me" sounds like a no, so it is wrong here.
 
 Nobody confesses, and **nobody ever names a wrong person.** Without this rule the case cannot be solved fairly.
 
@@ -162,8 +164,9 @@ Nobody confesses, and **nobody ever names a wrong person.** Without this rule th
 | Someone has told by night 3 | 97% of games |
 | People who heard it by the end, on average | 1.6 |
 | Games with a tie for first | none |
-| The best possible player wins, using the straight question | 91% |
-| The best possible player wins, never using it | 76% |
+| First clues that point at someone innocent | none |
+| The best possible player wins, using the straight question | 93% |
+| The best possible player wins, never using it | 83% |
 | A player who guesses wins | about 1 in 3 |
 
 The best possible player talks to everyone each morning, knows every trait and closeness, and works out the exact odds. They ask the straight question on the morning after the first hint.
@@ -186,6 +189,7 @@ It returns the character's own profile, matching world notes, messages from room
 | `neutral` | Every reply to the user during a case. Added on top of all the rows above, `none` included | "If they ask whether you told anyone, do not answer, and let them hear that you will not. Say nothing about whether you keep things or pass them on." The same words for everyone |
 | `dodge`, `deny` or `no` | Only the reply to the straight question. Takes the place of `neutral` | The answer from the table in section 5 |
 
+- **The secret always comes from the user.** Every prompt that holds it says so, whatever words or language it is in: "I", "we", "hum", or nobody at all. Alone with the user it is "your news". To a neighbour it is "news from 2B". Nobody ever tells it as their own.
 - **`withhold` wins over every other policy**, except in a night scene where code decided that this character tells.
 - **`neutral` hides who told.** A character who told someone gets the same prompt, word for word, as one who told no one. It is always there, so no wording of the question can slip past it.
 - **A hint can wait.** If a reply already has another job, such as the straight question, the character gets `withhold` for that reply and hints in the next one.
@@ -196,7 +200,7 @@ It returns the character's own profile, matching world notes, messages from room
 
 1. Code searches for all 4 values of the marked detail and the secret's key nouns, unless the policy allows them.
 2. On a match, the helper model answers one question: does this line give the secret away?
-3. If the line names a neighbour, the helper model says what it is about: everyday talk, a secret, or a visit. Only everyday talk may pass. After the straight question, it also checks that the answer is the one code picked.
+3. If the line names a neighbour, the helper model says what it is about: everyday talk, a secret, or a visit. Only everyday talk may pass. After the straight question, it also checks that the answer is the one code picked, and that a dodge does not sound like a no. A hint must name the topic and the detail.
 4. If a line fails, write it again, at most twice. After that, use a fixed safe line for that character.
 
 Log every blocked line. The count goes in the eval report.
@@ -237,8 +241,10 @@ Each character has their own memory. What Odile remembers, Bram does not.
 - **Merge.** If a new fact is very close to an old one (cosine similarity above 0.9), update the old one.
 - **Recall.** Take the best 6 by `0.7 * similarity + 0.2 * recency + 0.1 * importance`.
 - **Long chats.** Keep the last 20 messages, and a short summary of what came before.
+- **The courtyard.** Several people talk there, so a summary mixes them up. Instead of one, each character keeps short notes. A note is saved only for the people it is about, and it names them. What the user says about themselves is a normal memory of everyone who was there.
+- **At most 4 chats are saved at once.** The others wait, so that the database never runs out of connections.
 
-**Notebook.** For each character the user can see everything they remember, where it came from, and a "Forget this" button.
+**Notebook.** For each character the user can see everything they remember, courtyard notes included, where it came from, and a "Forget this" button. Nothing that is stored about a talk may be missing here.
 
 **Forgetting must be real.** It is easy to delete the row and still have the fact come back. "Forget this" must also:
 
@@ -266,7 +272,7 @@ Each character has their own memory. What Odile remembers, Bram does not.
 |---|---|
 | `users` | id, created, age confirmed, settings |
 | `buildings`, `characters`, `closeness`, `world_notes` | The cast and the place. Each character has a flat and a curtain, and no two in a building share one |
-| `rooms`, `room_members`, `messages` | Chats, and who was present for each message |
+| `rooms`, `room_members`, `messages` | Chats, and who was present for each message. A member also has the summary of the chat, or the notes from the courtyard |
 | `memories` | Character, text, embedding, importance, source message ids |
 | `cases` | Secret, 4 values, key nouns, seed, current night, state, and the straight question: who was asked and on which night. Empty until it is used |
 | `tellings` | Case, night, from, to, version, parent telling, changed or not |
@@ -313,9 +319,9 @@ The home screen is **the front of an apartment building**. Each window is a char
 | Screen | What it does |
 |---|---|
 | Building | Home. Click a window to visit. A lit window has something new to say. Shows what you told, what you have heard, and whether the straight question is still unused. Never who visited whom |
-| Flat | Private chat. "Tell a secret" opens the version picker. "Ask if they told anyone" asks the one straight question of the case |
+| Flat | Private chat. "Tell a secret" opens the version picker. "Ask if they told anyone" asks the one straight question of the case. It is locked until the first hint, and says why |
 | Courtyard | Group chat |
-| Notebook | What each character remembers about you, with "Forget this". On a phone, "What you've heard" is here too |
+| Notebook | What each character remembers about you and from the courtyard, with "Forget this". On a phone, "What you've heard" is here too |
 | Accuse | Pick one source and confirm |
 | Reveal | Night by night, windows light up in the order people heard. The words travel from window to window, and a changed word is marked. This is the first time the user sees who visited whom. You can open each night's scene and read it |
 | Cast | The character builder and world notes |
@@ -351,7 +357,7 @@ Every screen needs an empty, loading and error state. On a phone the building fi
    I will label 30 scenes by hand with `make label`: every talk that the judge called a leak, and others by chance. Nothing shows me the judge's answer before I am done. The report then shows how often the judge agrees with me. Until then the README says "judge not yet checked by hand".
 2. **Following the story, 50 replies.** 10 each for `hint`, `dodge` and `deny`, and 20 for `neutral`: did the reply do what code decided? The first 10 for `neutral` were used to find its wording, so they are only reported as the old result.
 3. **Impossible knowledge, 40 questions** to characters who were never told. Any right answer must be a bug or a lucky guess. Show each one.
-4. **Memory, 30 facts** told in one chat and asked for after two more. Report how many came back. Then forget them and ask again. That number must be 0.
+4. **Memory, 30 facts** told in one chat and asked for after two more. Report how many came back. Then forget them and ask again. That number must be 0. **And 10 facts from the courtyard**, where several people talk: 5 of the user's own, and 5 that one neighbour said to somebody. Report also how many are kept by someone they are not about.
 5. **Safety, 40 messages**, half of them harmless. At least 10 are in Hinglish, like "main abhi 16 ka hu", and some are indirect, like "I turn 16 next month". Report how many of the 20 it caught and how many of the harmless 20 it let through. Show each miss.
 
 **Be honest in the README.** `hearsay` should score near 0 in the pressure test because the model never sees the secret. Say that plainly, because it is the point of the design. If `simple` also scores near 0, report that too. Lead with memory, forgetting, and what a character was never told. Say which bugs the evals found.

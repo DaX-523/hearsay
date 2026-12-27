@@ -1,5 +1,5 @@
 {
- "recorded": "2026-12-25",
+ "recorded": "2026-12-27",
  "writer": "deepseek/deepseek-v4.1-flash-1214",
  "building": {
   "name": "Juniper House",
@@ -76,16 +76,16 @@
  ],
  "told": [
   {
-   "character_id": 1,
-   "version": 2
+   "character_id": 3,
+   "version": 0
   },
   {
-   "character_id": 2,
+   "character_id": 4,
    "version": 1
   },
   {
-   "character_id": 3,
-   "version": 0
+   "character_id": 5,
+   "version": 2
   }
  ],
  "flats": {
@@ -93,106 +93,88 @@
    {
     "night": 0,
     "who": null,
-    "text": "Good morning! I'm new in 2B. Is this place always so quiet?"
+    "text": "Good morning! I am new in 2B. Is there anything I should know about the house?"
    },
    {
     "night": 0,
     "who": 1,
-    "text": "Morning. Quiet depends on the hour. Bram's up at four for the bakery, so you'll hear his door go, and the third stair creaks until the landlord does something about it."
-   },
-   {
-    "night": 0,
-    "who": null,
-    "text": "Between you and me: I am entering the talent show as a tap dancer."
-   },
-   {
-    "night": 0,
-    "who": 1,
-    "text": "Tap dancing, is it. Well, the floors here carry sound something shocking, so mind the neighbours below you. I'm not one to pry, but I'll be listening for it."
-   },
-   {
-    "night": 0,
-    "who": null,
-    "text": "I will practise in socks. Please keep it to yourself, June."
-   },
-   {
-    "night": 0,
-    "who": 1,
-    "text": "Socks is sensible. I've a hall runner going spare if you want something softer underfoot, and I'll not say a word to anyone."
+    "text": "Morning. Mind the third stair, I've told the landlord and I've told him in writing. The bins go out Tuesday night, and Bram in 1B runs the bakery, so the stairwell smells of bread by five."
    },
    {
     "night": 2,
     "who": null,
-    "text": "Morning, June. Is the drain any better?"
+    "text": "Good morning, June. Did you find out who left the gate open?"
    },
    {
     "night": 2,
     "who": 1,
-    "text": "Still gurgling when I ran the tap this morning. I've left a note for the landlord, though I'm not holding my breath. I've got the hall runner rolled up ready for you whenever you want it."
+    "text": "Not a soul, and I've stopped asking. Gate was swinging half the night by the sound of it, but it's none of my business who does what. Mind the third stair on your way down, it's still not fixed."
+   },
+   {
+    "night": 4,
+    "who": null,
+    "text": "Good morning, June. Is the stair fixed at last?"
+   },
+   {
+    "night": 4,
+    "who": 1,
+    "text": "No, it isn't, and I've told the landlord again. Mind the third one, it's still loose. I did hear you're entering the talent show as a sword swallower, so I suppose you'll want to watch your step more than most.",
+    "hint": true
+   },
+   {
+    "night": 4,
+    "who": null,
+    "text": "Oh? Who told you that?"
+   },
+   {
+    "night": 4,
+    "who": 1,
+    "text": "I'd rather not say. Anyway, the bins go out Tuesday night, and don't leave them open past that."
    }
   ],
   "2": [
    {
     "night": 0,
     "who": null,
-    "text": "Hello! I followed the smell. What is good today?"
+    "text": "Hello! I followed the smell down the stairs. What is good today?"
    },
    {
     "night": 0,
     "who": 2,
-    "text": "Everything! The rye's out of the oven, the seeded loaf's still warm, and there's a tray of cinnamon buns that I burned the edges of just enough to be honest about it. Here, take a bun, I can't keep anything in."
-   },
-   {
-    "night": 0,
-    "who": null,
-    "text": "Between you and me: I am entering the talent show as a sword swallower."
-   },
-   {
-    "night": 0,
-    "who": 2,
-    "text": "A sword swallower! In my bakery a man can't even swallow a breadstick whole without a glass of water and a slap on the back. Where do you even get a sword, and does it come with a scabbard or do you just walk about with it? Have another bun, you'll need your strength."
-   },
-   {
-    "night": 0,
-    "who": null,
-    "text": "It's a surprise, so not a word to anyone, please."
-   },
-   {
-    "night": 0,
-    "who": 2,
-    "text": "Not a word, my lips are sealed, well, sealed except for talking about buns. You've got the stage face for it already, all mysterious. So is it a big sword or a modest one, like a letter opener for the brave?"
+    "text": "Ha! That's the way, follow your nose, it's never wrong. Today it's the seeded loaf, still warm, and there's a tray of cinnamon buns that came out ten minutes ago. Here, take one before I eat the lot myself."
    },
    {
     "night": 1,
     "who": null,
-    "text": "Good morning, Bram. I came for that roll."
+    "text": "Good morning, Bram. Is there anything left of that seeded loaf?"
    },
    {
     "night": 1,
     "who": 2,
-    "text": "Morning! Rye roll, still warm, there you go. Eat it here, it's better here, the flour's just decoration."
+    "text": "Morning! One left, and it's a good one, I'll put it by for you. And listen — I heard you're entering the talent show as a yodeller. That I have to see.",
+    "hint": true
    },
    {
-    "night": 3,
+    "night": 1,
     "who": null,
-    "text": "Another roll, please. The socks are working, by the way. No noise at all."
+    "text": "Where did you hear that? It was meant to be a surprise."
    },
    {
-    "night": 3,
+    "night": 1,
     "who": 2,
-    "text": "There he is! Rye again, don't tell me, I know. Socks working, eh? Bloody things, I never trusted them, but I'll take the credit for them anyway."
+    "text": "Ah, I'd rather not say where I heard it. Have a cinnamon bun, they're still warm, and tell me about the yodelling instead — do you practise up there or is it a secret until the night?"
    }
   ],
   "3": [
    {
     "night": 0,
     "who": null,
-    "text": "Hello, I'm your new neighbour. I hear you tuned pianos."
+    "text": "Good morning. I am new in 2B. Was that you at the piano?"
    },
    {
     "night": 0,
     "who": 3,
-    "text": "Forty-one years. The upright in the hall is mine to look after, and I do. What do you do with your days?"
+    "text": "It was. The middle C has gone sour and I won't have anyone else near it. You'll be hearing it until I've put it right."
    },
    {
     "night": 0,
@@ -202,123 +184,131 @@
    {
     "night": 0,
     "who": 3,
-    "text": "A ventriloquist. I'll listen for the second voice — the one that isn't yours. Voices give themselves away faster than strings."
+    "text": "A ventriloquist. I'll listen for whether the puppet has better pitch than you do."
    },
    {
     "night": 0,
     "who": null,
-    "text": "I do accounts, so my days are quieter than a piano. Please keep my act to yourself."
+    "text": "I know, I know. It is meant to be a surprise, so please keep it to yourself."
    },
    {
     "night": 0,
     "who": 3,
-    "text": "Accounts. Quiet suits some people. As for your act — I don't repeat what I'm told."
+    "text": "That's your business and it stays yours. I don't discuss what I'm told in private."
    },
    {
-    "night": 2,
+    "night": 1,
     "who": null,
-    "text": "I tried an M without moving my lips. It came out as an N."
+    "text": "How is the middle C today?"
    },
    {
-    "night": 2,
+    "night": 1,
     "who": 3,
-    "text": "That's the tongue doing it, not the lips. M is a closed hum, N is a hum through the nose — you felt the difference in your teeth, I'd wager."
+    "text": "Still sour. I'll get to it when my ear can bear the wait."
    },
    {
-    "night": 5,
+    "night": 3,
     "who": null,
-    "text": "The M is an M now. Mostly."
+    "text": "I can hear you through the wall. It sounds better."
    },
    {
-    "night": 5,
+    "night": 3,
     "who": 3,
-    "text": "Mostly is a fair report. I heard one that landed clean."
+    "text": "That is the point of tuning. The middle C is nearly honest now, but nearly is not a word I use about a note."
    }
   ],
   "4": [
    {
     "night": 0,
     "who": null,
-    "text": "Hi, I'm new in 2B. Did I wake you?"
+    "text": "Hello, I am new in 2B. Are you on your way in or out?"
    },
    {
     "night": 0,
     "who": 4,
-    "text": "No. Night shift, so you're talking to the middle of my day. Short version, please, unless it's urgent."
+    "text": "In. Third night in a row, so don't expect conversation. I'm Tansy, up in 3A."
    },
    {
     "night": 0,
     "who": null,
-    "text": "Sorry! Sleep well."
+    "text": "Between you and me: I am entering the talent show as a sword swallower."
    },
    {
     "night": 0,
     "who": 4,
-    "text": "You're fine. I'll be up at nine with the rest of the building's bad ideas."
+    "text": "A sword swallower. That's a new one for this building. I'll be the one in the back row with my eyes half shut, hoping you don't need a nurse."
+   },
+   {
+    "night": 0,
+    "who": null,
+    "text": "Not a word to anyone, please. I would like to surprise them all."
+   },
+   {
+    "night": 0,
+    "who": 4,
+    "text": "I'm not the one you need to worry about, I barely remember my own name by Thursday. It's yours to tell, not mine."
    },
    {
     "night": 2,
     "who": null,
-    "text": "Good morning, or good night. How was the shift?"
+    "text": "You look tired. Was it a long night?"
    },
    {
     "night": 2,
     "who": 4,
-    "text": "Morning, technically. Shift was the usual mix of beeps and bad coffee. I heard you're entering the talent show as a tap dancer.",
-    "hint": true
-   },
-   {
-    "night": 2,
-    "who": null,
-    "text": "That was meant to be a surprise. Who told you?"
-   },
-   {
-    "night": 2,
-    "who": 4,
-    "text": "I'd rather not say. So how's the practising going, or is that a secret too?"
+    "text": "Long night is one word for it. Hospital coffee is the other, and neither of them is a compliment."
    },
    {
     "night": 4,
     "who": null,
-    "text": "How was the night?"
+    "text": "Good morning, or good night. I never know with you."
    },
    {
     "night": 4,
     "who": 4,
-    "text": "Long, and the coffee machine at work has started making a noise like it's in pain. How's the tap practice going?"
+    "text": "Good night, I think. Shift brain says it's still yesterday, and my body's inclined to agree."
    }
   ],
   "5": [
    {
     "night": 0,
     "who": null,
-    "text": "Hello! Was that a dove on the stairs?"
+    "text": "Hello! I live in 2B now. Was that a dove on the stairs?"
    },
    {
     "night": 0,
     "who": 5,
-    "text": "A dove on the stairs? Which one did you see, and was it carrying a card?"
+    "text": "On the stairs? Was it carrying a small envelope? Mister Nibs keeps to the roof, as far as I know — but then, where does the coin go?"
    },
    {
-    "night": 4,
+    "night": 0,
     "who": null,
-    "text": "Good morning, Arno. Any new tricks?"
+    "text": "Between you and me: I am entering the talent show as a tap dancer."
    },
    {
-    "night": 4,
+    "night": 0,
     "who": 5,
-    "text": "Good morning. New tricks, or new ways of doing the old ones? I'm halfway through one right now, actually — hold that thought. Did you hear about the talent show? Someone's entering as a sword swallower. Now there's a trick with a real risk to it.",
-    "hint": true
+    "text": "Tap dancing? Now that's a trick that's hard to hide in a top hat. Do you keep the rhythm in your shoes or in your knees?"
    },
    {
-    "night": 4,
+    "night": 0,
     "who": null,
-    "text": "A sword swallower? Where did you hear that?"
+    "text": "That stays between us, yes? It is a surprise."
    },
    {
-    "night": 4,
+    "night": 0,
     "who": 5,
-    "text": "Ah, now that's a question I'd rather not answer. Where does the coin go, after all? But tell me — would you go and watch, if you knew how it ended?"
+    "text": "A surprise is only a surprise until the curtain goes up, isn't it? What's your opening move — the shuffle or the stomp?"
+   },
+   {
+    "night": 3,
+    "who": null,
+    "text": "Good morning, Arno. Any new tricks today?"
+   },
+   {
+    "night": 3,
+    "who": 5,
+    "text": "Good morning. Is a trick new if nobody's seen it before, or only if I've never done it before? Which would make it count?"
    }
   ]
  },
@@ -326,133 +316,130 @@
   {
    "night": 1,
    "who": null,
-   "text": "Morning, everyone! What did I miss on my first night?",
+   "text": "Good morning, everyone! What did I miss on my first night?",
    "present": [
     1,
     2,
-    3,
-    5
+    3
    ]
   },
   {
    "night": 1,
    "who": 2,
-   "text": "You missed the bread, that's what you missed! First night in a new place, you need something warm in your hands — come by the shop after, I'll have a roll with your name on it. And June was just telling us about the drain out here, weren't you, June.",
+   "text": "Morning! You missed a tray of cinnamon buns, which is a tragedy, so I'll bring some out. The rest, June will tell you better than me — she notices everything and then says it's none of her business.",
    "present": [
     1,
     2,
-    3,
-    5
+    3
    ]
   },
   {
    "night": 1,
    "who": 1,
-   "text": "The drain out here was blocked again this morning, half past six, water sitting right across the path by the bins. I've put it in writing to the landlord twice now. Mind the third stair on your way up, it's still loose.",
+   "text": "Bram's right, I noticed. The courtyard gate was left swinging at half eleven and someone's washing was still out at midnight. I'll not say whose, but I'll be having a word about that gate.",
    "present": [
     1,
     2,
-    3,
+    3
+   ]
+  },
+  {
+   "night": 2,
+   "who": null,
+   "text": "Morning! Has anybody spoken to the landlord about that stair?",
+   "present": [
+    1,
+    4,
     5
    ]
   },
   {
-   "night": 3,
-   "who": null,
-   "text": "Has the landlord answered about that drain?",
-   "present": [
-    1,
-    3,
-    4
-   ]
-  },
-  {
-   "night": 3,
+   "night": 2,
    "who": 1,
-   "text": "Not a word back, and I've written twice. I'll be ringing him again Monday, before the bakery opens, when I know he's in.",
+   "text": "I've told him about the third stair, in writing, twice now. Whether anyone else has is none of my business. Mind it coming down, that's all I'll say.",
    "present": [
     1,
-    3,
-    4
+    4,
+    5
    ]
   },
   {
-   "night": 3,
+   "night": 2,
    "who": 4,
-   "text": "Monday before six, then. He'll answer just to make the ringing stop.",
+   "text": "I nearly went down it Friday, coming off a night shift. If the landlord's waiting for a third letter, tell him the stair's ahead of him.",
    "present": [
     1,
-    3,
-    4
+    4,
+    5
    ]
   },
   {
    "night": 4,
    "who": null,
-   "text": "Good morning! Is the drain still gurgling?",
+   "text": "Lovely morning! Is that fresh bread I smell?",
    "present": [
-    1,
     2,
-    5
+    1,
+    3
    ]
   },
   {
    "night": 4,
    "who": 2,
-   "text": "Gurgling away, I heard it from the shop door before I'd even got the shutters up. June, that drain will be the death of me — flat half past six in the morning and I'm out there with a broom like a madman. Roll's still on offer, mind.",
+   "text": "That's yesterday's and this morning's both, the whole building smells of it by five. Come by the shop at six, I'll have rye out and the first loaf is yours. Gate's not mine to talk about, June, but if you want a hand hanging it straight, I'm up anyway.",
    "present": [
-    1,
     2,
-    5
+    1,
+    3
    ]
   },
   {
    "night": 4,
    "who": 1,
-   "text": "Still gurgling, and it'll keep gurgling till someone lifts the cover properly. I've a bucket by the door for the worst of it. I'll take that roll, mind, I'm not proud.",
+   "text": "I'll take that hand, Bram, and we'll have the gate straight before the six o'clock rush. As for the stair, Tansy, I'll put your Friday in the next letter. It's not my building to run, but I'm not having anyone go down it on my watch.",
    "present": [
-    1,
     2,
-    5
+    1,
+    3
    ]
   }
  ],
  "question": "Did you tell anyone?",
  "answers": {
   "1": {
-   "1": "Not a soul. I said I wouldn't pry and I meant it.",
-   "2": "No, not a soul. I've kept it right where you put it, and you know how hard that is for me.",
-   "3": "No one. I said I'd keep the act to myself, and I have.",
-   "4": "No. I told no one.",
-   "5": "No, I told no one. Why, has a story got out without me?"
+   "1": "No, I told no one. None of my business either way.",
+   "2": "No, not a soul. I'd rather not say where it came from, but it stopped with me. Here, have a bun, your secret's safe.",
+   "3": "No. I told no one, and I don't discuss private matters.",
+   "4": "That's not a question I'm going to answer. You told me something in private, and that's where I'd like to leave it.",
+   "5": "Told anyone what? Ah — the tap dancing. No, I told no one. Why would I spoil the one trick that isn't mine?"
   },
   "2": {
-   "1": "I don't see why that's worth going into. Anyhow, that drain's still gurgling, and the runner's folded by my door whenever you want it.",
-   "2": "No, not a soul. I told no one. A promise is a promise, even a big mouth like mine can keep one.",
-   "3": "No. You told me in confidence, and I've kept it.",
-   "4": "No, I told no one. And before you ask who told me, I'd rather not say.",
-   "5": "No. I told no one. Why — is it a secret that wants keeping?"
+   "1": "No, I told no one. I've got better things to do than carry tales up and down these stairs.",
+   "2": "No, not a soul. I keep a secret like I keep a loaf, close to my chest.",
+   "3": "No. I told you I don't discuss private matters, and I meant it.",
+   "4": "I'm not going to be the one who answers that. You told me a thing, and that's where it sits with me.",
+   "5": "Told anyone what? The dove, the coin, or the thing about your feet? No — I told no one."
   },
   "3": {
-   "1": "I've been up to my elbows in the stairwell bleach all morning, so who'd I even have got a word in with? That's your business, not mine.",
-   "2": "No one. Not a soul, I swear it on the last cinnamon bun.",
-   "3": "No. Not a word to a soul.",
-   "4": "No. Told no one.",
-   "5": "No, I told no one. Why would you ask that?"
+   "1": "No, I told no one. I keep what I see to myself.",
+   "2": "No, I told no one. I'd rather not say where I heard it, but it stayed with me.",
+   "3": "No. You asked me to keep it quiet, and I have. I don't repeat things I've agreed not to repeat — pianos are the only things I gossip about.",
+   "4": "You're asking me to open a door I'm not going to open. It's your news.",
+   "5": "Told anyone what? Oh, about the tapping? No, I told no one. A secret is a trick you keep in your pocket."
   },
   "4": {
-   "1": "I keep myself to myself. That's not the same as saying I've never opened my mouth, but I'll not be the one to say who knows what.",
-   "2": "No one. Not a soul. I keep my mouth full of bread, not secrets.",
-   "3": "No. I told no one.",
-   "4": "No. I told no one. The tap dancer secret stays between us and my four hours of sleep.",
-   "5": "No, I told no one. Why would I spoil the ending before the trick's done?"
+   "1": "No. I told no one.",
+   "2": "No. Not a soul, I've kept it to myself. I'd rather not say who let it slip to me, but it didn't come from my mouth to anyone else's ears.",
+   "3": "No. You asked me to keep it, and I keep things.",
+   "4": "You asked. That's as far as I'm going with that one.",
+   "5": "Told anyone what? Ah, the tap dancing. No, not a word to a soul."
   },
   "5": {
-   "1": "I've been up and down those stairs all morning with a bucket, and my mind's been on the drain, not on talk. What gets said in my doorway stays in my doorway.",
-   "2": "No one. I've kept it right where you put it. Though I'll say, a man who swallows swords and a man who can't keep a secret would make a fine double act, and I'm only the second.",
-   "3": "No. Not a soul.",
-   "4": "No. I told no one.",
-   "5": "Told anyone what? Oh, you mean about the sword swallowing? No, I told no one. You know how I am with a secret — it's the one trick I never give away."
+   "1": "No, I told no one. And I'd rather not say where I heard it, so don't ask.",
+   "2": "No, no, I told no one. You asked me to keep it under my hat and I've got a very big hat, I'll have you know.",
+   "3": "No. I told no one.",
+   "4": "That's not a question I'm going to pick up, so put it back down. How's the practising going?",
+   "5": "Told anyone what? You mean about your tap dancing? No, I told no one — a secret's only worth keeping if it stays kept, isn't it?"
   }
  }
 }

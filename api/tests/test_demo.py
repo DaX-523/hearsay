@@ -52,12 +52,16 @@ def test_everyone_has_an_answer_on_every_morning():
         for who, text in answers.items():
             person = JUNIPER.person(MINE[int(who)])
             answer = decide(person, (), Place.PRIVATE, TELLINGS, int(night), True, straight_question=True).answer
-            clear_no = bool(re.search(r"\bno\b|\bno one\b|\bnot a\b|\btold no", text, re.IGNORECASE))
+            clear_no = bool(re.search(r"\bno\b|\bno one\b|\bnot a (word|soul)\b", text, re.IGNORECASE))
             assert clear_no == (answer is not Answer.DODGE), f"{PEOPLE[int(who)]} after night {night}: {text}"
+            sounds_like_no = re.search(r"\b(I (don't|never|won't) (repeat|tell|carry|pass)|stays with me|keep)", text)
+            assert clear_no or not sounds_like_no, f"a dodge that sounds like a no: {text}"
 
 
 def test_the_case_is_fair_to_solve():
-    """With the first hint alone the right person is the best guess, and one question makes it certain."""
+    """With the first hint alone the right person is the best guess, and one question makes it certain. A later hint
+    proves nothing about the first night, but many players will read it that way. So it may not point at someone else.
+    """
     night, hearer, _ = HINTS[0]
     version = next(t.version for t in TELLINGS if t.hearer == hearer)
     first = MINE[REVEAL["first"]]
@@ -65,6 +69,8 @@ def test_the_case_is_fair_to_solve():
     chance, best = accuse(chances)
     assert best == first and 0.5 < chance < 0.8, "clear enough to solve, and not given away"
     assert accuse(after(chances, first, told=True)[1]) == (pytest.approx(1), first)
+    later = [t.version for t in TELLINGS if t.night > night]
+    assert all(VERSIONS.get(first) == version or version not in VERSIONS.values() for version in later)
 
 
 def test_the_file_that_loads_first_does_not_hold_the_answer():

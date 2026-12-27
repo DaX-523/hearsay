@@ -1,4 +1,4 @@
-# AI test of the demo, 25 December 2026
+# AI tests of the demo, 25 and 27 December 2026
 
 **AIs did these tests, not people.** Each time a fresh agent, which had not seen the code or the spec, got only the page: at
 1440 px with a mouse and with the keyboard only, at 390 px by touch, and with reduced motion.
@@ -37,7 +37,43 @@ little too easy. Then it lost a game on purpose, and finished one with the keybo
 | After you read a hint, the page said that nobody had one | "You have heard Tansy. Nobody else has anything new to say about the secret this morning." In the app too |
 | Nothing said that the first teller must be one of the three you told, until the accusation | It is beside the "Accuse someone" button now. In the app too |
 
+## Third test, 27 December: a new case under the new rule, solved
+
+On 27 December the rule for changed details changed: a detail now changes only into a version that you gave to nobody. The
+old recording could not happen any more, so there is a new case. Another fresh agent played it blind, on the phone first.
+
+It accused Tansy after night 5 and was right, but it was only about 65% sure (Arno 25%, Odile 10%). Its reasons:
+
+- Bram's hint said "yodeller", a version given to nobody. So it pointed at no one, which is what the new rule is for.
+- June's hint after night 4 said "sword swallower", which only Tansy was told. So Tansy had told someone by then. It does
+  not prove that she was the first.
+- It spent the one question on Arno. He said no, and he may lie.
+
+It called the case "mostly fair, but the final step is a guess". Asking Tansy settles the case at once, because she dodges.
+Asking anyone else tells you little. In later games it also lost on purpose, and played with the keyboard only and with
+reduced motion. Nothing crashed or got lost.
+
+| What it found | What changed |
+|---|---|
+| The rules did not say if more than one neighbour can tell. "The whole deduction depends on it" | They do now: more than one may tell, but on the first night that it happens only one does. In the app too |
+| The rules did not say how many nights there are | "There are 5 nights" |
+| The rules did not say that one person can pass on two versions | They do now |
+| "It unlocks at the first hint" really means after you have read it | "It unlocks when you have heard the first hint." In the app too |
+| No reason on the other flats why you cannot ask yet | It had missed it: the locked button is there, with the reason under it. Checked at both sizes |
+| With the keyboard, it took 10 presses to reach "Let the night pass", and the page had scrolled away from the news | It is the first thing you reach now, and the page stays at the top. In the app too |
+
+Tansy's five recorded answers were asked again before this test, because the first ones sounded like a no. The wording of
+that instruction was changed in the app first, and then the recording.
+
 ## Left as it is
+
+- **The one question is uneven.** Tansy dodges on every morning. Everyone else says no, and it is true, because only Tansy
+  told anyone. So nobody lies in this case.
+- **Bram says "You asked me to keep it under my hat".** You never did. June talks to Tansy in the courtyard when Tansy is
+  not there. In the reveal, Bram calls himself "next door", and there is a lift to the fifth floor in a house with three.
+  These are the model's slips, and a recording is not corrected by hand.
+- **On a phone the film of the reveal takes about 21 seconds** and has no pause, only "Skip to the end".
+- **The changed word is marked under "You told", but not under "What you've heard".** Those are the neighbour's exact words.
 
 - **"Are you 18 or over?"** surprised both. "No" is a dead end, but a reload asks again. The app does the same.
 - **The answer to your one question** is only in the talk. It is not beside "What you've heard".

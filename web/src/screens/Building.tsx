@@ -79,14 +79,16 @@ export function BuildingScreen({ building, now }: { building: Building; now: Cas
     const person = characters.find((c) => c.flat === flat)
     return person ? <Home person={person} lit={news.includes(person.id)} night={night} unread={now?.unread?.includes(person.id)} /> : <ToLet flat={flat} />
   }
+  const today = useRef<HTMLDivElement>(null)
+  useEffect(() => today.current?.focus({ preventScroll: true }), []) // before the button that comes next, not after it
   return (
     <main className="sky" data-time={night ? 'night' : 'day'}>
       {/* What to do next comes first. On a phone that is above the building, and on a wide screen it is beside it. */}
       <div className="mx-auto grid max-w-[78rem] gap-x-14 gap-y-6 px-4 pt-5 pb-10 sm:px-8 lg:grid-cols-[minmax(0,43rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="lg:col-start-2 lg:pt-3"><Today now={now} building={building} /></div>
+        <div ref={today} tabIndex={-1} className="outline-none lg:col-start-2 lg:pt-3"><Today now={now} building={building} /></div>
         <nav aria-label="The building" className="px-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <Front
-            name={<Title><Sign>{name}</Sign></Title>}
+            name={<Title focus={false}><Sign>{name}</Sign></Title>}
             attic={characters.some((c) => c.flat === '4A') && home('4A')}
             flat={(flat) => flat === '2B' ? (
               <button className="place block w-full text-left" onClick={() => go('/notebook')}>
@@ -191,10 +193,11 @@ function Nights({ now, characters }: { now: Case; characters: Character[] }) {
 /** Only in the demo: the rules that the visitor needs to solve it. */
 export const DemoRules = () => (
   <ul className="mt-1 max-w-[32rem] list-disc space-y-1 pl-5">
-    <li>Each night, neighbours visit each other. One of them may pass your secret on.</li>
-    <li>A detail can change on the way, but only into a version that you gave to nobody.</li>
+    <li>There are 5 nights. Each night, neighbours visit each other, and anyone who knows your secret may pass it on.</li>
+    <li>More than one of them may tell. But on the first night that it happens, only one does. That is who you are looking for.</li>
+    <li>A detail can change on the way, but only into a version that you gave to nobody. The same person can tell it in two ways.</li>
     <li>Whoever has heard it has a lit window the next morning, and mentions it in the version they heard.</li>
-    <li>After the first hint, you can ask one neighbour if they told anyone. Whoever told will dodge the question or lie.</li>
+    <li>Once you have heard a first hint, you can ask one neighbour if they told anyone. Whoever told will dodge the question or lie.</li>
     <li>You get one accusation: who told first?</li>
   </ul>
 )
@@ -208,7 +211,7 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
         <h3 id="how">How it works</h3>
         <ol className="mt-1 list-decimal space-y-1 pl-5">
           <li>Make up a secret. Tell it to 2 or 3 neighbours, each in a slightly different version.</li>
-          <li>Let up to 5 nights pass. Someone will not keep it to themselves.</li>
+          <li>Let up to 5 nights pass. Someone will not keep it to themselves. Others may follow, but only one of them is the first.</li>
           <li>Whoever has heard it has a lit window the next morning, and mentions it in the version they heard. Work out who told first.</li>
         </ol>
       </section>
@@ -237,7 +240,7 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
       <section>
         <h3>Your one question</h3>
         <p>{now.asked ? `You asked ${nameOf(characters, now.asked.character_id)} if they told anyone, after night ${now.asked.night}.`
-          : !now.heard.length ? 'Not used yet. It unlocks at the first hint. Then you can ask one neighbour if they told anyone.'
+          : !now.heard.length ? 'Not used yet. It unlocks when you have heard the first hint. Then you can ask one neighbour if they told anyone.'
           : 'Not used yet. Visit one neighbour, and press “Ask if they told anyone”.'}</p>
         {!now.asked && <p className="mt-1">Whoever told will dodge it or lie.{!DEMO && ' If you only type the question, everyone refuses to answer, whether they told or not.'}</p>}
       </section>

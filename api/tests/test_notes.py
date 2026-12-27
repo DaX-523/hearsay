@@ -6,9 +6,10 @@ import re
 import pytest
 from sqlalchemy import select
 
-from hearsay import jobs
+from hearsay import jobs, models
 from hearsay.db.session import Session
 from hearsay.db.tables import Memory, Room, RoomMember
+from hearsay.memory import forget
 from hearsay.memory.extract import Facts, Note, Notes, is_about
 from hearsay.memory.forget import Found
 from hearsay.rules.versions import found_in
@@ -114,6 +115,18 @@ async def test_forgetting_a_memory_takes_the_note_with_it(visitor, fake):
     await visitor.forget_note("Bram", note)
     book = await visitor.notebook("Bram")
     assert book["memories"] == book["courtyard"] == [], "and the other way round"
+
+
+async def test_nothing_of_the_notes_is_used_until_they_are_written_again(visitor, fake, monkeypatch):
+    """The old notes may hold what was just forgotten. So they go first, even if no model answers for the new ones."""
+    await rye_talk(visitor, fake)
+
+    async def out_of_order(*_):
+        raise models.ModelsUnavailable("No model answers.")
+
+    monkeypatch.setattr(forget, "rebuild_summary", out_of_order)
+    await visitor.forget_note("Bram", "first slice")
+    assert await kept(visitor, "Bram") == [] and (await visitor.notebook("Bram"))["courtyard_pending"]
 
 
 async def test_the_secret_of_a_running_case_is_never_a_note(visitor, fake):

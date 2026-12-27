@@ -47,3 +47,13 @@ Made while building, so that nobody had to wait. Each one took the safer option.
 | 25 Dec 2026 | The ending is in the site's files, and somebody who looks for it can find it | A site without a server cannot hide it. The page loads it only after the accusation |
 | 25 Dec 2026 | The film of the reveal in the README shows another case | It would give away the answer of the demo |
 | 25 Dec 2026 | No line in the demo was corrected by hand, also where a neighbour says something odd | It is a recording. A corrected one would claim more than the models can do |
+| 27 Dec 2026 | A hint must now name the topic too, not only the detail | "You're up early for a Sunday" passed as a hint, and no player would notice it |
+| 27 Dec 2026 | A note from the courtyard is kept by everyone it names. What you say about yourself is a normal memory of everyone who was there | "June lends Arno her stepladder" is about both of them. And what you tell four people, four people know |
+| 27 Dec 2026 | Your old courtyard summaries were written again as notes, with the new code. There was a copy of the database first | The wrong rye memories were in them. Only Bram keeps the offer now, and it names you |
+| 27 Dec 2026 | Without the question the best player wins 83%, not 84% | You had 84%. I measured 82.6% in 20,000 games. The difference may be how our players guess |
+| 27 Dec 2026 | The dodge got a new wording, although you had not asked for it. The story eval was played again for it, for 2 cents | Six of the eight dodges in the new demo recording sounded like a no. You had decided the same for the typed question, and the one question now matters more |
+| 27 Dec 2026 | The judge's question about a dodge is stricter now | It had passed "I don't go repeating things". A stricter judge can only make our number worse |
+| 27 Dec 2026 | The memory test with its 30 old facts ran again too, although its prompts are the same | You asked for 10 more facts in it, and the code of "Forget this" had changed |
+| 27 Dec 2026 | 5 talks from the first 50 scenes are on the label page: every leak there that only the judge had found, and others by chance | In the 150 new scenes, every leak without a label has the exact words. In the first 50 that was not so |
+| 27 Dec 2026 | `make dev` does not start while a worker from an earlier `make dev` is still running. It says how to stop it | An old worker runs old code, and would write the wrong kind of courtyard memory again. It does not stop anything by itself |
+| 27 Dec 2026 | Tansy's five answers in the demo were asked again after the new wording. One test question that a broken connection had left in the chat was taken out | The first answers sounded like a no. All other answers and lines are the first ones |

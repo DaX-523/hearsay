@@ -16,6 +16,9 @@ migrate:
 	cd api && uv run alembic upgrade head
 
 dev: up migrate    ## run all four parts in one terminal
+	@if pgrep -f "[h]earsay.jobs:broker" > /dev/null; then echo; \
+		echo "A worker from an earlier 'make dev' is still running, maybe with old code. Stop it first:"; \
+		echo '    pkill -9 -f "hearsay.jobs:broker"'; echo; exit 1; fi
 	@trap 'kill 0' EXIT; $(MAKE) api & $(MAKE) worker & $(MAKE) scheduler & $(MAKE) web & wait
 
 api:

@@ -7,13 +7,13 @@ import { fabric } from './fabric'
 export const firstName = (name: string) => name.split(' ')[0] ?? name
 
 /** The heading of a screen. It takes the focus when the screen opens, so a keyboard or a screen reader starts here. */
-export function Title({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Title({ children, className = '', focus = true }: { children: ReactNode; className?: string; focus?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    ref.current?.focus({ preventScroll: true })
+    if (focus) ref.current?.focus({ preventScroll: true })
     scrollTo(0, 0)
     document.title = [...new Set([ref.current?.textContent, 'Hearsay'])].join(' - ')
-  }, [])
+  }, [focus])
   return <h1 ref={ref} tabIndex={-1} className={className}>{children}</h1>
 }
 
