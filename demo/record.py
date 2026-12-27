@@ -37,11 +37,11 @@ from hearsay.rules.policy import STRAIGHT_QUESTION
 
 HERE = Path(__file__).parent
 NOTES = HERE / ".recording.json"  # the cookie and what has been written down so far. Git ignores it
-SEED = 657
+SEED = 530
 SECRET = {
-    "sentence": "I am entering the talent show as a ventriloquist",
-    "values": ["ventriloquist", "sword swallower", "tap dancer", "yodeller"],
-    "key_nouns": ["talent show"],
+    "sentence": "I am taking tuba lessons",
+    "values": ["tuba", "banjo", "accordion", "trombone"],
+    "key_nouns": ["lessons"],
 }
 
 

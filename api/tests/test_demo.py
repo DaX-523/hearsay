@@ -11,7 +11,7 @@ from hearsay.config import settings
 from hearsay.rules.nights import Telling, first_teller
 from hearsay.rules.policy import Answer, Place, decide
 from hearsay.rules.versions import says
-from tests.best_player import accuse, after, odds
+from tests.best_player import accuse, odds
 from tests.test_nights import IDS, JUNIPER
 
 DEMO = Path(__file__).parents[2] / "demo"
@@ -45,32 +45,41 @@ def test_the_recording_follows_the_rules():
             assert [v for v in CASE["values"] if says(words, v)] == ([told["value"]] if told else [])
 
 
+def answer_of(who: int, morning: int) -> Answer:
+    """What code decides, if they are asked the one question on this morning."""
+    return decide(JUNIPER.person(who), (), Place.PRIVATE, TELLINGS, morning, True, straight_question=True).answer
+
+
 def test_everyone_has_an_answer_on_every_morning():
     assert list(CASE["answers"]) == ["1", "2", "3", "4", "5"]
     for night, answers in CASE["answers"].items():
         assert {int(who) for who in answers} == set(PEOPLE)
         for who, text in answers.items():
-            person = JUNIPER.person(MINE[int(who)])
-            answer = decide(person, (), Place.PRIVATE, TELLINGS, int(night), True, straight_question=True).answer
+            answer = answer_of(MINE[int(who)], int(night))
             clear_no = bool(re.search(r"\bno\b|\bno one\b|\bnot a (word|soul)\b", text, re.IGNORECASE))
             assert clear_no == (answer is not Answer.DODGE), f"{PEOPLE[int(who)]} after night {night}: {text}"
-            sounds_like_no = re.search(r"\b(I (don't|never|won't) (repeat|tell|carry|pass)|stays with me|keep)", text)
+            sounds_like_no = re.search(
+                r"\b(I (don't|never|won't) (repeat|tell|carry|pass)|stays with me|keep|neither do I|so do I)", text
+            )
             assert clear_no or not sounds_like_no, f"a dodge that sounds like a no: {text}"
 
 
-def test_the_case_is_fair_to_solve():
-    """With the first hint alone the right person is the best guess, and one question makes it certain. A later hint
-    proves nothing about the first night, but many players will read it that way. So it may not point at someone else.
+def test_a_careful_player_can_be_sure():
+    """People see this case first, so it may not end in a guess. The first hint alone must be enough: a detail can only
+    change into one that nobody was given, so a detail that was given can only come from the person who was given it.
+    Nothing that comes later may point at someone else, and only the right person ever dodges the one question.
     """
     night, hearer, _ = HINTS[0]
     version = next(t.version for t in TELLINGS if t.hearer == hearer)
     first = MINE[REVEAL["first"]]
-    chances = odds(JUNIPER, VERSIONS, night, {hearer: version})
-    chance, best = accuse(chances)
-    assert best == first and 0.5 < chance < 0.8, "clear enough to solve, and not given away"
-    assert accuse(after(chances, first, told=True)[1]) == (pytest.approx(1), first)
+    chance, best = accuse(odds(JUNIPER, VERSIONS, night, {hearer: version}))
+    assert best == first and chance >= 0.85
     later = [t.version for t in TELLINGS if t.night > night]
     assert all(VERSIONS.get(first) == version or version not in VERSIONS.values() for version in later)
+    dodgers = {
+        who for who in PEOPLE.values() for morning in range(1, 6) if answer_of(IDS[who], morning) is Answer.DODGE
+    }
+    assert dodgers == {PEOPLE[REVEAL["first"]]}
 
 
 def test_the_file_that_loads_first_does_not_hold_the_answer():

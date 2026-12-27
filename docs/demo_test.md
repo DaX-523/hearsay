@@ -65,24 +65,44 @@ reduced motion. Nothing crashed or got lost.
 Tansy's five recorded answers were asked again before this test, because the first ones sounded like a no. The wording of
 that instruction was changed in the app first, and then the recording.
 
+## Fourth test, 27 December: another case, 98% sure
+
+"The final step is a guess" was not good enough for the first thing that people see. So there is another case, where the
+first hint alone is enough for a careful player.
+
+A fresh agent accused Odile on the morning after night 2. It was 98% sure, and right.
+
+| Moment | Odile | Bram | Arno | Its reason |
+|---|---|---|---|---|
+| Before any hint | 12% | 55% | 33% | Bram "talks a lot" |
+| After June's hint | 96% | 2% | 2% | "Accordion" was told only to Odile, and a detail changes "only into a version that you gave to nobody" |
+| After asking Odile | 98% | 1% | 1% | She did not answer the question |
+
+It called this a deduction, "fair for a first visit, but easy if you read the rules". The neighbours' descriptions point
+away from Odile, and it liked that. On the phone it found nothing cut off and no errors.
+
+**Not fully blind:** it had seen that the goal was 85%, and that an earlier ending was called a guess. It did not know the
+answer or any clue.
+
+**What was asked again:** 25 answers to the one question are in the recording. Three of them were unclear, two of Odile's
+and one of Arno's, and were asked again after the last night. One more of Odile's was asked again twice after night 3. "The
+hall piano doesn't talk, and neither do I" sounds like a no, and she is the one who told. The opening was also recorded
+twice, because Tansy had put flat 2B below Odile's and not beside it. No line was changed by hand.
+
 ## Left as it is
 
-- **The one question is uneven.** Tansy dodges on every morning. Everyone else says no, and it is true, because only Tansy
-  told anyone. So nobody lies in this case.
-- **Bram says "You asked me to keep it under my hat".** You never did. June talks to Tansy in the courtyard when Tansy is
-  not there. In the reveal, Bram calls himself "next door", and there is a lift to the fifth floor in a house with three.
-  These are the model's slips, and a recording is not corrected by hand.
-- **On a phone the film of the reveal takes about 21 seconds** and has no pause, only "Skip to the end".
+- **The answer to your one question** is not written down on the home screen or in the notebook. You have to go back to the
+  neighbour. The fourth agent put this first.
+- **If you accuse early, the ending stops at that night,** and nothing says that the recording has more.
+- **You can spend the question on somebody you told nothing.** The box says that you told them nothing, but not that it is a
+  waste.
+- **Slips of the model in this case:** June talks to Bram in the courtyard when he is not there. Odile says that 2B told
+  her "as though the whole building should know", and you had asked her to keep it quiet. She counts four floors in a house
+  with three. A recording is not corrected by hand.
+- **On a phone the film of the reveal** has no pause, only "Skip to the end".
 - **The changed word is marked under "You told", but not under "What you've heard".** Those are the neighbour's exact words.
-
 - **"Are you 18 or over?"** surprised both. "No" is a dead end, but a reload asks again. The app does the same.
-- **The answer to your one question** is only in the talk. It is not beside "What you've heard".
 - **A lie sounds like the truth.** Only a dodge helps, so asking Bram tells you little. That is the rule.
 - **The ending is short.** It does not explain which clue you missed.
 - **Keyboard:** "Back to the building" starts at the top of the page, not at the window you came from.
 - **Phone:** the curtains make the talk narrow, and the accusation needs some scrolling.
-- **I made a slip as the player:** I told June that I would practise in socks, which fits "tap dancer", and later mentioned
-  the socks to Bram. The second agent noticed. It misled nobody in the end.
-- **The neighbours contradict themselves at times.** Tansy was on her shift and at June's door on the same night. June says
-  "on the landing tonight" about a talk from another day. Bram says "There he is!" to a player who never said that. The
-  recording was not touched for this.

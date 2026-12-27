@@ -1,75 +1,70 @@
 {
- "first": 4,
+ "first": 3,
  "nights": [
   {
    "night": 1,
    "visits": [
     {
-     "guest_id": 5,
-     "host_id": 1,
+     "guest_id": 1,
+     "host_id": 2,
      "lines": [
       {
        "character_id": 1,
-       "text": "The lift's been out since March, and I've carried every bucket up and down myself. The landlord has had three letters and sent one man to look at it."
+       "text": "Third time this week — a brown envelope, marked 2C, plain as day. No 2C in this house, never has been, and it's none of my business."
       },
       {
-       "character_id": 5,
-       "text": "Three letters and one man — sounds like a hand, doesn't it? Which floor was that man going to?"
-      },
-      {
-       "character_id": 1,
-       "text": "Ground to fifth, he said, and no further. That was April. I've written it in the book."
-      },
-      {
-       "character_id": 5,
-       "text": "In the book. And which page would I find you on, if I looked?"
+       "character_id": 2,
+       "text": "Hold on — 2C? There's no 2C! Fella at the sorting office is having a laugh. Have a bun, I've got a tray going cold."
       },
       {
        "character_id": 1,
-       "text": "Not a page you need, and none of my business who reads it. I only keep the stairs swept and the key on the hook."
+       "text": "I put it back in the box with the others. Three of them now, all the same corner, all the same hand."
       },
       {
-       "character_id": 5,
-       "text": "Is that the hook by the mailboxes? I'd have sworn it moved since Tuesday."
+       "character_id": 2,
+       "text": "Well, someone's got a 2C somewhere in the world. Not us, though — not us. Take two buns."
+      },
+      {
+       "character_id": 1,
+       "text": "The postie says he's been told to deliver it regardless. Whatever it is, it's not my job to open it."
+      },
+      {
+       "character_id": 2,
+       "text": "Leave them with me, I'll keep them by the till — no, wait, I'll put them in the bread drawer, no one'll ever look."
       }
      ],
      "telling": null
     },
     {
-     "guest_id": 4,
-     "host_id": 2,
+     "guest_id": 3,
+     "host_id": 4,
      "lines": [
       {
-       "character_id": 4,
-       "text": "I can smell your bread from the stairwell at five. You know that, right?"
-      },
-      {
-       "character_id": 2,
-       "text": "That's the whole point. By five it's already warm, and by six the shutters are up."
+       "character_id": 3,
+       "text": "You're home late."
       },
       {
        "character_id": 4,
-       "text": "2B told me they're entering the talent show as a yodeller. Just thought you should know what you're sharing a floor with."
+       "text": "Night shift. I keep forgetting which floor I live on."
       },
       {
-       "character_id": 2,
-       "text": "A yodeller! Next door! I'll have to get up even earlier to get the ovens going before that starts."
+       "character_id": 3,
+       "text": "The hall piano's still shut. I won't have anyone laying hands on it."
       },
       {
        "character_id": 4,
-       "text": "Hospital coffee is worse than your bread, and that's the only compliment I've got in me tonight."
+       "text": "That's your hobby, is it? Guarding the piano."
       },
       {
-       "character_id": 2,
-       "text": "Take a loaf on your way up. No, take two, I've got plenty."
+       "character_id": 3,
+       "text": "It's out of tune. Only I'm allowed to tell it so."
+      },
+      {
+       "character_id": 4,
+       "text": "Fair enough. I'll go and sleep for six hours."
       }
      ],
-     "telling": {
-      "from": 4,
-      "to": 2,
-      "value": "yodeller",
-      "changed": true
-     }
+     "telling": null
     }
    ]
   },
@@ -77,63 +72,60 @@
    "night": 2,
    "visits": [
     {
-     "guest_id": 2,
-     "host_id": 4,
+     "guest_id": 3,
+     "host_id": 1,
      "lines": [
       {
-       "character_id": 2,
-       "text": "That piano in the hall's been staring at me all week. I keep thinking, one song, that's all."
+       "character_id": 3,
+       "text": "The fig tree in the courtyard is being watered again. I counted three cans tonight."
       },
       {
-       "character_id": 4,
-       "text": "Odile would hear the first note from three floors up."
+       "character_id": 1,
+       "text": "I saw the wet patch by the bench and I said nothing, because it is none of my business."
       },
       {
-       "character_id": 2,
-       "text": "I know, I know. She caught me leaning on it and I nearly dropped a whole tray of buns."
+       "character_id": 3,
+       "text": "Since we are being exact: 2B told me something this evening. They are taking accordion lessons."
       },
       {
-       "character_id": 4,
-       "text": "Leave it be. Nobody touches that piano but her."
+       "character_id": 1,
+       "text": "That is news to me and I will not repeat it."
       },
       {
-       "character_id": 2,
-       "text": "Fair enough. Here, I brought you a croissant, saved from the bin by sheer willpower."
-      },
-      {
-       "character_id": 4,
-       "text": "Bless you. I have been awake so long, the coffee at work has stopped counting as liquid."
+       "character_id": 3,
+       "text": "Good. I only say it because 2B says it as though the whole building should know."
       }
      ],
-     "telling": null
+     "telling": {
+      "from": 3,
+      "to": 1,
+      "value": "accordion",
+      "changed": false
+     }
     },
     {
-     "guest_id": 5,
-     "host_id": 3,
+     "guest_id": 2,
+     "host_id": 5,
      "lines": [
       {
-       "character_id": 5,
-       "text": "Isn't it a fine night for a walk up the stairs?"
-      },
-      {
-       "character_id": 3,
-       "text": "It is. You were on the roof again."
+       "character_id": 2,
+       "text": "You can smell it up here already, can't you? Five in the morning, my ovens, and the whole building's a bakery."
       },
       {
        "character_id": 5,
-       "text": "Who could resist a dry roof and a dove who watches?"
+       "text": "Is that a complaint or an invitation?"
       },
       {
-       "character_id": 3,
-       "text": "Mister Nibs is a patient critic."
+       "character_id": 2,
+       "text": "It's a promise, I open at six. I'll leave a box on your stair, the one with the seeded rolls."
       },
       {
        "character_id": 5,
-       "text": "And what does a patient critic hear from two floors down?"
+       "text": "And why is my door always the last one to get the good stuff?"
       },
       {
-       "character_id": 3,
-       "text": "A card trick half finished. You hum when you lose the thread."
+       "character_id": 2,
+       "text": "Because you're the one who always turns up after I've eaten the evidence. Pick a card, come on, while it's still warm."
       }
      ],
      "telling": null
@@ -144,66 +136,67 @@
    "night": 3,
    "visits": [
     {
-     "guest_id": 2,
-     "host_id": 5,
+     "guest_id": 3,
+     "host_id": 1,
      "lines": [
       {
-       "character_id": 2,
-       "text": "Three on, four off, that's what she said. Nights at St Brannock's."
+       "character_id": 3,
+       "text": "You've had the roof door oiled. The hinge sings a fifth higher than it did."
       },
       {
-       "character_id": 5,
-       "text": "Did she say that? Or did you hear it from the stairwell?"
+       "character_id": 1,
+       "text": "Arno was up there again tonight, the dry spell's been good to him. That bird sat through the whole scale on his shoulder."
       },
       {
-       "character_id": 2,
-       "text": "From Tansy herself, over a croissant. Three nights and then four whole days off, imagine."
+       "character_id": 3,
+       "text": "Mister Nibs is a forgiving critic. Arno, however, is flat in the middle of every run."
       },
       {
-       "character_id": 5,
-       "text": "Four days off, is it? Do you know what I could do with four days off?"
+       "character_id": 1,
+       "text": "I heard it through the skylight and came straight up. Told him it was none of my business, then gave him the key to the roof lamp."
       },
       {
-       "character_id": 2,
-       "text": "Sleep, mostly, I'd bet. Here, have a bun, you look like you've not eaten since Tuesday."
-      },
-      {
-       "character_id": 5,
-       "text": "And after the four days, back on again? No — don't answer that, pick a card."
+       "character_id": 3,
+       "text": "A fair trade. He'll play in the light instead of in the dark, and the dove will keep its opinion to itself."
       }
      ],
      "telling": null
     },
     {
-     "guest_id": 1,
+     "guest_id": 2,
      "host_id": 4,
      "lines": [
       {
-       "character_id": 1,
-       "text": "I saw the fig tree looking dry again. Somebody left a note on the bench about it, and the note has a note pinned to it."
+       "character_id": 2,
+       "text": "Anyway, 2B told me they are taking trombone lessons. Trombone! I nearly dropped the sourdough."
       },
       {
        "character_id": 4,
-       "text": "Who waters it now? I've been on nights all week, so it isn't me."
+       "text": "Trombone. At this hour, I hope they practise quietly."
       },
       {
-       "character_id": 1,
-       "text": "I checked the bucket by the drain, and the water in it is two days old. None of my business, of course."
-      },
-      {
-       "character_id": 4,
-       "text": "If the argument goes on any longer, the tree will die of old age. Can we just take turns?"
-      },
-      {
-       "character_id": 1,
-       "text": "I'll water it tomorrow morning on my way to the bins. I've said nothing to anyone about the note."
+       "character_id": 2,
+       "text": "Three nights on, four off — that's a good rhythm. I'd bring you a croissant but you'd be asleep by the time I baked it."
       },
       {
        "character_id": 4,
-       "text": "Good. Do that, and I'll sleep like a patient on discharge day."
+       "text": "Bring it anyway. It'll be breakfast at seven in the evening, which is practically hospital coffee."
+      },
+      {
+       "character_id": 2,
+       "text": "Trombone, though. I can't stop thinking about it. Right, I'll leave you to your sleep."
+      },
+      {
+       "character_id": 4,
+       "text": "Sleep. That's the one. Night, Bram."
       }
      ],
-     "telling": null
+     "telling": {
+      "from": 2,
+      "to": 4,
+      "value": "trombone",
+      "changed": true
+     }
     }
    ]
   },
@@ -211,60 +204,63 @@
    "night": 4,
    "visits": [
     {
-     "guest_id": 1,
-     "host_id": 4,
+     "guest_id": 2,
+     "host_id": 3,
      "lines": [
       {
-       "character_id": 1,
-       "text": "There is no 2C, but a brown envelope for 2C came in with the morning post. I slid it through 2B's door like the others."
+       "character_id": 2,
+       "text": "Lift's still dead. March to now — that's a long time to carry flour up four flights."
       },
       {
-       "character_id": 4,
-       "text": "The talent show news? 2B told me they are entering the talent show as a sword swallower."
+       "character_id": 3,
+       "text": "Three flights. You live on the first."
       },
       {
-       "character_id": 1,
-       "text": "Well, that's none of my business."
+       "character_id": 2,
+       "text": "Three, then. The landlord keeps saying next week, and next week is a word, not a date."
       },
       {
-       "character_id": 4,
-       "text": "Fair enough. I'm off to bed before the coffee starts tasting like the hospital's."
+       "character_id": 3,
+       "text": "He says it the way people say sorry. Same amount of follow-through."
+      },
+      {
+       "character_id": 2,
+       "text": "I'll bring you a loaf Thursday. You'll have to come down for it, though — I'm not climbing past your door with it."
+      },
+      {
+       "character_id": 3,
+       "text": "Do. And Bram — you said the word 'dead' just now. Flat tone. You're angrier than you're letting on."
       }
      ],
-     "telling": {
-      "from": 4,
-      "to": 1,
-      "value": "sword swallower",
-      "changed": false
-     }
+     "telling": null
     },
     {
      "guest_id": 5,
-     "host_id": 2,
+     "host_id": 1,
      "lines": [
       {
-       "character_id": 5,
-       "text": "Who told you the boiler keeps baker's hours? And would you like to see this card, or shall I save it for later?"
-      },
-      {
-       "character_id": 2,
-       "text": "Four every morning, on the dot, just like a bad apprentice. I've been down there twice with a torch and a hammer and it just looks at me."
+       "character_id": 1,
+       "text": "Four o'clock this morning, four knocks, then a pause, then two more. That's the boiler."
       },
       {
        "character_id": 5,
-       "text": "And what did you ask it?"
+       "text": "Four and then two. You were awake at four to count them?"
       },
       {
-       "character_id": 2,
-       "text": "Asked it to shut up, that's what. Then I came back up and ate a bun, because it's the only thing that works at that hour. Want one?"
+       "character_id": 1,
+       "text": "I was up at four with the sink trap apart. Anyway, whether it knocks or not is none of my business."
       },
       {
        "character_id": 5,
-       "text": "Do I look like a man who says no to bread?"
+       "text": "None of your business, and yet you're holding a wrench. Is that the ace, or are you keeping it dry for me?"
       },
       {
-       "character_id": 2,
-       "text": "Nobody does, Arno, that's why I own the building. Now pick a card before I go back to bed."
+       "character_id": 1,
+       "text": "Basement valve, third shelf. I'll be down there at four to see if it holds."
+      },
+      {
+       "character_id": 5,
+       "text": "See if it holds, or see if it knocks? Pick a card, any card, and tell me which."
       }
      ],
      "telling": null
@@ -275,63 +271,63 @@
    "night": 5,
    "visits": [
     {
-     "guest_id": 3,
-     "host_id": 2,
+     "guest_id": 4,
+     "host_id": 3,
      "lines": [
       {
-       "character_id": 2,
-       "text": "The lift. March, and still not a finger on it. Here, take a bun, they're yesterday's but warm."
+       "character_id": 4,
+       "text": "Your doorbell doesn't work. I stood in the hall like an idiot, knocking on 2A."
       },
       {
        "character_id": 3,
-       "text": "The landlord has had three months. That is not bad luck, it is a decision."
+       "text": "It was rewired last spring. I left it, because nobody ever rings it anyway."
       },
       {
-       "character_id": 2,
-       "text": "Four floors of stairs, I've counted every one of them. My knees have opinions."
-      },
-      {
-       "character_id": 3,
-       "text": "I tuned a piano on the fourth floor last week. The climb was the only thing in pitch."
-      },
-      {
-       "character_id": 2,
-       "text": "Ha! Let them climb it, that landlord. One day I'll fix the lift myself, watch me."
+       "character_id": 4,
+       "text": "Fair enough. I got an envelope for 2C in my post again. There is no 2C. Every floor is just A and B."
       },
       {
        "character_id": 3,
-       "text": "You are joking, but your tone says you have already looked at the fuse box."
+       "text": "Correct. Two flats per floor, four floors, and the numbers stop being logical after that."
+      },
+      {
+       "character_id": 4,
+       "text": "So somebody keeps posting letters to a flat that has never existed."
+      },
+      {
+       "character_id": 3,
+       "text": "Somebody does. It gets sorted into the pigeonholes anyway, because the building has been standing for a century and nobody has the nerve to tell the postman he's wrong."
       }
      ],
      "telling": null
     },
     {
-     "guest_id": 5,
-     "host_id": 4,
+     "guest_id": 2,
+     "host_id": 5,
      "lines": [
       {
-       "character_id": 5,
-       "text": "You do know Kessler's opens at six, right? So why is the whole building already smelling of bread at five?"
-      },
-      {
-       "character_id": 4,
-       "text": "Because they start baking at five. That's how bread works."
+       "character_id": 2,
+       "text": "You know what she's like about that piano, and I've got a tray of croissants going cold downstairs. Would you just tell me why it's off-limits?"
       },
       {
        "character_id": 5,
-       "text": "And who's the one who walks past at five with her nose in the air, then? Is that not you?"
+       "text": "Why does anyone lock a piano? Have you tried asking her yourself—or would you rather I find out for you?"
       },
       {
-       "character_id": 4,
-       "text": "I'm a night nurse. Five in the morning is my evening. And hospital coffee smells like a wet mop, so yes, I sniff the bread."
+       "character_id": 2,
+       "text": "I asked! She gave me a look like I'd dropped a loaf on her foot. You're the magician, can't you make her say yes?"
       },
       {
        "character_id": 5,
-       "text": "Would you say the smell reaches 3B, or do I need to pick a card to find out?"
+       "text": "Can a magician make anyone say anything? Pick a card—go on, don't look at it."
       },
       {
-       "character_id": 4,
-       "text": "Pick a card, pick a loaf, I don't care. Just don't knock at six."
+       "character_id": 2,
+       "text": "Don't change the subject—is it tuned, is it broken, what? And no, I'm not picking a card, I've got flour on my hands."
+      },
+      {
+       "character_id": 5,
+       "text": "What makes you think it's broken? Maybe it's in perfect tune and just waiting for the right hands, and are you sure you don't want that croissant warmed up first?"
       }
      ],
      "telling": null

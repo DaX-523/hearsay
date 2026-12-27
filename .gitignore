@@ -12,3 +12,4 @@ web/dist/
 *.log
 demo/.recording.json
 demo/site/
+docs/INTERVIEW.md

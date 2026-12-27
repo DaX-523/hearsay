@@ -1,6 +1,7 @@
 # Small decisions
 
-Made while building, so that nobody had to wait. Each one took the safer option. Tell me if you want one changed.
+Claude Code made these while building, so that nobody had to wait. Each one took the safer option. "You" is the author,
+and "I" is Claude Code.
 
 | Date | Decision | Why |
 |---|---|---|
@@ -57,3 +58,8 @@ Made while building, so that nobody had to wait. Each one took the safer option.
 | 27 Dec 2026 | 5 talks from the first 50 scenes are on the label page: every leak there that only the judge had found, and others by chance | In the 150 new scenes, every leak without a label has the exact words. In the first 50 that was not so |
 | 27 Dec 2026 | `make dev` does not start while a worker from an earlier `make dev` is still running. It says how to stop it | An old worker runs old code, and would write the wrong kind of courtyard memory again. It does not stop anything by itself |
 | 27 Dec 2026 | Tansy's five answers in the demo were asked again after the new wording. One test question that a broken connection had left in the chat was taken out | The first answers sounded like a no. All other answers and lines are the first ones |
+| 27 Dec 2026 | In the demo, the first hint alone is enough to be sure. The tests ask for at least 85% | You asked for it. With a changed detail, or two suspects left, a player who asks the wrong neighbour has to guess |
+| 27 Dec 2026 | The demo's culprit is Odile, "fiercely loyal". Bram tells later, and denies it | The clue should win over the first impression. And the demo now shows a dodge and a lie |
+| 27 Dec 2026 | Four of the 25 recorded answers were asked again, and the opening was recorded twice | They were unclear, or wrong about the house. All of it cost about 1 cent. `docs/demo_test.md` says which |
+| 27 Dec 2026 | Vercel gets only the built files. It is not connected to the GitHub repo | A push can never publish something by accident |
+| 27 Dec 2026 | A sentence from your own game was taken out of a test, a comment and the notes | It may have been a real plan |

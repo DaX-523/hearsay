@@ -3,10 +3,16 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
+**Play it: [hearsay-rho.vercel.app](https://hearsay-rho.vercel.app)**. One recorded case, in the browser, with no account.
+
 ![The reveal: words travel from window to window at night, and one of them changes on the way](docs/reveal.gif)
 
-**Status:** milestone 5 of 7, but the demo is not online yet. `make demo` shows it on your own computer: one recorded case
-that you can solve, with no server and no key.
+**Built with [Claude Code](https://claude.com/claude-code).** I gave it [the plan](hearsay-spec.md), played, labelled and
+decided. It wrote the code, the tests and the notes.
+
+**Status:** five of seven milestones. The demo is one real case, recorded, that you can solve in the browser. The full app,
+where you write your own secret and talk to the neighbours, runs on your own computer. The voice call and Telegram are not
+built.
 
 **One person has played it: me, the author.** It was one case, and it found three bugs that no test and no AI player had
 found. A neighbour told my secret as their own, because I had written "we" and not "I". Four neighbours each remembered
@@ -107,4 +113,10 @@ so do not write real secrets. "Delete everything" removes all of a visitor's cha
   little.
 - One person labelled the talks, and it was the author.
 - Night scenes and small talk repeat themselves after a few cases.
-- It runs on one computer. There are no accounts, and a visitor is known only by a cookie.
+- The full app runs on one computer. There are no accounts, and a visitor is known only by a cookie.
+- The demo has no server that could hide the ending. Anyone who opens its files, or this repo, can read who told first.
+
+## Licence
+
+[MIT](LICENSE). The two fonts, Bricolage Grotesque and Atkinson Hyperlegible Next, have their own: the SIL Open Font
+License.

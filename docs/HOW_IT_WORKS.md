@@ -385,8 +385,8 @@ no scene was changed.
 
 ## Milestone 5: the public demo
 
-One recorded case that anyone can solve in a browser, with no server and no key. It is built and tested on this computer.
-It is not published.
+One recorded case that anyone can solve in a browser, with no server and no key. It is online at
+[hearsay-rho.vercel.app](https://hearsay-rho.vercel.app).
 
 ### What was built
 
@@ -405,9 +405,9 @@ It is not published.
 asks `demo.ts` and not a server. So there is no second set of screens that could drift away from the first.
 
 **What is real, and what was chosen.** DeepSeek wrote every line of the characters, and Haiku checked each one. The rules
-decided the nights. I chose three things: the secret, the player's lines, and the seed, so that the case is
-fair to solve. A test measures that: after the first hint, the right person is the best guess but not a sure one, and
-the right question makes it certain.
+decided the nights. I chose three things: the secret, the player's lines, and the seed, so that a careful player can be
+sure. A test measures that: the first hint alone must make the right person at least 85% likely, nothing later may point at
+someone else, and only the right person ever dodges the one question.
 
 **Why it was recorded twice.** In the first recording I typed "Have you told anyone?" to Bram, who had told nobody. He
 refused to answer, as everyone does. The first tester took that for a dodge and accused him. The eval had called the same
@@ -416,8 +416,16 @@ them. So the case was recorded again without that question, and the home screen 
 answer from anyone.
 
 **Why it was recorded a third time.** On 27 December the rule for changed details was new, so the old case could not happen
-any more. Now the first hint has a detail that nobody was given. It says only that the detail changed on the way, and the
-one question decides.
+any more. In that third case the first hint had a detail that nobody was given. It said only that the detail had changed on
+the way, and the one question decided.
+
+**Why it was recorded a fourth time.** In the third case a careful tester was only 65% sure: "the final step is a guess".
+The first hint had a changed detail, so it pointed at nobody, and the one question helped only if you asked the right
+person. The new case is a deduction. The first hint has a detail that one neighbour was given, and a detail can only change
+into one that nobody was given. So it can only come from that neighbour, however unlikely it seems.
+
+**How it is published.** Vercel gets the folder `demo/site` and nothing else: no code, no recorder and no repository. Before
+that, the built files are searched for keys, email addresses, folders of this computer and anything from `.env`.
 
 **Everyone's answer is recorded, for each morning.** The visitor may ask any one of five people on any of five mornings,
 and the answer changes once somebody has told. So the recorder asked all five each morning, through the same graph as in
