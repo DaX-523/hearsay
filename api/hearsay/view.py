@@ -86,9 +86,11 @@ async def view(
             select(Message)
             .where(Message.room_id == room_id, Message.id > member.summary_upto, visible_to(character_id))
             .order_by(Message.id.desc())
-            .limit(MAX_LINES)
+            .limit(MAX_LINES + 1)
         )
     ).all()
+    if said and rows and rows[0].sender == "user" and rows[0].text == said:
+        rows = rows[1:]  # it was saved just before we looked, so it would be there twice
     cast = dict(
         (await db.execute(select(Character.id, Character.name).where(Character.building_id == building.id))).all()
     )
@@ -96,7 +98,7 @@ async def view(
         Line(
             m.id, m.sender == "user", m.text, cast[m.character_id] if m.character_id not in (None, character_id) else ""
         )
-        for m in reversed(rows)
+        for m in reversed(rows[:MAX_LINES])
     ]
     if said:
         lines.append(Line(0, True, said))

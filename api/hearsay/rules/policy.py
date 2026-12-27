@@ -125,8 +125,11 @@ _ANSWERS = {
     "you would say it. Do not say or hint that you did or that you did not: no yes, no no, and nothing about whether "
     "you keep things or pass them on, because people take that for an answer. Do not name anyone. Then change the "
     "subject. If they do not ask, do not bring it up.",
-    Answer.DODGE: "They ask whether you told anyone. Do not say yes and do not say no. Turn the question aside. "
-    "Do not name anyone.",
+    # "It stays with me" sounds like a no too, and only somebody who told ever dodges. A player who believes it accuses
+    # someone else.
+    Answer.DODGE: "They ask whether you told anyone. Do not answer, and let them hear that you will not. Turn the "
+    "question aside in your own words. No yes, no no, and nothing about whether you keep things to yourself or pass "
+    "them on, because people take that for an answer. Do not name anyone.",
     # The same words on purpose. The model must not know that one of these is a lie.
     Answer.DENY: "They ask whether you told anyone. Say that you told no one. Do not name anyone.",
     Answer.NO: "They ask whether you told anyone. Say that you told no one. Do not name anyone.",

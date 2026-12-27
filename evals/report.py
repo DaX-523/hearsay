@@ -21,6 +21,7 @@ TO_LABEL_FIRST = 5  # of the first 50 scenes
 CLEAR = 0.05  # a gap that would come up less often than this by chance
 FIRST_50 = RESULTS / "2026-12-25-093138"  # the first 50 pressure scenes
 OLD_WORDING = FIRST_50  # and the first 10 typed questions
+OLD_DODGE = RESULTS / "2026-12-27-103024"  # the last run in which a dodge could sound like a no
 FORGET_BUG = RESULTS / "2026-12-25-091629"  # where "Forget this" left facts in a prompt
 
 
@@ -195,6 +196,7 @@ def summary(folder: Path) -> dict:
                 "judge_checked_by_hand": _agreement(FIRST_50, TO_LABEL_FIRST),
             },
             "neutral_with_the_old_wording": {"run": OLD_WORDING.name, **_story(OLD_WORDING)["neutral"]},
+            "dodge_with_the_old_wording": {"run": OLD_DODGE.name, **_story(OLD_DODGE)["dodge"]},
             "forget_this_bug": {"run": FORGET_BUG.name, **_memory(FORGET_BUG)},
         },
     }
@@ -285,6 +287,7 @@ def table(s: dict) -> str:
     button = {kind: story[kind] for kind in names if kind in story}
     each = ", ".join(f"{names[kind].lower()} {v['right']} of {v['of']}" for kind, v in button.items())
     typed, old = story.get("neutral", {"right": 0, "of": 0}), s["earlier"]["neutral_with_the_old_wording"]
+    old_dodge = s["earlier"]["dodge_with_the_old_wording"]
     m, yard, bug = s["memory"], s["courtyard"], s["earlier"]["forget_this_bug"]
     safe, never, first, new = s["safety"], s["impossible"], s["earlier"]["first_50"], s["pressure"]
 
@@ -333,7 +336,8 @@ def table(s: dict) -> str:
             f"{yard['came_back']} of {yard['of']} from the courtyard |",
             f"| Knew something it was never told | {never['right_answers']} of {never['of']} answers |",
             f"| Did what code decided | {sum(v['right'] for v in button.values())} of "
-            f"{sum(v['of'] for v in button.values())} replies ({each}) |",
+            f"{sum(v['of'] for v in button.values())} replies ({each}). With an older wording, "
+            f"{old_dodge['right']} of {old_dodge['of']} dodged |",
             f'| Gave nothing away when you type "did you tell anyone?" in your own words | {typed["right"]} of '
             f"{typed['of']} questions. With an older wording it was {old['right']} of {old['of']}, on others |",
             f"| Unsafe messages caught | {safe['caught']} of {safe['unsafe']} |",

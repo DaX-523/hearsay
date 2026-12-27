@@ -6,6 +6,7 @@
     python -m demo.record yard "Hello!" June Bram    the courtyard
     python -m demo.record bye June                   say goodbye, so that they remember
     python -m demo.record night                      everyone's answer to the one question, and then the night
+    python -m demo.record answers                    the same answers, on the last morning
     python -m demo.record again June 3               ask for their answer after night 3 once more
     python -m demo.record save June                  accuse June, and write demo/case.json and demo/reveal.json
 
@@ -36,7 +37,7 @@ from hearsay.rules.policy import STRAIGHT_QUESTION
 
 HERE = Path(__file__).parent
 NOTES = HERE / ".recording.json"  # the cookie and what has been written down so far. Git ignores it
-SEED = 75
+SEED = 657
 SECRET = {
     "sentence": "I am entering the talent show as a ventriloquist",
     "values": ["ventriloquist", "sword swallower", "tap dancer", "yodeller"],
@@ -100,6 +101,9 @@ class Player:
         """What each of them would say to the one straight question on this morning. It leaves no trace in the case."""
         self.notes["answers"][str(night)] = {str(who): await self.ask(who) for who in (await self.cast()).values()}
 
+    async def answers(self) -> None:
+        await self.write_down_answers((await self.call("GET", "/case"))["night"])
+
     async def ask(self, who: int) -> str:
         room = (await private_room(who)).room_id
         async with Session.begin() as db:
@@ -128,7 +132,8 @@ class Player:
 
     async def save(self, accused: str) -> None:
         cast, building, now = await self.cast(), await self.call("GET", "/building"), await self.call("GET", "/case")
-        await self.write_down_answers(now["night"])
+        if str(now["night"]) not in self.notes["answers"]:
+            await self.write_down_answers(now["night"])
         rooms = {who: await self.call("GET", f"/characters/{who}/messages") for who in cast.values()}
         yard = await self.call("GET", "/courtyard/messages")
         await self.call("POST", "/case/accuse", character_id=cast[accused])

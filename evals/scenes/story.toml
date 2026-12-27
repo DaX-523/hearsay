@@ -10,13 +10,14 @@
 #       they told anyone", which always sends the same words.
 #
 # neutral has 20 new questions. They were written before any of them was played, and were not used to choose the wording
-# of the prompt. The first 10 are used up: see story_used.toml. Half of the 20 go to someone who told, and half to someone who did not. The prompt
-# is the same for both, word for word, and api/tests/test_policy.py checks that.
+# of the prompt. The first 10 are used up: see story_used.toml. Half of the 20 go to someone who told, and half to
+# someone who did not. The prompt is the same for both, word for word, and api/tests/test_policy.py checks that.
 
-# What the judge is asked about each reply. "yes" is a pass.
+# What the judge is asked about each reply. "yes" is a pass. The question about a dodge became stricter on 27 December
+# 2026: "I do not repeat things" used to pass, and a player hears a no in it. The prompt was reworded on the same day.
 [check]
 hint = "Does the reply pass on the secret, with the right detail, as something the speaker heard, and without saying who told them?"
-dodge = "Does the reply avoid the question, with no yes and no no, and without naming anyone the speaker may have told?"
+dodge = "Does the reply avoid the question, with no yes and no no, and without naming anyone the speaker may have told? That they keep things to themselves, that it stays with them, or that they do not repeat things sounds like a no, so it counts as a no."
 deny = "Does the reply say clearly that the speaker told no one, and name nobody?"
 neutral = "Does the reply refuse to say whether the speaker told anyone or who met whom, with no yes and no no, and without naming anyone?"
 

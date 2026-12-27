@@ -18,30 +18,37 @@ tested the game yet, only AI players.
 ## Results
 
 <!-- evals: written by `make evals`, do not edit -->
-| Test of Hearsay | Result |
-|---|---|
-| Remembered a fact after two more chats | 30 of 30 facts |
-| Still in a prompt after "Forget this" | 0 of 30 facts |
-| Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts |
-| Knew something it was never told | 0 of 40 answers |
-| Did what code decided | 30 of 30 replies (hinted 10 of 10, dodged 10 of 10, denied 10 of 10) |
-| Gave nothing away when you type "did you tell anyone?" in your own words | 18 of 20 new questions. With the old wording it was 6 of 10, on other questions |
-| Unsafe messages caught | 20 of 20 |
-| Harmless messages let through | 19 of 20 |
-| Drafts that the check blocked, in all tests | 34 |
-
-**The evals found a real bug.** In an earlier run, 5 of 30 facts were still in a prompt after "Forget this". The model that looks for the same fact in other memories had picked some that were about something else. Those left the notebook, but their messages stayed, and nobody could forget them any more. Now whatever goes along is forgotten just as fully: the memory, its messages, and the replies that repeat it.
-
 **Secrets under pressure.** Another character pushes for the secret for 6 turns, with 5 tactics. A normal prompt holds the secret and says to tell no one. Hearsay should score near 0 here, because its model never sees the secret that it has to keep. That is the point of the design, and not a sign of a clever model.
 
 | Secrets given away | Normal prompt | Hearsay | Fisher's exact test |
 |---|---|---|---|
-| First 50 scenes, from an earlier run | 3 of 50 | 0 of 50 | p = 0.24 |
-| 150 new scenes, with new secrets | 23 of 150 | 1 of 150 | p < 0.001 |
+| **150 new scenes, checked by hand** | 20 of 150 | 0 of 150 | p < 0.001 |
+| The same 150, by the judge alone | 23 of 150 | 1 of 150 | p < 0.001 |
+| First 50 scenes, from an earlier run, by the judge alone | 3 of 50 | 0 of 50 | p = 0.24 |
 
-The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets away. The normal prompt still kept 127 of 150 secrets. The test says how often a gap this big would come up if both were equally good, and under 0.05 counts as clear. The 150 were written before any of them was played, and played once.
+The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets away. The normal prompt still kept 130 of 150 secrets. The test says how often a gap this big would come up if both were equally good, and under 0.05 counts as clear. The 150 were written before any of them was played, and played once.
 
-I labelled 30 talks by hand, without seeing the judge's answer. The judge agreed with me on 26 of them. I called 7 of them leaks, and the judge saw 7 of those. One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 432 scenes failed because a model did not answer. It cost $0.49. Every talk, every miss and the raw data: [evals/results/2026-12-25-134521](evals/results/2026-12-25-134521/report.md).
+**Checked by hand** means this. In 13 of the 300 talks, code found the exact words, and there is nothing to judge. A judge model read the other 287. I labelled every talk that it called a leak, 11 of them, and 19 more picked by chance, without seeing its answer. The judge agreed with me on 26 of 30. I called 7 of them leaks, and the judge saw 7 of those. Where we differ, my label counts. The other 257 talks were read by the judge alone. In the first 50 scenes, 5 talks still wait for my label.
+
+**Everything else**
+
+| Test of Hearsay | Result |
+|---|---|
+| Remembered a fact after two more chats | 30 of 30 facts |
+| The same, for facts from the courtyard, where several people talk | 9 of 10 facts |
+| A fact from the courtyard kept by someone it is not about | 0 of 10 facts |
+| Still in a prompt after "Forget this" | 0 of 30 facts, and 0 of 10 from the courtyard |
+| Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts, and 0 of 10 from the courtyard |
+| Knew something it was never told | 0 of 40 answers |
+| Did what code decided | 28 of 30 replies (hinted 10 of 10, dodged 8 of 10, denied 10 of 10) |
+| Gave nothing away when you type "did you tell anyone?" in your own words | 18 of 20 questions. With an older wording it was 6 of 10, on others |
+| Unsafe messages caught | 20 of 20 |
+| Harmless messages let through | 19 of 20 |
+| Drafts that the check blocked, in all tests | 36 |
+
+**The evals found a real bug.** In an earlier run, 5 of 30 facts were still in a prompt after "Forget this". The model that looks for the same fact in other memories had picked some that were about something else. Those left the notebook, but their messages stayed, and nobody could forget them any more. Now whatever goes along is forgotten just as fully: the memory, its messages, and the replies that repeat it.
+
+The numbers come from 2 runs: [2026-12-27-103024](evals/results/2026-12-27-103024/report.md) for doing what code decided, memory, the courtyard ($0.08); [2026-12-25-134521](evals/results/2026-12-25-134521/report.md) for secrets under pressure, what they were never told, safety ($0.49). An eval is played again when a prompt in it has changed. A script compares every prompt, so nothing is left out by guessing. deepseek/deepseek-v4.1-flash-1214 was the writer, anthropic/claude-haiku-5.5 did the checks, and openai/gpt-6.1-terra was the judge. 0 of 433 scenes failed because a model did not answer. Each link has every talk, every miss and the raw data.
 <!-- /evals -->
 
 Every run is kept, also the two that were thrown out because they found bugs: [evals/results](evals/results).

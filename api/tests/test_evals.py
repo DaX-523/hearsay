@@ -459,6 +459,7 @@ def numbers(simple: int, ours: int, labelled: int = 0, by_hand: tuple[int, int] 
         "calls": [{"usd": 0.5}],
         "judge_checked_by_hand": {**hand, "to_label": 30, "labelled": labelled},
         "earlier": {
+            "dodge_with_the_old_wording": {"right": 8, "of": 10},
             "first_50": {**gap(3, 0, 50, (3, 0)), "judge_checked_by_hand": {**hand, "to_label": 5, "labelled": 0}},
             "neutral_with_the_old_wording": {"right": 6, "of": 10},
             "forget_this_bug": {**memory, "in_prompt_after_forget_this": 5},

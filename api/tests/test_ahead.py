@@ -5,8 +5,11 @@ import asyncio
 import pytest
 
 from hearsay import events
+from hearsay.db.session import Session
+from hearsay.db.tables import Message
 from hearsay.routes.talk import Drafts, Ranking
 from hearsay.safety import Reading
+from hearsay.view import MAX_LINES, view
 from tests.conftest import all_messages
 
 
@@ -45,6 +48,24 @@ async def test_nothing_shows_until_the_message_is_allowed(visitor, fake):
     assert [m["text"] for m in await reply] == ["Good morning.", "Mind the third stair."]
     assert len(fake.prompts) == 1, "the draft was used, not written again"
     assert await happened(visitor) == ["typing", "sentence", "message_done"]
+
+
+async def test_a_message_that_is_saved_already_is_not_there_twice(visitor, fake):
+    """When the check is quick, the message can be saved before the draft looks at the talk."""
+    who, room = (await visitor.cast())["June"], await visitor.room("June")
+    await visitor.say("June", "Good morning.")
+    async with Session() as db:
+        text = [line.text for line in (await view(db, who, room, said="Good morning.")).lines]
+        assert text.count("Good morning.") == 2, "said again, after her answer"
+    async with Session.begin() as db:
+        db.add_all([Message(room_id=room, sender="user", text=f"{n}", present=[who]) for n in range(MAX_LINES)])
+    async with Session() as db:
+        before = (await view(db, who, room, said="Hello?")).lines
+    async with Session.begin() as db:
+        db.add(Message(room_id=room, sender="user", text="Hello?", present=[who]))
+    async with Session() as db:
+        after = (await view(db, who, room, said="Hello?")).lines
+    assert [line.text for line in before] == [line.text for line in after], "the same prompt, whichever comes first"
 
 
 async def test_a_refused_message_shows_nothing_of_its_draft(visitor, fake):

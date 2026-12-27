@@ -211,3 +211,10 @@ def test_someone_who_only_heard_it_never_says_that_you_told_them():
     for policy in (Policy.HINT, Policy.HEARD):
         assert "They did not say it to you, and you did not hear them say it" in instruction(Decision(policy, 1), PARTY)
     assert "somebody else told you" not in instruction(Decision(Policy.OPEN, 1), PARTY)
+
+
+@pytest.mark.parametrize("answer", [Answer.DODGE, NEUTRAL])
+def test_a_refusal_must_not_sound_like_a_no(answer):
+    """A player who hears "it stays with me" believes the person who told. So both prompts rule that answer out."""
+    text = instruction(Decision(Policy.OPEN, 0, answer), PARTY)
+    assert "nothing about whether you keep things" in text and "people take that for an answer" in text
