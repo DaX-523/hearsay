@@ -22,7 +22,7 @@ test('the word travels, and a changed word shows what it was before', () => {
 })
 
 test('windows light up one by one, in the order people heard', () => {
-  const beats = story(data.reveal as Reveal)
+  const beats = story({ ...data.reveal, can_ask: false } as Reveal)
   const lit = beats.map((_, i) => heardAfter(beats.slice(0, i + 1)).size)
   expect(lit).toEqual([...lit].sort((a, b) => a - b))
   const everyone = new Set([...data.reveal.told.map((t) => t.character_id), ...data.hearers.map((h) => h.character_id)])

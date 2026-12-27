@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
 
 from hearsay import events, jobs, models, safety, secrecy
-from hearsay.case import CaseNow, running, running_case
+from hearsay.case import CaseNow, load, running, running_case
 from hearsay.db.session import Session
 from hearsay.db.tables import CaseTelling, Character, Message, User
 from hearsay.graphs.turn import turn
@@ -208,6 +208,8 @@ async def _use_question(place: Place) -> None:
         row = await db.scalar(running(place.building_id).with_for_update())
         if row is None or row.state != "day":
             raise HTTPException(409, "You can ask this after the first night.")
+        if not (await load(db, row)).hinted:  # until then nobody may have told, and the question would be wasted
+            raise HTTPException(409, "Wait for the first hint. Until then, there may be nothing to ask about.")
         if row.asked_night is not None:
             raise HTTPException(409, "You have used your one straight question.")
         row.asked_id, row.asked_night = place.ids[0], row.night

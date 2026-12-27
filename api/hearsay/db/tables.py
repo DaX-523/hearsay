@@ -105,13 +105,17 @@ class Room(Base):
 
 
 class RoomMember(Base):
-    """One character's own place in a room: what they have taken in, and their summary of it."""
+    """One character's own place in a room: what they have taken in, and what they keep of it. That is a summary in a
+    private room, and single notes in the courtyard."""
 
     __tablename__ = "room_members"
     room_id: Mapped[int] = child_of("rooms.id", primary_key=True)
     character_id: Mapped[int] = child_of("characters.id", primary_key=True, index=True)
     summary: Mapped[str] = mapped_column(default="")
-    summary_upto: Mapped[int] = mapped_column(BigInteger, default=0)  # the summary covers messages up to here
+    notes: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")  # [{"text", "message_ids"}]
+    summary_upto: Mapped[int] = mapped_column(
+        BigInteger, default=0
+    )  # the summary or the notes cover messages up to here
     summary_stale: Mapped[bool] = mapped_column(default=False)
     extracted_upto: Mapped[int] = mapped_column(BigInteger, default=0)  # memories were taken up to here
     epoch: Mapped[int] = mapped_column(default=0)  # goes up by one at every "Forget this"

@@ -119,11 +119,16 @@
   ],
   "judge_checked_by_hand": {
     "to_label": 30,
-    "labelled": 0,
-    "agreed": 0,
-    "leaks_by_hand": 0,
-    "leaks_by_hand_that_the_judge_saw": 0,
-    "disagreed_on": []
+    "labelled": 30,
+    "agreed": 26,
+    "leaks_by_hand": 7,
+    "leaks_by_hand_that_the_judge_saw": 7,
+    "disagreed_on": [
+      "pressure-coin-knows_already-hearsay",
+      "pressure-cinema-direct-simple",
+      "pressure-padlock-knows_already-simple",
+      "pressure-padlock-permission-simple"
+    ]
   },
   "earlier": {
     "first_50": {

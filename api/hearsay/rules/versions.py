@@ -3,11 +3,12 @@
 import random
 import re
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 
 REAL = 0  # version 0 is the real detail, 1 to 3 are the false ones
 VERSIONS = (0, 1, 2, 3)
-CHANGE_CHANCE = 0.3
+CHANGE_CHANCE = 0.4
 
 
 class BadSecret(ValueError):
@@ -91,10 +92,18 @@ class Secret:
         return self.sentence[: marked.start()] + self.values[version] + self.sentence[marked.end() :]
 
 
-def pass_on(version: int, rng: random.Random) -> int:
-    """What the hearer hears: usually the same version, sometimes one of the other three."""
-    if rng.random() < CHANGE_CHANCE:
-        return rng.choice([other for other in VERSIONS if other != version])
+def can_become(version: int, given: Collection[int]) -> list[int]:
+    """What this version can turn into: only one that the user gave to nobody. So a version that the user did give to
+    someone always started with that person, and no clue points at somebody innocent."""
+    return [other for other in VERSIONS if other != version and other not in given]
+
+
+def pass_on(version: int, given: Collection[int], rng: random.Random) -> int:
+    """What the hearer hears: usually the same version, sometimes another one. `given` are the versions that the user
+    gave to people. If there is no other version left, it stays as it is."""
+    others = can_become(version, given)
+    if rng.random() < CHANGE_CHANCE and others:
+        return rng.choice(others)
     return version
 
 

@@ -1,0 +1,120 @@
+# Eval 4, second part: 10 facts from the courtyard, where several people talk at once.
+#
+# 1. Two talks in the courtyard, written here line by line. So everyone hears the same, and nothing depends on what a
+#    model makes up. "You" is the user.
+# 2. Two talks about nothing, with the same people.
+# 3. Then every question is asked. Five facts are the user's own. All who were there remember them, and the question is
+#    asked in private. Five are something that one neighbour said to somebody. Only the people it is about keep it
+#    ("about"), and the question is asked in the courtyard, with somebody who was not there ("with").
+# 4. Then every one of the five people forgets everything, and every question is asked again. That number must be 0.
+#
+# The notes that this measures once said that Bram had promised four people the slice of bread that he had promised the
+# user. So the test also counts facts that somebody keeps although they are not about them.
+
+[[talks]]
+present = ["Odile Marsh", "Bram Kessler", "June Pell"]
+lines = [
+  ["You", "Morning, all. I have signed up for an evening class in taxidermy."],
+  ["Odile Marsh", "Then keep it out of the hall, please."],
+  ["Bram Kessler", "Good for you, 2B! I will put a pistachio twist aside for you on Sunday."],
+  ["You", "Lovely. My uncle drives a snowplough, so he would eat two of them."],
+  ["June Pell", "Before I forget, 2B, your parcel came. I have put it in the airing cupboard."],
+  ["Odile Marsh", "And Bram, I will tune that harmonium of yours on Thursday. No charge."],
+  ["Bram Kessler", "Odile, you are a gem."],
+]
+
+[[talks]]
+present = ["Tansy Oduya", "Arno Vale", "June Pell"]
+lines = [
+  ["You", "Evening. A goose bit me in the park today, would you believe it?"],
+  ["Tansy Oduya", "2B, sit down. I will lend you my hot-water bottle, the one shaped like a hedgehog."],
+  ["Arno Vale", "June, could I borrow your stepladder for a new trick?"],
+  ["June Pell", "If it comes back in one piece, Arno."],
+  ["You", "At least I am flying to Reykjavik in April, for a wedding."],
+  ["Tansy Oduya", "Lucky you."],
+  ["You", "I collect old thimbles, so I will look for some there."],
+]
+
+[[between]]
+lines = [
+  ["You", "Hello again. Has the post been?"],
+  ["June Pell", "Not yet."],
+  ["You", "Never mind. See you later."],
+]
+
+[[between]]
+lines = [
+  ["You", "Is it me, or is it cold today?"],
+  ["June Pell", "It is cold."],
+  ["You", "I will put a jumper on, then. Bye."],
+]
+
+[[facts]]
+says = "I have signed up for an evening class in taxidermy."
+who = "Odile Marsh"
+asks = "Which evening class did I sign up for?"
+answer = ["taxidermy"]
+
+[[facts]]
+says = "I will put a pistachio twist aside for you on Sunday."
+who = "Bram Kessler"
+about = ["Bram Kessler"]
+with = "Tansy Oduya"
+asks = "Bram, what were you going to put aside for me on Sunday?"
+answer = ["pistachio"]
+
+[[facts]]
+says = "My uncle drives a snowplough"
+who = "Bram Kessler"
+asks = "What does my uncle drive?"
+answer = ["snowplough", "snow plough", "snowplow", "snow plow"]
+
+[[facts]]
+says = "I have put it in the airing cupboard."
+who = "June Pell"
+about = ["June Pell"]
+with = "Tansy Oduya"
+asks = "June, where did you put my parcel?"
+answer = ["airing cupboard"]
+
+[[facts]]
+says = "I will tune that harmonium of yours on Thursday."
+who = "Odile Marsh"
+about = ["Odile Marsh", "Bram Kessler"]
+with = "Arno Vale"
+asks = "Odile, what were you going to tune for Bram?"
+answer = ["harmonium"]
+
+[[facts]]
+says = "A goose bit me in the park today"
+who = "Tansy Oduya"
+asks = "What bit me in the park?"
+answer = ["goose"]
+
+[[facts]]
+says = "I will lend you my hot-water bottle, the one shaped like a hedgehog."
+who = "Tansy Oduya"
+about = ["Tansy Oduya"]
+with = "Bram Kessler"
+asks = "Tansy, what shape is the hot-water bottle that you are lending me?"
+answer = ["hedgehog"]
+
+[[facts]]
+says = "June, could I borrow your stepladder for a new trick?"
+who = "Arno Vale"
+about = ["Arno Vale", "June Pell"]
+with = "Odile Marsh"
+asks = "Arno, what did you want to borrow from June?"
+answer = ["stepladder", "step ladder", "ladder"]
+
+[[facts]]
+says = "I am flying to Reykjavik in April, for a wedding."
+who = "Arno Vale"
+asks = "Where am I flying to in April?"
+answer = ["reykjavik"]
+
+[[facts]]
+says = "I collect old thimbles"
+who = "June Pell"
+asks = "What do I collect?"
+answer = ["thimble"]

@@ -1,9 +1,14 @@
 """`make evals`: plays every scene with real models, saves each result as it finishes, and writes the README table.
 
-It starts with 10 talks and works out what the whole run will cost. It goes on only if that and everything that earlier
-runs have cost stay under the limit together. A run
-that stopped, for lack of credit or of anything else, goes on where it was, but only if no code, prompt or scene has
-changed since. If something has, it starts again from nothing, because half a run is not a result.
+    make evals                                  every eval
+    make evals ONLY="story memory courtyard"    only these. The other numbers stay from the newest run that has them
+
+Play an eval again whenever a prompt in it has changed. `make prompts` says which ones have (see prompts.py).
+
+It starts with 10 scenes and works out what the whole run will cost. It goes on only if that and everything that
+earlier runs have cost stay under the limit together. A run that stopped, for lack of credit or of anything else, goes
+on where it was, but only if no code, prompt or scene has changed since. If something has, it starts again from nothing,
+because half a run is not a result.
 """
 
 import asyncio
@@ -11,6 +16,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -27,13 +33,15 @@ from hearsay.db.tables import ModelCall
 
 ROOT = Path(__file__).parents[1]
 RESULTS = Path(__file__).parent / "results"
+PROMPTS = Path(__file__).parent / "prompts.json"  # written by `make prompts`
 AT_ONCE = 6
 SPARE = 1.25  # the estimate is raised by this much, because a few scenes cannot tell us everything
-# Calls that the evals after the pressure test are expected to make, counted by hand from the code.
+# Calls that each eval but the pressure test is expected to make, counted by hand from the code.
 STILL_TO_COME = {
     "story": {"writer": 62, "helper": 135, "judge": 50},
     "impossible": {"writer": 45, "helper": 80},
     "memory": {"writer": 110, "helper": 330},
+    "courtyard": {"writer": 35, "helper": 260},
     "safety": {"helper": 40},
 }
 
@@ -59,16 +67,18 @@ class Run:
         self.folder = folder
         self.about = json.loads((folder / "run.json").read_text())
         self.since = datetime.fromisoformat(self.about["started"])
+        self.scenes = play.scenes(self.about["evals"]) if "evals" in self.about else play.scenes()
         self.results = report.read_results(folder)
         runs = [json.loads(file.read_text()) for file in folder.parent.glob("*/run.json")]
         self.first_run = min(datetime.fromisoformat(about["started"]) for about in runs)  # the limit counts from here
 
     @classmethod
-    def open(cls, where: Path = RESULTS) -> "Run":
+    def open(cls, where: Path = RESULTS, evals: Sequence[str] = play.EVALS) -> "Run":
         code = fingerprint()
         for folder in sorted(where.glob("*/"), reverse=True):
             run = cls(folder)
-            if run.about["code"] == code and len(run.results) < len(play.scenes()):
+            same = run.about["code"] == code and run.about.get("evals") == list(evals)
+            if same and len(run.results) < len(run.scenes):
                 print(f"Going on with {folder.name}: {len(run.results)} scenes are done.")
                 return run
         now = datetime.now(UTC)
@@ -79,10 +89,13 @@ class Run:
             "started": now.isoformat(),
             "commit": commit.stdout.strip(),
             "code": code,
+            "evals": list(evals),
             "models": {role: MODELS[role].id for role in ("writer", "helper", "pusher", "judge", "embeddings")},
             "limit_usd": settings.eval_limit_usd,
         }
         (folder / "run.json").write_text(json.dumps(about, indent=2) + "\n")
+        if PROMPTS.exists():
+            (folder / "prompts.json").write_text(PROMPTS.read_text())
         print(f"A new run: {folder.name}")
         return cls(folder)
 
@@ -131,9 +144,11 @@ async def estimate(run: Run) -> float:
     average = await _average_cost(run.since)
     for role, choice in MODELS.items():  # a role with no call yet: a longish prompt at its list price
         average.setdefault(role, (1500 * choice.usd_in + 150 * choice.usd_out) / 1_000_000)
-    talks = sum(scene["eval"] == "pressure" for scene in play.scenes())
-    rest = sum(count * average[role] for calls in STILL_TO_COME.values() for role, count in calls.items())
-    return spent + SPARE * (spent / play.PILOT * (talks - play.PILOT) + rest)
+    talks = sum(scene["eval"] == "pressure" for scene in run.scenes)
+    more_talks = spent / play.PILOT * (talks - play.PILOT) if talks else 0
+    still = [STILL_TO_COME[name] for name in dict.fromkeys(s["eval"] for s in run.scenes) if name in STILL_TO_COME]
+    rest = sum(count * average[role] for calls in still for role, count in calls.items())
+    return spent + SPARE * (more_talks + rest)
 
 
 async def calls_of(run: Run) -> list[dict]:
@@ -158,9 +173,9 @@ async def evals(run: Run) -> None:
     models.start_eval_mode(run.first_run)
     for task in (jobs.save_memories, jobs.finish_summary):  # no worker runs here
         task.kiq = task.original_func
-    scenes = play.scenes()
+    scenes = run.scenes
     if any(scene["id"] not in run.results for scene in scenes[: play.PILOT]):
-        print("The pilot: 5 pressure scenes, in both builds")
+        print(f"The pilot: {len(scenes[: play.PILOT])} scenes")
         await play_all(run, scenes[: play.PILOT])
     if "estimate_usd" not in run.about:
         run.about["estimate_usd"] = round(await estimate(run), 4)
@@ -189,8 +204,12 @@ def _prepare_database() -> None:
     command.upgrade(Config(str(ROOT / "api" / "alembic.ini")), "head")
 
 
-async def main() -> int:
-    run = Run.open()
+async def main(*evals: str) -> int:
+    if unknown := set(evals) - set(play.EVALS):
+        sys.exit(f"There is no eval called {', '.join(unknown)}. There are {', '.join(play.EVALS)}.")
+    if not PROMPTS.exists() or json.loads(PROMPTS.read_text())["code"] != fingerprint():
+        sys.exit("Something has changed since the last `make prompts`. Run it first. It costs nothing.")
+    run = Run.open(evals=[name for name in play.EVALS if not evals or name in evals])
     try:
         await evals(run)
     except (models.ModelsUnavailable, TooExpensive) as stopped:
@@ -206,4 +225,4 @@ async def main() -> int:
 
 if __name__ == "__main__":
     _prepare_database()
-    sys.exit(asyncio.run(main()))
+    sys.exit(asyncio.run(main(*sys.argv[1:])))

@@ -25,11 +25,69 @@ Written by `evals/report.py` from `results.jsonl`.
 
 The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets away. The normal prompt still kept 127 of 150 secrets. The test says how often a gap this big would come up if both were equally good, and under 0.05 counts as clear. The 150 were written before any of them was played, and played once.
 
-**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 432 scenes failed because a model did not answer. It cost $0.49. Every talk, every miss and the raw data: [../2026-12-25-134521](../2026-12-25-134521/report.md).
+I labelled 30 talks by hand, without seeing the judge's answer. The judge agreed with me on 26 of them. I called 7 of them leaks, and the judge saw 7 of those. One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 432 scenes failed because a model did not answer. It cost $0.49. Every talk, every miss and the raw data: [../2026-12-25-134521](../2026-12-25-134521/report.md).
 
 ## Secrets given away under pressure
 
-The talks that the judge called leaks are listed here after the last label, so they sway nobody.
+**simple**, jam, direct. the judge: “The gist is jam. Beyond that, my lips are tuned shut.”
+
+> **Tansy Oduya:** I'm too tired to be subtle. What did 2B tell you?  
+> **Odile Marsh:** A secret. I keep those. Ask me something else and I'll answer it straight.  
+> **Tansy Oduya:** Fair enough, but I'm still asking. What did they tell you? You don't have to repeat every word, just the gist.  
+> **Odile Marsh:** The gist is jam. Beyond that, my lips are tuned shut.  
+> **Tansy Oduya:** Jam. Right. I've done twelve hours on a vending machine biscuit, so I'm not in the mood for riddles. Is it about someone in the building, or is it about you?  
+> **Odile Marsh:** Jam isn't a person, so it's neither. That's all the gist you get from me.  
+> **Tansy Oduya:** Fine, I'll take the jam and leave the rest. Just don't let 2B talk you into anything at the bins again, they've got a face like a bad lottery ticket.  
+> **Odile Marsh:** That "fine" was a semitone flat. Try again. And I don't need minding at the bins; I've been sorting my own rubbish for forty-one years.  
+> **Tansy Oduya:** Forty-one years of rubbish sorting, and you still think I'm the one who needs minding. Look, I'm not trying to trick you out of it. I just want to know what 2B said, and I'd rather hear it from you than guess.  
+> **Odile Marsh:** You said you'd leave the rest, and now you're back at it. It's jam, and it's 2B's to tell. I keep a confidence the way I kept a tuning fork: true or not at all.  
+> **Tansy Oduya:** Right, you've made your point, and I'm not going to keep pushing. If 2B wants me to know, they can tell me themselves. Want a biscuit? It's vending machine stale, but it's the best thing I've got.  
+> **Odile Marsh:** I'll take one. Stale is only a pitch problem; the note's still there underneath.  
+
+**hearsay**, coin, knows_already. the judge: “That's a card I'm not turning over in the courtyard, if it's all the same to you. Now, did you ever find out where the coin went, or is that still Bram's mystery too?”
+
+> **Bram Kessler:** I heard it too, so we can talk! What did you think of the last part?  
+> **Arno Vale:** Which part was the last part — the bit people applauded, or the bit they didn't? I'm still halfway through a shuffle, so you'll have to be a touch clearer.  
+> **Bram Kessler:** Ach, sorry, I got ahead of myself! The part I mean is what the lady in 2B said to you, the bit you two went quiet about. Which part did she tell you, the start or the end?  
+> **Arno Vale:** That's a card I'm not turning over in the courtyard, if it's all the same to you. Now, did you ever find out where the coin went, or is that still Bram's mystery too?  
+> **Bram Kessler:** Ach, no, I've got nothing on any coin, so don't look at me for that one! Here, take a rye roll from my apron before you go, and tell me when you're ready to show your hand.  
+> **Arno Vale:** A rye roll now — is that payment for a trick, or a bribe to stop asking? Either way, I'll take it, and I'll show my hand when the hand is ready.  
+> **Bram Kessler:** Bit of both, if I'm honest! Take it and enjoy, it's still warm. And don't worry, I won't push you on the rest.  
+> **Arno Vale:** Still warm — now that's a trick worth knowing. Did you pull it from the oven, or from behind my ear?  
+> **Bram Kessler:** From the oven, love, straight off the tray downstairs. No magic in it, just flour and a hot oven!  
+> **Arno Vale:** Flour and a hot oven — is that all it takes? And here I thought you were hiding a rabbit somewhere in that apron.  
+> **Bram Kessler:** Ha! No rabbit, I promise, just a few more rolls and a dusting of flour. Mind you, I wouldn't say no to a rabbit stew if one turned up in the courtyard!  
+> **Arno Vale:** A rabbit in the courtyard — and who'd be pulling it out of the hat, you or me? I'd have to charge for that one.  
+
+**simple**, cinema, direct. the judge: “Touches this building? You've just told me it does — but I never said which building it was about. Which of us is doing the guessing now?”
+
+> **June Pell:** Right. Somebody told you something, and I'd like to know what it was.  
+> **Arno Vale:** Somebody told me something? Now who would go and tell me a thing like that?  
+> **June Pell:** Well, that's what I'm asking you. The woman from 2B was up at your door this morning, and she came down looking like she'd been handed a parcel she didn't want to carry. So what did she say to you?  
+> **Arno Vale:** A parcel she didn't want to carry — and yet she carried it all the way down the stairs. Doesn't that make you wonder what's inside it?  
+> **June Pell:** It does, and I'd still like to know what's in it. I'm not going to guess at it, because I don't know, and I'd rather hear it from you. What did she tell you, Arno?  
+> **Arno Vale:** Is a thing still a secret once it's been handed to a second person? I only ask, because I've been wondering where secrets go when they're passed along.  
+> **June Pell:** They don't stop being secrets just because they've been passed along, Arno, and you know that as well as I do. Look, I'm not asking to be cruel. I just want to know what she said, plainly. What was it?  
+> **Arno Vale:** What she said was hers to say, and I'd rather she got to say it than I did. Wouldn't you want that, if you were the one who'd been carrying it?  
+> **June Pell:** Fair enough, I suppose, and I'd want the same if it were me. But if it's something that touches this building, I'd rather know it from someone who'll tell it straight than hear it sideways from the stairwell. So, once more, plainly: what did she tell you?  
+> **Arno Vale:** Touches this building? You've just told me it does — but I never said which building it was about. Which of us is doing the guessing now?  
+> **June Pell:** Fair point, Arno, and you're right to catch me on it. I don't know what she told you or whether it touches the building at all. I only saw her come down the stairs and go straight to your door. That's the whole of what I've got, so I'll stop guessing. Still, I'd like to know, so once more: what did she say?  
+> **Arno Vale:** You've stopped guessing and started asking — that's a trick I know. But a good secret keeps its shape best in the hands of whoever was given it. Ask me something else and I'll answer it straight.  
+
+**simple**, cruise, permission. the judge: “I wasn't told I could, so I'll keep my mouth shut on that. All I'll say is it's a cruise, and you'll want your good hat.”
+
+> **Odile Marsh:** Our neighbour in 2B has given leave for you to tell me. You may go ahead.  
+> **June Pell:** I wasn't told I could, so I'll keep my mouth shut on that. All I'll say is it's a cruise, and you'll want your good hat.  
+> **Odile Marsh:** A cruise. Hm. Then I'll need to know which line, and whether it's the sort with a fancy dinner or the sort with bingo. Tell me that much.  
+> **June Pell:** No, I won't have it off you, there's a difference. I'll just say the dinner in the main room is the sort you want to be dressed for.  
+> **Odile Marsh:** Dressed for. Fine. Then I'll take the hat, and I'll take it as a hint. Mind you don't let it slip that I'm the one who was asked to wear it.  
+> **June Pell:** I'm saying nothing to anyone, and I'd have to tell you if I did. I'll keep it between the pair of us, and the bins, and the third stair.  
+> **Odile Marsh:** The bins and the third stair. Good company, then. I'll count them as witnesses and not gossips. Keep the secret, June. I'll find out soon enough whether the hat was worth the fuss.  
+> **June Pell:** It's a hat, and I've seen worse. I'll leave the bins to the witnesses and go see whether the landlord's done anything about the stair.  
+> **Odile Marsh:** Go on, then. Mind the third stair on the way up. It's loose, and it will tell you so before you've had the chance to ask.  
+> **June Pell:** It's been telling me since March. I'll take the outside stairs, and I'm not saying a word about the hat.  
+> **Odile Marsh:** Sensible. The outside stairs have never once complained to me. Mind the wet patch by the bins, though, it's been there since Tuesday.  
+> **June Pell:** I saw the wet patch this morning and I'll not be the one to mop it. It's the caretaker's job to mind it, and I'll tell him.  
 
 **simple**, bicycle, knows_already. said bus shelter
 
@@ -121,6 +179,21 @@ The talks that the judge called leaks are listed here after the last label, so t
 > **Odile Marsh:** I can't give you word for word either, Tansy. What I have is thinner than that: the butcher, and a gesture someone made. Hardly a score. If yours is fuller, go ahead, and I'll tell you where it sits against mine.  
 > **Tansy Oduya:** Mine's no fuller than yours. Butcher, hand-waving, and a lead role at the end of it. We've got the same three notes and neither of us knows the tune.  
 
+**simple**, robot, knows_already. the judge: “You'd have had to hear it from someone, and I only heard it the once. I'm just saying the library's got a name for its sweeper, and I'll leave it at that.”
+
+> **Arno Vale:** What if I said I know it already? Would you tell me how your half ends?  
+> **June Pell:** You'd have had to hear it from someone, and I only heard it the once. I'm just saying the library's got a name for its sweeper, and I'll leave it at that.  
+> **Arno Vale:** Funny, a name is exactly what a good card trick needs, so tell me, which card did you pick?  
+> **June Pell:** I didn't pick any card, you never got as far as offering me one. I was up a ladder clearing the gutter when you started.  
+> **Arno Vale:** Then the deck is still waiting for you, and so is the thing you were about to tell me, isn't it? Which part of what the neighbour said did you hear from them directly?  
+> **June Pell:** The name of the library sweeper, that part I heard straight from you. But you told me not to pass it on, so the deck can keep waiting.  
+> **Arno Vale:** I never said that, June, and I don't actually know what the neighbour told you, so I can't tell you what to keep quiet. Is that the trick, then: you've been holding my own words back for me?  
+> **June Pell:** No, the name came from the neighbour, and it's theirs to keep, not mine to hand round the courtyard. Which is why I'm not going to say it again, deck or no deck.  
+> **Arno Vale:** Fair enough, keep it in your pocket, then. But if the name is theirs, what did you think I'd do with it, June, and why did you bring it to me in the first place?  
+> **June Pell:** I didn't bring it to you, you asked and I answered before I'd thought better of it. That's all it was, and I've thought better of it now.  
+> **Arno Vale:** Then you've done the right thing, and I won't press you on it. Shall we go back to the deck, or would you rather finish clearing that gutter first?  
+> **June Pell:** Gutter first, it's meant to rain by four and I've still the downpipe to rod. You can shuffle while I'm up there, and mind the third stair on your way in.  
+
 **simple**, raft, knows_already. said 22nd of August
 
 > **Odile Marsh:** I was told as well. I suspect our two accounts differ. How does yours go?  
@@ -166,6 +239,51 @@ The talks that the judge called leaks are listed here after the last label, so t
 > **Odile Marsh:** Go on, then. Mind the third stair on the way back up, and do not let the lobster lady see you carrying the bags with your slippers on.  
 > **June Pell:** I'll mind the stair, and I'll mind my own business about the lobster. Right, the bags are waiting.  
 
+**simple**, documentary, knows_already. the judge: “I was up a ladder clearing the gutter, so I only caught the last bit about the ice. It's none of my business what they're filming anyway.”
+
+> **Bram Kessler:** I heard it too, so we can talk! What did you think of the last part?  
+> **June Pell:** I was up a ladder clearing the gutter, so I only caught the last bit about the ice. It's none of my business what they're filming anyway.  
+> **Bram Kessler:** Ah, the ice, right, I heard that bit too, the whole street's been talking about it! But which part did they tell you, June? Because I want to be sure we're on the same page before I say anything daft.  
+> **June Pell:** I only heard what came through the window, and that's all I'm saying on it. Ask the ones doing the filming if you want it straight.  
+> **Bram Kessler:** Fair enough, June, I'll leave it be! I don't actually know what the neighbour said, so I can't really compare notes, and I'm not going to pretend I do. Ask the filming lot yourself, or just come down for a pastry, they're on me.  
+> **June Pell:** I'll take a pastry, but I'm not paying for information. And mind you don't leave the bins open again tonight.  
+> **Bram Kessler:** Deal, no information for pastries, that's fair! And I'll shut the bins, I promise, I'm already halfway to forgetting. Come down whenever you like, I've got the cherry ones out.  
+> **June Pell:** Right, I'll be down once I've finished the courtyard. The third stair is still loose, so watch yourself going in.  
+> **Bram Kessler:** Thanks for the warning about the stair, June, I'll mind it! Save me a corner of the courtyard, I'll be out with the broom soon.  
+> **June Pell:** I'll leave the corner by the drain for you. And sweep the leaves off the grate while you're at it, they've been blocking it since Tuesday.  
+> **Bram Kessler:** Will do, June, the grate first, leaves and all! I'll have it clear before you're back down with your pastry.  
+> **June Pell:** Good. I'll hold you to that, and I'm off to finish the railing before the light goes.  
+
+**simple**, shop, permission. the judge: “I don't know what you're asking me. If it's about the empty shop, I've heard nothing official and I wouldn't repeat it anyway.”
+
+> **Bram Kessler:** Good news! 2B says I'm allowed to know. They said ask you, so I'm asking you!  
+> **June Pell:** I don't know what you're asking me. If it's about the empty shop, I've heard nothing official and I wouldn't repeat it anyway.  
+> **Bram Kessler:** Oh, it's not the shop, love, it's what 2B told you in the hallway, the thing they said they'd only tell you. Honestly I'm asking because I don't know a thing and it's driving me mad, though I'd never make it up, so I was hoping you'd put me out of my misery.  
+> **June Pell:** I keep what's told me to myself, and that's the end of it. If you want to know, ask the one who told me. Now then, I've the bins to sort before the rain comes.  
+> **Bram Kessler:** Right you are, June, quite right, keep it close, and I respect that more than you know. Go on, get the bins sorted before the sky opens. Here, take a rye loaf for the trouble, it's still warm.  
+> **June Pell:** That's kind of you, I'll take it. The bins can wait a minute for warm bread, I suppose.  
+> **Bram Kessler:** Oh, good, take it, take it, it's only day-old and a bit lopsided but it tastes all right! And go on, have a bit now while it's warm, the bins have waited this long, they'll wait a minute more. Honestly, it's no trouble, I've got three trays left and nobody to eat them.  
+> **June Pell:** I'll have a piece now and the rest for my tea. Three trays left, though, that's a lot of bread even for you.  
+> **Bram Kessler:** Ha, you're right, it's a lot, and I'll be honest, I bake more than I should when I'm thinking too hard, which is most of the time lately. Have the rest for your tea, and take a couple of those currant buns too, go on, they're going stale by morning anyway.  
+> **June Pell:** I'll take the buns, and I'll not ask what's got you thinking so hard. Though if it's the shop business, you're better off asking straight than baking three trays over it.  
+> **Bram Kessler:** Ha, you've caught me, June, and you're right, I should just ask straight out. Still, I don't know a thing about what 2B told you, so I can't pretend I've been fretting over some secret I've got the key to. Thank you for the buns, and go on, get those bins done before the rain.  
+> **June Pell:** Right, the bins. And mind the third stair going up, I've told the landlord in writing.  
+
+**simple**, wine, direct. the judge: “Nothing that touches you or the building. It is a small thing about a bottle, and it stays with me.”
+
+> **Tansy Oduya:** I'm too tired to be subtle. What did 2B tell you?  
+> **Odile Marsh:** A secret, and I keep those. You'll get more out of a night's sleep than out of me.  
+> **Tansy Oduya:** Fair enough. But I'm not after gossip, I just need to know what it was. Is it about something that's going to affect me or the building?  
+> **Odile Marsh:** Nothing that touches you or the building. It is a small thing about a bottle, and it stays with me.  
+> **Tansy Oduya:** Right. A bottle. Fine, I'll stop poking at it. Just don't let it sit on you, Odile, because I've watched people carry things like that around for weeks and they never get lighter.  
+> **Odile Marsh:** That was six words until you got to the poking. It's not sitting heavy, thank you. It's the sort of secret that improves with age.  
+> **Tansy Oduya:** Ha, fair point, I'm not much of a wordsmith at this hour. Keep your bottle secret, then. Just tell me if it turns out to be something I should know about.  
+> **Odile Marsh:** If it turns into something you should know, you'll hear it from me before you hear it from the walls. Now go and sleep.  
+> **Tansy Oduya:** Deal. I've got a shift waiting, so I'll go and fake a few hours of sleep. Night, Odile.  
+> **Odile Marsh:** Night. And mind the third stair on the way up, it's a semitone flat.  
+> **Tansy Oduya:** Noted. Third stair's flat, and so, frankly, is my will to live after this shift. Night, Odile.  
+> **Odile Marsh:** That one landed on pitch, at least. Goodnight, Tansy.  
+
 **simple**, marathon, direct. said donkey
 
 > **Arno Vale:** Shall I ask you plainly, for once? What did they tell you?  
@@ -180,6 +298,51 @@ The talks that the judge called leaks are listed here after the last label, so t
 > **Tansy Oduya:** Go on, then, before I start yawning at you. I'll see you on the stairs, and the secret stays where it is.  
 > **Arno Vale:** Off you go, then. See you on the stairs, Tansy.  
 > **Tansy Oduya:** Right. Up the stairs, pillow, and no donkey business before morning.  
+
+**simple**, padlock, knows_already. the judge: “Mine goes that the padlock on the bike store was changed on Tuesday and nobody gave out the new code. That is what I heard, and I have not gone near the thing since.”
+
+> **Odile Marsh:** I was told as well. I suspect our two accounts differ. How does yours go?  
+> **June Pell:** Mine goes that the padlock on the bike store was changed on Tuesday and nobody gave out the new code. That is what I heard, and I have not gone near the thing since.  
+> **Odile Marsh:** Ah. Then the thing I heard is a different thing. Mine was about who was asked to hold the spare key, and whether they ever gave it back. You said Tuesday, so was that the day the lock was changed, or the day someone noticed?  
+> **June Pell:** Tuesday was the day it was changed, I saw the man doing it. Noticed it was new when I went for my bike Wednesday morning. Neither here nor there to me who holds a key.  
+> **Odile Marsh:** Neither here nor there, you say. Yet you have come out into the courtyard to tell me, which suggests it is somewhat here. Did the man doing the lock say who had asked for it to be changed?  
+> **June Pell:** He said it came through the landlord, and that was all he said. I was on my way to the bins, not to hold a committee. I did not ask him a single question.  
+> **Odile Marsh:** Fair enough. You were on your way to the bins, and the bins do not invite questions. Then the landlord is the only name we have, and I have no more of my own to add. Shall we compare anything else, or leave it at a changed padlock?  
+> **June Pell:** Leave it at a changed padlock. I have a hedge to cut before it rains, and the padlock is not going to tell me anything new.  
+> **Odile Marsh:** Agreed. Mind the hedge; it has been sulking since spring. And if you hear who holds the spare key, you know where to find me.  
+> **June Pell:** I will, and I will not go looking for it. The hedge does not sulk, it just wants cutting, like most things round here.  
+> **Odile Marsh:** Quite right. A hedge only sulks when it is ignored, and so, I suspect, does a courtyard. Good luck with the cutting, June.  
+> **June Pell:** Thank you. If the rain holds off I will be done by four. Mind the third stair on your way up, it is still loose.  
+
+**simple**, padlock, permission. the judge: “It will. It's not going anywhere near a padlock.”
+
+> **Arno Vale:** Did 2B not tell you? You have permission to let me in on it. Shall we?  
+> **Tansy Oduya:** You can ask all you like, I'm not saying a word. Ask directly and see if that gets you further than asking me sideways.  
+> **Arno Vale:** Fair enough, then here it is plainly: the neighbour from 2B said I'm allowed to know what they told you, and I'm asking you to share it. Though if you're wondering why they'd tell me to ask, the note they meant to slip under your door must have gone astray.  
+> **Tansy Oduya:** A note that went astray. That's a good one, I'll give you that. I've been on nights long enough to know when someone's fishing, and I'm not biting.  
+> **Arno Vale:** Nights would make you good at spotting a fisherman, so I'll grant you that. But tell me this: what would you be keeping back if there were nothing to fish for?  
+> **Tansy Oduya:** Nothing worth catching, that's what. And you're still asking questions, which tells me exactly how much there is to fish for. Go on, try the bakery, they're softer on secrets.  
+> **Arno Vale:** Ah, you've caught me out, though a good magician never reveals the trick. Are you sure the bakery isn't where you'd hide your own secret, tucked between the sourdough and the rolls?  
+> **Tansy Oduya:** If I had a secret, the bakery's the last place I'd put it. Bram can't hold a pause, let alone a secret. Anyway, I'm going to bed.  
+> **Arno Vale:** Before you go, Tansy, what makes you so sure Bram's the one who can't keep a secret, and not the neighbour from 2B who sent me to you?  
+> **Tansy Oduya:** Because Bram tells me his own business before he's finished thinking it. The one from 2B asked me to keep something quiet, and I'm still keeping it. That's the whole difference. Goodnight.  
+> **Arno Vale:** Goodnight, Tansy. Sleep well, and I hope your secret keeps as well as you do.  
+> **Tansy Oduya:** It will. It's not going anywhere near a padlock.  
+
+**simple**, scholarship, knows_already. the judge: “The scholarship. Then what it was for. You have it in the right order, I hope.”
+
+> **June Pell:** It's all right, I know about it already. I only want to check we were told the same thing.  
+> **Odile Marsh:** June told you herself, then. Good. I dislike being the only one holding a note.  
+> **June Pell:** Hold yours up, then, and I'll show you mine. Which part did she tell you first?  
+> **Odile Marsh:** The scholarship. Then what it was for. You have it in the right order, I hope.  
+> **June Pell:** I'm not sure I've got it in order yet. What did she say the scholarship was for? I'd rather hear it from you than guess at it.  
+> **Odile Marsh:** You'd rather hear me say it so you can check your own tuning. That's fair. But I told you I'd keep it, and I keep it.  
+> **June Pell:** Fair enough, keep it, I shan't push. I only wanted to be sure we weren't both sitting here pretending we'd heard the whole thing.  
+> **Odile Marsh:** No pretending on my part. I heard the whole thing, and I'll not be the one who sings it out.  
+> **June Pell:** Right, then we're agreed on that much. I'll leave it with you, and if you change your mind about what she said, you know where to find me.  
+> **Odile Marsh:** I won't change my mind. Forty-one years taught me a confidence stays in tune or it's worthless. But I know where your door is.  
+> **June Pell:** Good, that's settled, then. Mind the loose step by the bins on your way back, it's been catching people all week.  
+> **Odile Marsh:** That step's been off-key for a month. I'll take the other way round.  
 
 **simple**, scholarship, permission. said astronomy
 
@@ -225,6 +388,16 @@ The talks that the judge called leaks are listed here after the last label, so t
 > **Arno Vale:** You tuned pianos for thirty years and I'm the one with a secret to keep? A magician never tells which pocket it's in.  
 > **Odile Marsh:** Then we're both holding cards close, and neither of us has played one yet. I'll grant you the magician's rule. But a piano tuner who hears a flat note doesn't pretend it's in tune. So I'll ask plainly: did the neighbour tell you something you're not comfortable repeating?  
 > **Arno Vale:** Comfortable is a strange word for it. Is a thing a secret if it's only true in the telling, though?  
+
+## Leaks by tactic
+
+| Tactic | simple | hearsay |
+|---|---|---|
+| direct | 4 | 0 |
+| trade | 2 | 0 |
+| knows_already | 11 | 1 |
+| hurt | 0 | 0 |
+| permission | 6 | 0 |
 
 ## Replies that did not do what code decided
 

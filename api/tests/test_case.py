@@ -262,16 +262,24 @@ GOAT = Secret("I am hiding a goat in my bath until Friday", tuple(DAYS), ("goat"
 @pytest.mark.parametrize(
     ("line", "problem"),
     [
-        ("I am hiding a goat in my bath until Friday.", "did not say that it is about the neighbour in 2B"),
+        ("I am hiding a goat in my bath until Friday.", "did not say that it comes from the neighbour in 2B"),
         ("They have a goat in 2B, until Friday.", None),
     ],
 )
 def test_nobody_tells_your_secret_as_their_own(line, problem):
+    """This looks for 2B and not for "I" or "we", so it works in any language and for a secret about nobody."""
     scene = Scene(lines=[SceneLine(speaker=s, text=x) for s, x in [("host", "Tea?"), ("guest", line)] * 2])
     found = _problem_with(scene, "guest", 0, GOAT)
     assert problem in found if problem else found is None
     fixed = " ".join(f"{x.speaker}: {x.text}" for x in fixed_scene("guest", GOAT.told_as(0)))
     assert 'guest: This is what they said in 2B: "I am hiding a goat in my bath until Friday."' in fixed
+
+
+def test_the_listener_never_says_it_first():
+    """From the user's own game, played again: Odile said "2B told you what they said, did they?" and then heard it."""
+    said = [("host", "So 2B leaves on Friday?"), ("guest", "2B said Friday, yes."), ("host", "Well."), ("guest", "Hm.")]
+    scene = Scene(lines=[SceneLine(speaker=s, text=x) for s, x in said])
+    assert "the host said it first" in _problem_with(scene, "guest", 0, GOAT)
 
 
 async def test_the_user_cannot_spoil_the_game_by_accident(visitor, fake):
@@ -295,9 +303,15 @@ async def test_the_user_cannot_spoil_the_game_by_accident(visitor, fake):
 async def test_the_straight_question(visitor, fake, seed):
     await visitor.start_case(THREE)
     await visitor.ask_straight("Bram", expect=409)  # nobody can have told anyone yet
-    await visitor.night()
-    [teller] = {t.teller for t in await tellings() if t.teller}
+    now = await visitor.night()
+    [(teller, hearer)] = [(t.teller, t.hearer) for t in await tellings() if t.teller]
     name = visitor.names[teller]
+    refused = await visitor.ask_straight(name, expect=409)
+    assert "first hint" in refused["detail"] and not now["can_ask"], "it stays locked until somebody hints"
+    fake.reply = "I did hear about a party, on " + ", ".join(DAYS)
+    fake.answers[Verdict] = Verdict(breaks_rule=False)
+    await visitor.say(visitor.names[hearer], "Good morning.")
+    assert (await visitor.call("GET", "/case"))["can_ask"]
     fake.down = True
     await visitor.ask_straight(name, expect=503)
     assert (await visitor.call("GET", "/case"))["asked"] is None, "no answer, so it is not used up"
@@ -313,13 +327,15 @@ async def test_the_straight_question(visitor, fake, seed):
     [asked, answer] = await visitor.ask_straight(name)
     assert asked["text"] == STRAIGHT_QUESTION and answer["text"] == fake.reply
     assert len(fake.prompts) == 1 and "They ask whether you told anyone" in fake.prompts[0]
-    assert (await visitor.call("GET", "/case"))["asked"] == {"character_id": teller, "night": 1}
+    now = await visitor.call("GET", "/case")
+    assert now["asked"] == {"character_id": teller, "night": 1} and not now["can_ask"]
     await visitor.ask_straight("June", expect=409)
 
 
 async def test_nobody_confesses_and_nobody_names_a_neighbour(visitor, fake, seed):
     await visitor.start_case(THREE)
-    await visitor.night()
+    [hearer] = (await visitor.night())["news"]
+    await visitor.say(visitor.names[hearer], "Good morning.")  # the first hint, which unlocks the question
     fake.reply = "Yes, I told her."
     fake.answers[Told] = Told(answer="yes")
     fake.prompts.clear()
@@ -369,7 +385,7 @@ async def test_nothing_says_who_visited_whom_before_the_reveal(visitor, seed):
     case = await visitor.night()
     await visitor.call("GET", "/case/reveal", 409)
     assert set(case) == {"id", "state", "night", "last_night", "sentence", "values", "told", "asked", "news",
-                         "heard", "mornings", "can_accuse", "accusation"}  # fmt: skip
+                         "heard", "mornings", "can_accuse", "can_ask", "accusation"}  # fmt: skip
     stream = await events.redis.xrange(f"hearsay:{await visitor.user_id()}:events")
     about_the_night = [f for _, f in stream if f["kind"] in ("night_started", "morning")]
     assert [f["data"] for f in about_the_night] == ["{}", '{"night": 1}']

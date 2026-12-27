@@ -77,6 +77,7 @@ export function start(keep: Pick<Storage, 'getItem' | 'setItem'> = sessionStorag
       unread: [...people.filter(({ id }) => isNew(flats[id]!, String(id))).map((c) => c.id), ...(isNew(yard, 'courtyard') ? [0] : [])],
       mornings: Array.from({ length: now.night }, (_, i) => at(i + 1)),
       can_accuse: !now.accusation && !asleep && heard.length > 0,
+      can_ask: !now.accusation && !asleep && heard.length > 0 && !now.asked,
       accusation: now.accusation,
     }
   }
@@ -119,7 +120,7 @@ export function start(keep: Pick<Storage, 'getItem' | 'setItem'> = sessionStorag
       }
       return lines
     }
-    if (place === id && what === 'straight-question' && now.night && !now.asked && !asleep && !now.accusation) {
+    if (place === id && what === 'straight-question' && theCase().can_ask) {
       change({ asked: { character_id: Number(id), night: now.night } })
       return flat(id).filter((m) => m.id % 1000 >= 998)
     }

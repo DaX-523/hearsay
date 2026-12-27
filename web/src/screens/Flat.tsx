@@ -14,7 +14,8 @@ export function FlatScreen({ character, building, now }: { character: Character;
   const name = firstName(character.name)
   const night = now?.state === 'night'
   const canTell = now?.state === 'telling' && now.told.length < 3 && !now.told.some((t) => t.character_id === character.id)
-  const canAsk = now?.state === 'day' && !now.asked
+  const canAsk = now?.can_ask
+  const locked = now?.state === 'day' && !now.asked && !canAsk // nobody has hinted yet
   const news = now?.state === 'day' && now.news.includes(character.id)
   const told = now?.told.some((t) => t.character_id === character.id)
   const [open, setOpen] = useState(false) // the panel of the one button that is there: tell a secret, or ask
@@ -28,7 +29,9 @@ export function FlatScreen({ character, building, now }: { character: Character;
     document.getElementById('said')?.focus() // the panel goes away, and the focus should not go with it
     talk.say.mutate({ to, body, words })
   }
-  const ask = canAsk && <button type="button" className="act" ref={opener} aria-expanded={open} onClick={() => setOpen(!open)}>Ask if they told anyone</button>
+  const ask = canAsk ? <button type="button" className="act" ref={opener} aria-expanded={open} onClick={() => setOpen(!open)}>Ask if they told anyone</button>
+    : locked && <button type="button" className="act" aria-disabled aria-describedby="locked">Ask if they told anyone</button>
+  const why = locked && <p id="locked" className="mt-2">You can ask if they told anyone once a neighbour has hinted at the secret. Before that, there may be nothing to tell.</p>
   return (
     <main className="close-up" data-time={night ? 'night' : 'day'}>
       <div className="mx-auto max-w-[72rem] px-3 pt-4 pb-10 sm:px-8">
@@ -50,12 +53,13 @@ export function FlatScreen({ character, building, now }: { character: Character;
             {ask}
           </Sill>
         )}
+        {why}
         {canTell && open && <Picker name={name} now={now} busy={talk.busy} onClose={close}
           onTell={(version) => say('/tell', `Between you and me: ${versionOf(now.sentence, now.values, version).join('')}`, { version })} />}
         {canAsk && open && (
           <div className="sheet mt-4 max-w-[40rem] p-4" onKeyDown={(event) => event.key === 'Escape' && close()}>
             <h2>Ask {name} if they told anyone?</h2>
-            <p className="mt-1">You can ask this once in a case, and only one person. If they did tell, they will not admit it: they may dodge the question, or lie.{!told && ` You have not told ${name} anything yourself.`}</p>
+            <p className="mt-1">You can ask this once in a case, and only one person. It is about the nights so far. If they did tell, they will not admit it: they may dodge the question, or lie.{!told && ` You have not told ${name} anything yourself.`}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button autoFocus className="act" onClick={close}>Not now</button>
               <button className="act act-main" disabled={talk.busy} onClick={() => say('/straight-question', 'Did you tell anyone?')}>Ask {name}</button>
@@ -74,7 +78,7 @@ function Picker({ name, now, busy, onTell, onClose }: { name: string; now: Case;
     <fieldset className="sheet mt-4 max-w-[40rem] p-4" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <legend className="sr-only">Which version do you tell {name}?</legend>
       <h2>Which version do you tell {name}?</h2>
-      <p className="mt-1">Tell each neighbour a different one. The version that comes back to you then shows who may have told. A detail can change on its way, so it is a clue and not proof.</p>
+      <p className="mt-1">Tell each neighbour a different one. The version that comes back to you then shows who told. A detail can change on its way, but only into a version that you gave to nobody.</p>
       <div className="my-3 space-y-1">
         {now.values.map((value, i) => (
           <label key={value} className="flex items-baseline gap-3 py-2">

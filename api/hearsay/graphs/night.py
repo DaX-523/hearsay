@@ -22,7 +22,7 @@ from hearsay.db.session import Session, engine
 from hearsay.db.tables import Building, Case, CaseNight, CaseTelling, CaseVisit, Character, Closeness, WorldNote
 from hearsay.graphs.turn import without_name
 from hearsay.rules.nights import LAST_NIGHT, plan_night
-from hearsay.rules.policy import Place, Policy, decide, instruction, is_about_the_user
+from hearsay.rules.policy import Place, Policy, decide, instruction
 from hearsay.rules.versions import Secret, found_in, says
 from hearsay.view import FLOORS, where
 
@@ -117,11 +117,14 @@ def _problem_with(scene: Scene, teller: str | None, version: int | None, secret:
         return "it must have 4 to 6 lines, and both must speak"
     if any(not line.text.strip() for line in scene.lines):
         return "a line was empty"
-    if teller and not any(line.speaker == teller and says(line.text, secret.values[version]) for line in scene.lines):
-        return f'the {teller} did not say "{secret.told_as(version)}"'
-    if teller and is_about_the_user(secret.sentence):
+    if teller:
+        said_by = [line.speaker for line in scene.lines if says(line.text, secret.values[version])]
+        if teller not in said_by:
+            return f'the {teller} did not say "{secret.told_as(version)}"'
+        if said_by[0] != teller:
+            return f"the {said_by[0]} said it first, and must hear it from the {teller}"
         if not any(line.speaker == teller and "2B" in line.text for line in scene.lines):
-            return f"the {teller} did not say that it is about the neighbour in 2B"
+            return f"the {teller} did not say that it comes from the neighbour in 2B"
     return None
 
 
@@ -139,7 +142,7 @@ def fixed_scene(teller: str | None, told: str | None) -> list[SceneLine]:
         words = [
             (hearer, "You look like you have something to say."),
             (teller, "I should not. But here it is."),
-            (teller, f'This is what they said in 2B: "{told.rstrip(".")}."' if is_about_the_user(told) else f"{told}."),
+            (teller, f'This is what they said in 2B: "{told.rstrip(".")}."'),
             (hearer, "Well. I did not know that."),
         ]
     return [SceneLine(speaker=speaker, text=line) for speaker, line in words]
@@ -162,11 +165,12 @@ async def write_scene(state: OneVisit) -> Night:
         )
         tellings = await tellings_of(db, case.id, visit.night)
     secret, teller, version, telling = secret_of(case), None, None, ""
-    for role, one, other in (("guest", guest, host), ("host", host, guest)):
+    for role, other_role, one, other in (("guest", "host", guest, host), ("host", "guest", host, guest)):
         decision = decide(person(one), (other.id,), Place.VISIT, tellings, visit.night)
         if decision.policy is Policy.OPEN:  # the only way in which the secret gets into this prompt
             teller, version = role, decision.version
             telling = f"\n- For the {role} only: {instruction(decision, secret, Place.VISIT)}"
+            telling += f"\n- The {other_role} knows nothing about it before the {role} says it."
     ask = _SCENE.format(
         building=building.name,
         guest=guest.name,

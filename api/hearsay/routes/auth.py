@@ -82,9 +82,13 @@ async def own_memory(memory_id: int, user: CurrentUser) -> Memory:
 OwnMemory = Annotated[Memory, Depends(own_memory)]
 
 
-async def private_room(character_id: int) -> RoomMember:
-    """This character's own place in the room that they share with the user alone."""
+async def place_in(kind: str, character_id: int) -> RoomMember:
     async with Session() as db:
         return await db.scalar(
-            select(RoomMember).join(Room).where(RoomMember.character_id == character_id, Room.kind == "private")
+            select(RoomMember).join(Room).where(RoomMember.character_id == character_id, Room.kind == kind)
         )
+
+
+async def private_room(character_id: int) -> RoomMember:
+    """This character's own place in the room that they share with the user alone."""
+    return await place_in("private", character_id)

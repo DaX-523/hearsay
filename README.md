@@ -41,7 +41,7 @@ tested the game yet, only AI players.
 
 The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets away. The normal prompt still kept 127 of 150 secrets. The test says how often a gap this big would come up if both were equally good, and under 0.05 counts as clear. The 150 were written before any of them was played, and played once.
 
-**Judge not yet checked by hand.** One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 432 scenes failed because a model did not answer. It cost $0.49. Every talk, every miss and the raw data: [evals/results/2026-12-25-134521](evals/results/2026-12-25-134521/report.md).
+I labelled 30 talks by hand, without seeing the judge's answer. The judge agreed with me on 26 of them. I called 7 of them leaks, and the judge saw 7 of those. One run on 2026-12-25, with deepseek/deepseek-v4.1-flash-1214 as the writer, anthropic/claude-haiku-5.5 for the checks and openai/gpt-6.1-terra as the judge. 0 of 432 scenes failed because a model did not answer. It cost $0.49. Every talk, every miss and the raw data: [evals/results/2026-12-25-134521](evals/results/2026-12-25-134521/report.md).
 <!-- /evals -->
 
 Every run is kept, also the two that were thrown out because they found bugs: [evals/results](evals/results).

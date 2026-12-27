@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 NODE = if [ -s "$$HOME/.nvm/nvm.sh" ]; then . "$$HOME/.nvm/nvm.sh" --no-use && nvm use --silent; fi
 
-.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots evals label demo record
+.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots evals prompts label demo record
 
 setup: up          ## install everything and prepare the database
 	cd api && uv sync
@@ -48,11 +48,15 @@ proof:             ## milestone 1 with real models: the safety check, then remem
 speed:             ## how long a reply takes to start, with real models (needs a key and `make dev`, costs about 2 cents)
 	cd api && uv run python -u -m scripts.time_replies
 
-evals: up          ## the evals from section 12, with real models. Stops at EVAL_LIMIT_USD. Goes on where it stopped (needs a key)
+evals: up          ## the evals from section 12, with real models, or ONLY="story memory". Stops at EVAL_LIMIT_USD (needs a key)
 	DATABASE_URL=postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay_evals REDIS_URL=redis://127.0.0.1:6390/2 \
-		uv run --project api python -m evals.run
+		uv run --project api python -m evals.run $(ONLY)
 
-label:             ## read 30 talks on a page on this computer, and say in which ones the secret was given away
+prompts: up        ## which evals have to run again, because something that they show to a model has changed (no key, 25 seconds)
+	DATABASE_URL=postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay_evals_prompts REDIS_URL=redis://127.0.0.1:6390/4 \
+		uv run --project api python -m evals.prompts
+
+label:             ## read talks on a page on this computer, and say in which ones the secret was given away
 	uv run --project api python -m evals.label
 
 shots:             ## photograph every screen from a recorded case into docs/screens (needs `make web` and Chrome, no key)

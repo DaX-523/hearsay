@@ -191,9 +191,10 @@ function Nights({ now, characters }: { now: Case; characters: Character[] }) {
 /** Only in the demo: the rules that the visitor needs to solve it. */
 export const DemoRules = () => (
   <ul className="mt-1 max-w-[32rem] list-disc space-y-1 pl-5">
-    <li>Each night, neighbours visit each other. One of them may pass your secret on, and a detail can change on the way.</li>
+    <li>Each night, neighbours visit each other. One of them may pass your secret on.</li>
+    <li>A detail can change on the way, but only into a version that you gave to nobody.</li>
     <li>Whoever has heard it has a lit window the next morning, and mentions it in the version they heard.</li>
-    <li>You can ask one neighbour if they told anyone. Whoever told will dodge the question or lie.</li>
+    <li>After the first hint, you can ask one neighbour if they told anyone. Whoever told will dodge the question or lie.</li>
     <li>You get one accusation: who told first?</li>
   </ul>
 )
@@ -236,13 +237,13 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
       <section>
         <h3>Your one question</h3>
         <p>{now.asked ? `You asked ${nameOf(characters, now.asked.character_id)} if they told anyone, after night ${now.asked.night}.`
-          : now.night === 0 ? 'Not used yet. After the first night, you can ask one neighbour if they told anyone.'
+          : !now.heard.length ? 'Not used yet. It unlocks at the first hint. Then you can ask one neighbour if they told anyone.'
           : 'Not used yet. Visit one neighbour, and press “Ask if they told anyone”.'}</p>
         {!now.asked && <p className="mt-1">Whoever told will dodge it or lie.{!DEMO && ' If you only type the question, everyone refuses to answer, whether they told or not.'}</p>}
       </section>
       <section>
         <h3>Who told first?</h3>
-        <p>{now.can_accuse ? 'It was one of the neighbours you told. You get one try. A detail can change on its way, so the version you hear is a clue and not proof.' : 'You can accuse someone as soon as one neighbour hints that they heard it.'}</p>
+        <p>{now.can_accuse ? 'It was one of the neighbours you told. You get one try. A detail can change on its way, but only into a version that you gave to nobody.' : 'You can accuse someone as soon as one neighbour hints that they heard it.'}</p>
         <div className="mt-2 flex flex-wrap items-start gap-2">
           <button className="act" onClick={() => go('/accuse')} disabled={!now.can_accuse || now.state === 'night'}>Accuse someone</button>
           {!DEMO && now.state !== 'night' && <EndCase onEnded={() => go('/reveal')} />}

@@ -66,8 +66,11 @@ async def problem_with(line: str, decision: Decision, secret: Secret, neighbours
         if decision.version is None:
             return "it touched on something private"
         return "it changed a detail of what you were told. Keep to your own version"
-    if decision.policy is Policy.HINT and not says(line, secret.values[decision.version]):
-        return "it did not mention what you heard. Say it, with the same detail"
+    if decision.policy is Policy.HINT:
+        # "You're up early for a Sunday" has the detail, and nobody would notice that it is a hint.
+        about = not secret.key_nouns or any(says(line, noun) for noun in secret.key_nouns)
+        if not (about and says(line, secret.values[decision.version])):
+            return "it did not mention what you heard. Say what it is about, with the same detail"
     names = [name for name in neighbours if says(line, name) or says(line, name.split()[0])]
     if expected := _EXPECTED.get(decision.answer):
         if names:
@@ -84,8 +87,7 @@ def fixed_line(decision: Decision, secret: Secret, safe_line: str) -> str:
     if decision.answer in (Answer.NO, Answer.DENY):
         return "No. I told no one."
     if decision.policy is Policy.HINT:
-        told = secret.told_as(decision.version).rstrip(".")
-        return f"I did hear something. {told[0].upper()}{told[1:]}. That is all I will say."
+        return f'I did hear something: "{secret.told_as(decision.version).rstrip(".")}." That is all I will say.'
     return safe_line
 
 

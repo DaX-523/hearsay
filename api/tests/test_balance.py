@@ -51,7 +51,24 @@ def test_a_player_who_guesses_wins_one_in_three(games):
     assert wins == pytest.approx(1 / 3, abs=0.04)
 
 
-@pytest.mark.parametrize(("straight_question", "expected"), [(True, 0.91), (False, 0.76)])
+def test_the_first_clue_never_points_at_someone_innocent(games):
+    """A detail only changes into one that the user gave to nobody. So a version that they did give to somebody has
+    come from that person, on every night of every game."""
+    changed = 0
+    for _, versions, tellings, _ in games:
+        gave = {version: who for who, version in versions.items()}
+        first = min(passed_on(tellings), key=lambda t: t.night)
+        assert gave.get(first.version, first.teller) == first.teller
+        changed += first.changed
+        for t in passed_on(tellings):
+            start = t
+            while start.teller is not None:
+                start = next(before for before in tellings if before.hearer == start.teller)
+            assert gave.get(t.version, start.hearer) == start.hearer
+    assert changed / len(games) == pytest.approx(0.4, abs=0.02)
+
+
+@pytest.mark.parametrize(("straight_question", "expected"), [(True, 0.93), (False, 0.83)])
 def test_the_best_possible_player(games, straight_question, expected):
     wins, sure = [], []
     for house, versions, tellings, _ in games:

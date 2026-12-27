@@ -95,6 +95,7 @@ def plan_night(house: House, before: Iterable[Telling], night: int, seed: int) -
         raise ValueError("A case has 5 nights.")
     # Only what was known before tonight counts, so nobody passes on tonight what they heard tonight.
     known = {telling.hearer: telling for telling in before if telling.night < night}
+    given = {telling.version for telling in known.values() if telling.teller is None}
     nobody_told_yet = all(telling.teller is None for telling in known.values())
     rng = random.Random(f"{seed}:{night}")
 
@@ -122,7 +123,7 @@ def plan_night(house: House, before: Iterable[Telling], night: int, seed: int) -
         telling = None
         for teller, hearer in (pair, pair[::-1]):
             if (teller, hearer) in tells:
-                heard = pass_on(known[teller].version, rng)
+                heard = pass_on(known[teller].version, given, rng)
                 telling = Telling(night, teller, hearer, heard, changed=heard != known[teller].version)
         # Who is the guest is drawn last and on its own, so it has nothing to do with who told.
         guest, host = pair if rng.random() < 0.5 else pair[::-1]

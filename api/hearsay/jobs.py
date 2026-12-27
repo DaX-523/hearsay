@@ -1,5 +1,6 @@
 """Background jobs. Run `make worker` for the jobs and `make scheduler` for the one that runs each minute."""
 
+import asyncio
 from datetime import timedelta
 
 from sqlalchemy import func, or_, select
@@ -16,6 +17,10 @@ from hearsay.memory.extract import rebuild_summary, remember
 
 QUIET = timedelta(minutes=10)
 MANY_MESSAGES = 20
+# Saving one chat holds a database connection while it waits for a model, and each call to a model needs a second one.
+# There are 15. After a week away, 17 chats were saved at once, all waited for each other, and one of them failed.
+CHATS_AT_ONCE = 4
+_slots = asyncio.Semaphore(CHATS_AT_ONCE)
 
 # A stream keeps a job until a worker confirms it, so a crash does not lose the job.
 broker = RedisStreamBroker(settings.redis_url, queue_name="hearsay:jobs", maxlen=1000)
@@ -31,7 +36,8 @@ async def save_memories(room_id: int, character_id: int, chat_over: bool) -> Non
     if user_id is None:
         return
     try:
-        count = await remember(room_id, character_id, chat_over=chat_over)
+        async with _slots:
+            count = await remember(room_id, character_id, chat_over=chat_over)
     except models.ModelsUnavailable as error:
         await events.publish(user_id, "memory_saved", character_id=character_id, count=0, problem=str(error))
         return  # nothing was marked as done, so the job that runs each minute tries again
@@ -41,7 +47,8 @@ async def save_memories(room_id: int, character_id: int, chat_over: bool) -> Non
 @broker.task
 async def finish_summary(room_id: int, character_id: int) -> None:
     try:
-        await rebuild_summary(room_id, character_id)
+        async with _slots:
+            await rebuild_summary(room_id, character_id)
     except models.ModelsUnavailable:
         return
 

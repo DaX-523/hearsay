@@ -38,6 +38,7 @@ class View:
     summary: str
     lines: list[Line]
     epoch: int
+    kept: list[str] = field(default_factory=list)  # notes from earlier talks in the courtyard
     notes: list[str] = field(default_factory=list)
     memories: list[str] = field(default_factory=list)
     secret: str | None = None  # from rules/policy.py, and the only words about the secret in the whole prompt
@@ -149,6 +150,7 @@ async def view(
         building=building.name,
         neighbours=neighbours,
         summary=member.summary,
+        kept=[note["text"] for note in member.notes],
         lines=lines,
         epoch=member.epoch,
         notes=matching_notes([tuple(n) for n in notes], last_said),
@@ -194,6 +196,7 @@ def prompt(view: View, reading: Reading, problem: str | None = None) -> list[Bas
         + _section("About the place:", view.notes)
         + _section("What you remember about the neighbour from flat 2B:", view.memories)
         + (f"\n\nYour earlier chats with them, in short:\n{view.summary}" if view.summary else "")
+        + _section("What you keep from earlier talks in the courtyard:", view.kept)
         + f"\n\n{place} Rules:\n"
         "- Reply only as yourself, in 1 to 3 short sentences. Plain spoken words: no lists, no stage directions.\n"
         "- You know only what is written here, and you know all of it. When they ask about themselves, look through "

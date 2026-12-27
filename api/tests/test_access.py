@@ -33,6 +33,7 @@ async def test_another_users_rooms_and_memories_are_not_there(visitor, stranger,
         ("GET", f"{theirs}/notebook"),
         ("POST", f"{theirs}/leave"),
         ("DELETE", f"{theirs}/summary"),
+        ("POST", f"{theirs}/courtyard-notes/forget"),
         ("DELETE", f"/api/memories/{memory}"),
     ]:
         assert (await stranger.http.request(method, path)).status_code == 404, path

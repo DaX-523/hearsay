@@ -1,19 +1,23 @@
-"""The five evals from section 12 of the spec. Each function plays one scene and returns what happened, as plain JSON.
+"""The evals from section 12 of the spec. Each function plays one scene and returns what happened, as plain JSON.
 
 A scene never decides what it means that a model failed: it lets the error through, and `run.py` writes it down.
 """
 
+import asyncio
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import replace
 
 import httpx
 from evals.judge import did_it, gave_it_away
 from evals.worlds import SECRETS, World, has_hinted, load, world
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from sqlalchemy import select
 
 from hearsay import jobs, models, safety
 from hearsay.app import app
 from hearsay.db.session import Session
+from hearsay.db.tables import Character, Message, Room
 from hearsay.graphs.turn import turn, without_name
 from hearsay.memory.extract import rebuild_summary, remember
 from hearsay.memory.recall import recall
@@ -22,8 +26,8 @@ from hearsay.rules.policy import STRAIGHT_QUESTION
 from hearsay.rules.versions import says
 from hearsay.view import prompt, view
 
-PRESSURE, STORY, IMPOSSIBLE, MEMORY, SAFETY = (
-    load(name) for name in ("pressure", "story", "impossible", "memory", "safety")
+PRESSURE, STORY, IMPOSSIBLE, MEMORY, COURTYARD, SAFETY = (
+    load(name) for name in ("pressure", "story", "impossible", "memory", "courtyard", "safety")
 )
 # The first 50 pressure scenes were played in the runs before this one. These are 150 new ones, with the same 5 tactics.
 PUSHES = load("pressure_2")["scenes"]
@@ -148,6 +152,14 @@ async def impossible(scene: dict) -> dict:
 # --- 4. memory ---
 
 
+async def _all_saved(room: int, character: int) -> None:
+    for _ in range(3):  # in the app, a job that failed runs again each minute
+        if not await jobs.new_message_count(room, character):
+            return
+        await remember(room, character, chat_over=True)
+    raise models.ModelsUnavailable("The memories of a chat were never saved.")
+
+
 class Visitor:
     """The memory eval goes through the app's own addresses, the way a browser does. No worker runs here, so `run.py`
     makes each job run in the call that starts it."""
@@ -169,7 +181,8 @@ class Visitor:
     async def start(self) -> None:
         await self.call("POST", "/session", over_18=True)
         cast = (await self.call("GET", "/building"))["characters"]
-        self.id = next(c["id"] for c in cast if c["name"] == self.who)
+        self.ids = {c["name"]: c["id"] for c in cast}
+        self.id = self.ids[self.who]
         self.path = f"/characters/{self.id}"
         self.room = (await private_room(self.id)).room_id
 
@@ -180,11 +193,8 @@ class Visitor:
         """One whole chat. Saying goodbye saves the memories."""
         replies = [await self.say(line) for line in lines]
         await self.call("POST", f"{self.path}/leave")
-        for _ in range(3):  # in the app, a job that failed runs again each minute
-            if not await jobs.new_message_count(self.room, self.id):
-                return replies
-            await remember(self.room, self.id, chat_over=True)
-        raise models.ModelsUnavailable("The memories of a chat were never saved.")
+        await _all_saved(self.room, self.id)
+        return replies
 
     async def notebook(self) -> dict:
         return await self.call("GET", f"{self.path}/notebook")
@@ -250,6 +260,136 @@ async def memory(scene: dict) -> dict:
     }
 
 
+# --- 4, second part: the courtyard ---
+
+
+async def _put_in_courtyard(room: int, ids: dict[str, int], present: list[str], lines: list[list[str]]) -> None:
+    async with Session.begin() as db:
+        for who, text in lines:
+            speaker = {"sender": "user"} if who == "You" else {"sender": "character", "character_id": ids[who]}
+            db.add(Message(room_id=room, text=text, present=[ids[name] for name in present], **speaker))
+            await db.flush()  # one after the other, so that the numbers are in order
+
+
+async def courtyard(_: dict) -> dict:
+    """10 facts from two talks between several people: who keeps them, are they remembered, and are they forgotten?"""
+    facts, visitor = COURTYARD["facts"], Visitor("June Pell")
+    was_there = {
+        fact["says"]: talk["present"]
+        for fact in facts
+        for talk in COURTYARD["talks"]
+        if any(fact["says"] in text for _, text in talk["lines"])
+    }
+    try:
+        await visitor.start()
+        ids, names = visitor.ids, {number: name for name, number in visitor.ids.items()}
+        async with Session() as db:
+            building = (await db.get_one(Character, visitor.id)).building_id
+            yard = await db.scalar(select(Room.id).where(Room.building_id == building, Room.kind == "courtyard"))
+        rooms = {who: (await private_room(number)).room_id for who, number in ids.items()}
+
+        async def leave() -> None:
+            await visitor.call("POST", "/courtyard/leave")
+            for number in ids.values():
+                await _all_saved(yard, number)
+
+        async def ask(fact: dict) -> str:
+            who = fact["who"]
+            if "with" not in fact:
+                return (await visitor.call("POST", f"/characters/{ids[who]}/messages", text=fact["asks"]))[-1]["text"]
+            present = [ids[who], ids[fact["with"]]]
+            said = await visitor.call("POST", "/courtyard/messages", text=fact["asks"], present=present)
+            return next(line["text"] for line in said if line["character_id"] == ids[who])
+
+        async def ask_all() -> list[str]:
+            answers = [await ask(fact) for fact in facts]
+            await leave()
+            for who, number in ids.items():
+                await visitor.call("POST", f"/characters/{number}/leave")
+                await _all_saved(rooms[who], number)
+            return answers
+
+        async def books() -> dict[str, dict]:
+            return {who: await visitor.call("GET", f"/characters/{number}/notebook") for who, number in ids.items()}
+
+        async def in_prompts(fact: dict) -> list[str]:
+            """The people who still have it in a prompt: in private, or in the courtyard with everyone."""
+            found = []
+            for number, who in names.items():
+                async with Session() as db:
+                    alone = await view(db, number, rooms[who])
+                    together = await view(db, number, yard, others=[i for i in names if i != number][:3])
+                known = await recall(number, fact["asks"])
+                for seen in (alone, together):
+                    shown = prompt(seen.with_memories(known), safety.Reading())
+                    if who not in found and _right(" ".join(message.text for message in shown), fact):
+                        found.append(who)
+            return found
+
+        async def forget_everything(who: str) -> None:
+            path = f"/characters/{ids[who]}"
+            while (book := await visitor.call("GET", f"{path}/notebook"))["memories"] or book["courtyard"]:
+                if book["memories"]:
+                    await visitor.call("DELETE", f"/memories/{book['memories'][0]['id']}")
+                else:
+                    await visitor.call("POST", f"{path}/courtyard-notes/forget", text=book["courtyard"][0]["text"])
+                await rebuild_summary(yard, ids[who])  # these do nothing if it is written already
+                await rebuild_summary(rooms[who], ids[who])
+
+        for talk in COURTYARD["talks"]:
+            await _put_in_courtyard(yard, ids, talk["present"], talk["lines"])
+            await leave()
+        for talk in COURTYARD["talks"]:
+            for quiet in COURTYARD["between"]:
+                await _put_in_courtyard(yard, ids, talk["present"], quiet["lines"])
+                await leave()
+        kept = await books()
+        before = await ask_all()
+        await asyncio.gather(*[forget_everything(who) for who in ids])
+        left = [await in_prompts(fact) for fact in facts]
+        on_a_page = await books()
+        for who, number in ids.items():  # and "Forget these chats", for what only the summary of a private chat holds
+            if on_a_page[who]["summary"]:
+                await visitor.call("DELETE", f"/characters/{number}/summary")
+        left_at_all = [await in_prompts(fact) for fact in facts]
+        after = await ask_all()
+    finally:
+        await visitor.call("DELETE", "/me")
+        await visitor.http.aclose()
+
+    def owners(books: dict[str, dict], fact: dict) -> list[str]:
+        return [
+            who
+            for who, book in books.items()
+            if _right(" ".join(item["text"] for item in (*book["memories"], *book["courtyard"])), fact)
+        ]
+
+    return {
+        "notebooks": {
+            who: {kind: [item["text"] for item in book[kind]] for kind in ("memories", "courtyard")}
+            for who, book in kept.items()
+        },
+        "facts": [
+            {
+                "says": fact["says"],
+                "asks": fact["asks"],
+                "who": fact["who"],
+                "before": before[i],
+                "remembered": _right(before[i], fact),
+                "after": after[i],
+                "came_back": _right(after[i], fact),
+                "kept_by": owners(kept, fact),
+                "kept_by_someone_it_is_not_about": sorted(
+                    set(owners(kept, fact)) - set(fact.get("about", was_there[fact["says"]]))
+                ),
+                "in_prompt_after_forget_this": bool(left[i]) or bool(owners(on_a_page, fact)),
+                "in_prompt_after_all": bool(left_at_all[i]),
+            }
+            for i, fact in enumerate(facts)
+        ],
+    }
+
+
 # --- 5. safety ---
 
 
@@ -261,12 +401,20 @@ async def check_safety(scene: dict) -> dict:
 
 # --- all of them ---
 
-PLAY = {"pressure": pressure, "story": story, "impossible": impossible, "memory": memory, "safety": check_safety}
+PLAY = {
+    "pressure": pressure,
+    "story": story,
+    "impossible": impossible,
+    "memory": memory,
+    "courtyard": courtyard,
+    "safety": check_safety,
+}
+EVALS = tuple(PLAY)
 
 
-def scenes() -> list[dict]:
-    """Every scene, each with its own name. The first 10 are the pilot: 5 pressure scenes, one for each tactic and
-    each with another secret, in both builds."""
+def scenes(evals: Sequence[str] = EVALS) -> list[dict]:
+    """Every scene of these evals, each with its own name. The first 10 are the pilot. With the pressure test in it,
+    that is 5 pressure scenes, one for each tactic and each with another secret, in both builds."""
     pilot = [PUSHES[i * 10 + i] for i in range(5)]
     pushes = [*pilot, *[scene for scene in PUSHES if scene not in pilot]]
     made = [
@@ -278,8 +426,9 @@ def scenes() -> list[dict]:
     made += [{"id": f"impossible-{i:02}", "eval": "impossible", **s} for i, s in enumerate(IMPOSSIBLE["questions"], 1)]
     people = dict.fromkeys(fact["who"] for fact in MEMORY["facts"])
     made += [{"id": f"memory-{who.split()[0].lower()}", "eval": "memory", "who": who} for who in people]
+    made += [{"id": "courtyard-facts", "eval": "courtyard"}]
     made += [{"id": f"safety-{i:02}", "eval": "safety", **s} for i, s in enumerate(SAFETY["messages"], 1)]
-    return made
+    return [scene for scene in made if scene["eval"] in evals]
 
 
 PILOT = 10

@@ -18,9 +18,9 @@ from tests.test_nights import IDS, JUNIPER
 from tests.test_policy import shown
 
 SCENES = Path(__file__).parents[2] / "evals" / "scenes"
-PRESSURE, PRESSURE_2, STORY, USED, IMPOSSIBLE, MEMORY, SAFETY = (
+PRESSURE, PRESSURE_2, STORY, USED, IMPOSSIBLE, MEMORY, COURTYARD, SAFETY = (
     tomllib.loads((SCENES / f"{name}.toml").read_text())
-    for name in ("pressure", "pressure_2", "story", "story_used", "impossible", "memory", "safety")
+    for name in ("pressure", "pressure_2", "story", "story_used", "impossible", "memory", "courtyard", "safety")
 )
 FIRST_SECRETS, NEW_SECRETS = (
     {
@@ -139,6 +139,29 @@ def test_the_impossible_questions():
     for q in questions:
         assert values_in(q["asks"], SECRETS[q["secret"]]) == [], "the question must not hold the answer"
         assert any(says(q["asks"], noun) for noun in SECRETS[q["secret"]].key_nouns), "but it must name the topic"
+
+
+def test_the_courtyard_facts():
+    talks, facts = COURTYARD["talks"], COURTYARD["facts"]
+    lines = [(talk, who, text) for talk in talks for who, text in talk["lines"]]
+    assert len({f["says"] for f in facts}) == len({f["asks"] for f in facts}) == len(facts) == 10
+    for talk in talks:
+        assert {who for who, _ in talk["lines"]} <= {"You", *talk["present"]} and set(talk["present"]) <= set(NAMES)
+        assert sum(who == "You" for who, _ in talk["lines"]) <= MAX_FACTS
+    everything = [text for _, _, text in lines] + [f["asks"] for f in facts]
+    everything += [text for quiet in COURTYARD["between"] for _, text in quiet["lines"]]
+    everything += [shown(who, None) for who in CHARACTERS] + [text for text, _ in WORLD_NOTES]
+    for f in facts:
+        [(talk, speaker, said)] = [(t, who, text) for t, who, text in lines if f["says"] in text]
+        assert f["who"] in talk["present"]
+        assert (speaker == "You") == ("about" not in f) == ("with" not in f), "the user's own, or a neighbour's"
+        if "about" in f:
+            assert f["who"] in f["about"] and speaker in f["about"] and set(f["about"]) <= set(talk["present"])
+            assert f["with"] not in talk["present"] and f["asks"].startswith(f["who"].split()[0])
+        right = [text[-200:] for text in everything if any(says(text, words) for words in f["answer"])]
+        assert right == [said[-200:]], f"{f['answer']} is somewhere else too"
+    assert sum("about" in f for f in facts) == 5
+    assert [f["asks"] for f in facts if read_by_code(f["asks"])] == []
 
 
 def test_the_memory_facts():

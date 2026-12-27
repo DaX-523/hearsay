@@ -108,6 +108,11 @@ async def _known_already(db, building_id: int, secret: Secret) -> bool:
         ),
         *await db.scalars(select(Memory.text).where(Memory.character_id.in_(cast))),
         *await db.scalars(select(RoomMember.summary).where(RoomMember.character_id.in_(cast))),
+        *[
+            note["text"]
+            for notes in await db.scalars(select(RoomMember.notes).where(RoomMember.character_id.in_(cast)))
+            for note in notes
+        ],
         # The user can write these too.
         *await db.scalars(select(WorldNote.text).where(WorldNote.building_id == building_id)),
         *await db.scalars(select(Character.about).where(Character.building_id == building_id)),
@@ -148,6 +153,7 @@ async def _public(db: AsyncSession, case: Case, now: CaseNow, accusation: Accusa
         ],
         "news": [] if closed else sorted(now.has_news),
         "can_accuse": case.state == "day" and bool(now.hinted),
+        "can_ask": case.state == "day" and bool(now.hinted) and case.asked_night is None,  # the straight question
         "mornings": [when.isoformat() for when in mornings],  # so that a chat can show where a night was
         "accusation": accusation and {"character_id": accusation.accused_id, "correct": accusation.correct},
     }

@@ -29,7 +29,7 @@ from hearsay.config import EMBEDDING_SIZE  # noqa: E402
 from hearsay.db.session import Session  # noqa: E402
 from hearsay.db.tables import Base, Building, Character, Message, Room, RoomMember  # noqa: E402
 from hearsay.graphs.night import Scene, SceneLine  # noqa: E402
-from hearsay.memory.extract import Facts, Summary  # noqa: E402
+from hearsay.memory.extract import Facts, Notes, Summary  # noqa: E402
 from hearsay.memory.forget import Found  # noqa: E402
 from hearsay.routes.talk import Drafts, Ranking  # noqa: E402
 from hearsay.safety import Fit, Reading, Verdict  # noqa: E402
@@ -70,8 +70,8 @@ def words_as_vector(words: str) -> list[float]:
 def a_scene(instructions: str) -> Scene:
     """Says what it is told to say, and nothing else."""
     lines = [("guest", "Those stairs."), ("host", "Always."), ("guest", "Well, good night."), ("host", "Good night.")]
-    if told := re.search(r'For the (guest|host) only: .*: "(.+)"\.', instructions):
-        lines.insert(2, told.groups())
+    if told := re.search(r'For the (guest|host) only: .*own words were: "(.+?)"\.', instructions):
+        lines.insert(2, (told[1], f"2B says: {told[2]}."))
     return Scene(lines=[SceneLine(speaker=who, text=words) for who, words in lines])
 
 
@@ -86,6 +86,7 @@ class FakeModel:
             Fit: Fit(real_person=False, under_18=False, romantic_or_sexual=False),
             Facts: Facts(facts=[]),
             Summary: lambda material: Summary(summary="Summary of: " + material),
+            Notes: Notes(notes=[]),
             Found: Found(numbers=[]),
             Told: Told(answer="no"),
             About: About(about_neighbours="everyday"),
@@ -184,6 +185,13 @@ class Visitor:
         response = await self.http.delete(f"/api/memories/{memory['id']}")
         assert response.status_code == 200
         return response.json()
+
+    async def forget_note(self, who, containing):
+        text = next(n["text"] for n in (await self.notebook(who))["courtyard"] if containing in n["text"])
+        return await self.call("POST", f"/characters/{self.ids[who]}/courtyard-notes/forget", text=text)
+
+    async def leave_courtyard(self):
+        await self.call("POST", "/courtyard/leave", 202)
 
     async def room(self, who) -> int:
         async with Session() as db:

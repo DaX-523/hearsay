@@ -20,8 +20,9 @@ async def nothing_knows(visitor, fake, *words):
     await visitor.say("Odile", "And now?")
     async with Session() as db:
         summaries = list(await db.scalars(select(RoomMember.summary)))
+        notes = [note["text"] for held in await db.scalars(select(RoomMember.notes)) for note in held]
         memories = list(await db.scalars(select(Memory.text)))
-    for place in [*fake.prompts, *[m for _, m in fake.asked], *summaries, *memories]:
+    for place in [*fake.prompts, *[m for _, m in fake.asked], *summaries, *notes, *memories]:
         for word in words:
             assert word.lower() not in place.lower(), place
 
@@ -105,7 +106,9 @@ async def test_it_works_with_no_model_at_all(visitor, fake):
     fake.down = True
     await visitor.forget("Odile", "Mina")
     book = await visitor.notebook("Odile")
-    assert book == {"summary": "", "summary_pending": True, "memories": []}
+    assert book == {
+        "summary": "", "summary_pending": True, "memories": [], "courtyard": [], "courtyard_pending": False,
+    }  # fmt: skip
     fake.down = False
     await every_minute()  # the job makes the new summary later
     assert "bins" in (await visitor.notebook("Odile"))["summary"]

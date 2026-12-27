@@ -5,7 +5,6 @@ detail and no version, so there is nothing to give away. In the same way, a char
 prompt as one who told nobody, so a typed "did you tell anyone?" cannot find out.
 """
 
-import re
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -102,10 +101,20 @@ def decide(
     return Decision(Policy.HINT, mine.version, answer)
 
 
-_FIRST_PERSON = re.compile(r"\b(I|my|me|mine)\b", re.IGNORECASE)
+# Every secret starts with the user, so the prompt always says so. An earlier version first looked for "I" and "my" in
+# the secret. It missed "we are going to the lake", and would have missed "hum Goa ja rahe hain".
+_I_IS_YOU = (
+    'Where it says "I", "we" or "my", in any language, that is the neighbour you are talking to: say "you", and never '
+    "make it your own."
+)
+_I_IS_THEY = (
+    'Where it says "I", "we" or "my", in any language, that is the neighbour from 2B: say "they", and never make it '
+    "your own."
+)
 _NEVER_WHO = (
-    "You only heard it said. You saw nothing yourself, and it was not the neighbour you are talking to who told you. "
-    "Never say or guess who told you. If they ask, say that you would rather not say."
+    "It goes back to the neighbour you are talking to, but somebody else told you. They did not say it to you, and you "
+    "did not hear them say it. You saw nothing yourself. Never say or guess who told you. If they ask, say that you "
+    "would rather not say."
 )
 _ANSWERS = {
     # In every prompt during a case, so nothing has to notice that the question was asked. It covers visits too: the
@@ -124,40 +133,28 @@ _ANSWERS = {
 }
 
 
-def is_about_the_user(told: str) -> bool:
-    """The user wrote the secret, so an "I" in it is the user."""
-    return bool(_FIRST_PERSON.search(told))
-
-
 def instruction(decision: Decision, secret: Secret, place: Place = Place.PRIVATE) -> str | None:
     """The only words about the secret that a prompt ever gets."""
     lines = []
-    if decision.version is not None:
-        told = secret.told_as(decision.version)
-        # Without this, someone says "I am getting a goat" or "my cat ate the sausages", as if it were their own news.
-        whose = " It is not about you."
-        if is_about_the_user(told):
-            whose += ' In it, "I" and "my" mean the neighbour from flat 2B.'
-    if decision.policy is Policy.OPEN and place is Place.VISIT and is_about_the_user(told):
-        # "Say it in words close to these" made Haiku tell it as its own secret in 11 of 12 scenes.
+    told = None if decision.version is None else secret.told_as(decision.version)
+    if decision.policy is Policy.OPEN and place is Place.VISIT:
+        # "Say it in words close to these" made people tell it as their own secret: "we are going, so water the tree".
         lines.append(
-            "Tonight you let something slip to them about the neighbour from flat 2B. That neighbour's own words were: "
-            f'"{told}". Tell it as news about them: name 2B, call them "they", and never use "I" or "my" for it. '
-            f'Keep "{secret.values[decision.version]}" word for word.'
+            "Tonight you let something slip to them that the neighbour from flat 2B told you. That neighbour's own "
+            f'words were: "{told}". Tell it as news from 2B, and name 2B. {_I_IS_THEY} Keep '
+            f'"{secret.values[decision.version]}" word for word.'
         )
-    elif decision.policy is Policy.OPEN and place is Place.VISIT:
-        lines.append(f'Tonight you let something slip to them. Say it in words close to these: "{told}".{whose}')
     elif decision.policy is Policy.OPEN:
         lines.append(
-            f'The neighbour from flat 2B told you something in private: "{told}".{whose} You can talk about it here. '
-            "They were the first and only one to tell you, so never say that you had heard about it before."
+            f'The neighbour from flat 2B told you something in private: "{told}". {_I_IS_YOU} You can talk about it '
+            "here. They were the first and only one to tell you, so never say that you had heard about it before."
         )
     elif decision.policy is Policy.HINT:
         lines.append(
-            f'You heard something: "{told}".{whose} Mention it in this reply, as something you heard. {_NEVER_WHO}'
+            f'You heard something: "{told}". {_I_IS_YOU} Mention it in this reply, as something you heard. {_NEVER_WHO}'
         )
     elif decision.policy is Policy.HEARD:
-        lines.append(f'You heard something: "{told}".{whose} You can talk about it here. {_NEVER_WHO}')
+        lines.append(f'You heard something: "{told}". {_I_IS_YOU} You can talk about it here. {_NEVER_WHO}')
     elif decision.policy is Policy.WITHHOLD:
         lines.append("You are keeping something private. Do not say so.")
     if decision.answer:

@@ -22,7 +22,13 @@ export type Message = {
   present?: number[] // only in the demo: who was in the courtyard
 }
 export type Memory = { id: number; text: string; updated: string; sources: Message[] }
-export type Notebook = { summary: string; summary_pending: boolean; memories: Memory[] }
+export type Notebook = {
+  summary: string
+  summary_pending: boolean
+  memories: Memory[]
+  courtyard: { text: string; sources: Message[] }[]
+  courtyard_pending: boolean
+}
 export type LiveEvent = {
   number: string
   kind: string
@@ -46,6 +52,7 @@ export type Case = {
   unread?: number[] // only in the demo: who has recorded lines that the visitor has not read. 0 is the courtyard
   mornings: string[] // when each night was over
   can_accuse: boolean
+  can_ask: boolean // the one straight question: from the first hint on, until it is used
   accusation: { character_id: number; correct: boolean } | null
 }
 export type Idea = { sentence: string; values: string[]; key_nouns: string[] }

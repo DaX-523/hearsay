@@ -13,7 +13,7 @@ from collections.abc import Collection, Iterator
 from itertools import combinations, product
 
 from hearsay.rules.nights import LAST_NIGHT, NO_DULL_GAMES_FROM, House, chance_to_tell
-from hearsay.rules.versions import CHANGE_CHANCE
+from hearsay.rules.versions import CHANGE_CHANCE, can_become
 
 Odds = dict[int, float]  # {who told on that night: how likely}
 
@@ -49,10 +49,17 @@ def odds(house: House, versions: dict[int, int], night: int, heard: dict[int, in
                 tells = [max(ways, key=lambda way: (chances[way], way))]
             for teller, hearer in tells:  # only one of them really tells, and each is as likely as the others
                 if {hearer} == set(heard):
-                    same = heard[hearer] == versions[teller]
-                    found[teller] += weight / len(tells) * (1 - CHANGE_CHANCE if same else CHANGE_CHANCE / 3)
+                    found[teller] += weight / len(tells) * _chance_to_hear(heard[hearer], versions, teller)
     total = sum(found.values())
-    return {teller: weight / total for teller, weight in found.items()}
+    return {teller: weight / total for teller, weight in found.items() if weight}
+
+
+def _chance_to_hear(heard: int, versions: dict[int, int], teller: int) -> float:
+    """That this teller's version arrives as this one. A detail can only change into one that nobody was given."""
+    others = can_become(versions[teller], versions.values())
+    if heard == versions[teller]:
+        return 1 - CHANGE_CHANCE if others else 1
+    return CHANGE_CHANCE / len(others) if heard in others else 0
 
 
 def accuse(odds: Odds) -> tuple[float, int]:

@@ -23,13 +23,13 @@ export function start(state: string) {
       id, name, flat, curtain, about, traits: (data.traits as Record<string, string[]>)[id] ?? ['Likes a chat', 'Easily swayed', 'Very honest'],
     })),
   }
-  const closed = reveal as Case
+  const closed = { ...reveal, can_ask: false } as Case
   const until = (night: number): Case => ({ ...closed, accusation: null, asked: null, heard: [], night, mornings: closed.mornings.slice(0, night) })
   const news = hearers.map((h) => h.character_id)
   const now: Case | null = is('closed', 'long-closed') ? closed
     : is('telling') ? { ...until(0), state: 'telling', told: closed.told.slice(0, 1) }
     : is('morning', 'full') ? { ...until(4), state: 'day', news, can_accuse: false }
-    : is('heard', 'long') ? { ...until(4), state: 'day', can_accuse: true, heard: closed.heard }
+    : is('heard', 'long') ? { ...until(4), state: 'day', can_accuse: true, can_ask: true, heard: closed.heard }
     : is('night') ? { ...until(3), state: 'night' }
     : is('over') ? { ...until(5), state: 'day', can_accuse: true, asked: closed.asked, heard: closed.heard }
     : null
@@ -48,7 +48,8 @@ export function start(state: string) {
   const next = now && closed.mornings[now.night]
   const last = now && closed.mornings[now.night - 1]
   const soFar = <T extends { created: string }>(said: T[]) => said.filter((m) => !next || Date.parse(m.created) < Date.parse(next))
-  // The player had everything forgotten in the end, so this one is written by hand, from what they told Odile.
+  // The player had everything forgotten in the end, so these are written by hand: this one from what they told Odile, and
+  // the one from the courtyard below from what Bram said there.
   const memories = [{ character_id: 3, text: 'The neighbour would love to come up for tea.' }]
 
   playRecorded(async (method, path) => {
@@ -73,7 +74,9 @@ export function start(state: string) {
       const mine = quiet ? [] : memories.filter((m) => String(m.character_id) === id)
       const from = said.filter((m) => m.sender === 'user' && /\btea\b/i.test(m.text))
       return { summary: mine.length ? 'You talked about the neighbour’s day and about the building.' : '', summary_pending: false,
-        memories: mine.map((m, i) => ({ id: i, text: m.text, updated: '', sources: from })) }
+        memories: mine.map((m, i) => ({ id: i, text: m.text, updated: '', sources: from })),
+        courtyard: id === '2' && !quiet ? [{ text: 'Bram Kessler offered cardamom buns to everyone in the courtyard.', sources: soFar(data.courtyard).filter((m) => m.text.includes('buns still warm')) }] : [],
+        courtyard_pending: false }
     }
     throw new ApiError(409, 'This is a recording, so nothing can change here.')
   })

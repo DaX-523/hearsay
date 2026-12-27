@@ -26,15 +26,17 @@ test('the whole case, from the first screen to the reveal', async () => {
   expect(await now()).toMatchObject({ state: 'telling', night: 0, can_accuse: false, news: [], heard: [] })
   for (let i = 0; i < first!.night; i++) await night()
 
-  // A window is lit until the visitor opens it. Then the hint goes into the list, and they may accuse.
-  expect(await now()).toMatchObject({ state: 'day', night: first!.night, news: [first!.who], can_accuse: false })
+  // A window is lit until the visitor opens it. Then the hint goes into the list, and they may ask and accuse.
+  expect(await now()).toMatchObject({ state: 'day', night: first!.night, news: [first!.who], can_accuse: false, can_ask: false })
+  await expect(api('POST', `/characters/${reveal.first}/straight-question`)).rejects.toThrow('recording')
   expect((await read(first!.who)).map((m) => m.text)).toContain(first!.text)
-  expect(await now()).toMatchObject({ news: [], can_accuse: true, heard: [{ character_id: first!.who, text: first!.text }] })
+  expect(await now()).toMatchObject({ news: [], can_accuse: true, can_ask: true, heard: [{ character_id: first!.who, text: first!.text }] })
 
   // One question, with the answer that was recorded for this person on this morning.
   const who = recording.told[0]!.character_id
   const answer = (recording.answers as Record<string, Record<string, string>>)[first!.night]![who]
   expect((await api<Message[]>('POST', `/characters/${who}/straight-question`)).map((m) => m.text)).toEqual([recording.question, answer])
+  expect((await now()).can_ask).toBe(false)
   await expect(api('POST', '/characters/2/straight-question')).rejects.toThrow('recording')
   expect((await read(who)).at(-1)?.text).toBe(answer)
 

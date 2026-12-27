@@ -3,7 +3,7 @@ from collections import Counter
 
 import pytest
 
-from hearsay.rules.versions import BadSecret, Secret, found_in, pass_on, says
+from hearsay.rules.versions import BadSecret, Secret, can_become, found_in, pass_on, says
 
 PARTY = Secret("The party is on Friday", ("Friday", "Saturday", "Sunday", "Monday"), ("party",))
 
@@ -63,11 +63,19 @@ def test_what_counts_as_a_leak_depends_on_what_is_allowed():
     assert found_in(line, PARTY, allowed=0) == ["Sunday"], "their own version is fine, another version is not"
 
 
-def test_three_in_ten_change_and_each_other_version_is_as_likely():
+@pytest.mark.parametrize(("given", "free"), [({2}, {0, 1, 3}), ({0, 2}, {1, 3}), ({0, 1, 2}, {3})])
+def test_four_in_ten_change_and_only_into_a_version_that_nobody_was_given(given, free):
     rng = random.Random(1)
-    heard = Counter(pass_on(2, rng) for _ in range(20_000))
-    assert abs(heard[2] / 20_000 - 0.7) < 0.015
-    assert all(abs(heard[v] / 20_000 - 0.1) < 0.01 for v in (0, 1, 3))
+    heard = Counter(pass_on(2, given, rng) for _ in range(20_000))
+    assert heard.keys() == {2} | free
+    assert abs(heard[2] / 20_000 - 0.6) < 0.015
+    assert all(abs(heard[v] / 20_000 - 0.4 / len(free)) < 0.015 for v in free)
+
+
+def test_a_version_that_changed_can_change_again_but_never_into_itself():
+    assert can_become(3, {0, 1}) == [2]
+    assert can_become(3, {0, 1, 2}) == []
+    assert {pass_on(3, {0, 1, 2}, random.Random(seed)) for seed in range(50)} == {3}, "nowhere to go, so it stays"
 
 
 def test_a_key_word_cannot_be_part_of_the_detail():

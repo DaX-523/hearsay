@@ -37,9 +37,10 @@ export function NewCaseScreen() {
         <form onSubmit={submit} className="sheet mt-4 space-y-5 p-4 sm:p-7">
           <div>
             <label htmlFor="secret" className="font-sign text-xl font-bold">The secret, in one sentence</label>
-            <input id="secret" className="mt-1 text-lg" autoComplete="off" value={sentence} maxLength={160} aria-describedby="rules"
+            <input id="secret" className="mt-1 text-lg" autoComplete="off" value={sentence} maxLength={160} aria-describedby="rules days"
               placeholder="The party is on Friday" onChange={(e) => setSentence(e.target.value)} />
             <p id="rules" className="mt-2"><b>Make one up. Do not use a real secret.</b> What you write goes to AI model providers. Put in one thing that can change, such as a day, a place or a number.</p>
+            <p id="days" className="mt-2">For a day, use its name, such as Friday. “Tomorrow” means another day after each night.</p>
           </div>
           {!open ? (
             <button className="act act-main" disabled={suggest.isPending || sentence.trim().length < 5}>
@@ -49,7 +50,7 @@ export function NewCaseScreen() {
             <>
               <fieldset className="space-y-3">
                 <legend className="text-xl">The detail that can change</legend>
-                <p>You tell each neighbour one of these four. Then you can tell from what comes back who may have passed it on. Now and then someone gets it wrong, and passes on another one.</p>
+                <p>You tell each neighbour one of these four. Then you can tell from what comes back who passed it on. Now and then someone gets it wrong, and passes on one that you gave to nobody.</p>
                 {values.map((value, i) => (
                   <label key={i} className="grid items-center gap-x-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
                     <span>{i === 0 ? 'The real one' : `False one ${i}`}</span>

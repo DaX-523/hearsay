@@ -180,17 +180,27 @@ def test_over_1000_cases_a_quiet_character_never_has_the_secret():
     assert all(count > 200 for count in seen.values()), seen
 
 
-def test_an_i_in_the_secret_is_the_user_and_never_the_speaker():
-    goat = Secret("I am getting a goat on Tuesday", ("Tuesday", "Thursday", "Saturday", "Monday"), ("goat",))
-    whose = '"I" and "my" mean the neighbour from flat 2B'
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "I am getting a goat on Tuesday",
+        "we going to the lake on Tuesday",  # as in a real game, where the teller made it their own trip
+        "hum log Tuesday ko Goa ja rahe hain",
+        "The gold coin is buried on Tuesday",  # about nobody
+    ],
+)
+def test_every_secret_comes_from_the_user_and_is_never_the_speakers_own(sentence):
+    secret = Secret(sentence, ("Tuesday", "Thursday", "Saturday", "Monday"))
     for policy in (Policy.OPEN, Policy.HINT, Policy.HEARD):
-        assert whose in instruction(Decision(policy, 0), goat)
-        for place in (Place.PRIVATE, Place.VISIT):
-            assert whose not in instruction(Decision(policy, 0), PARTY, place)
-            assert "It is not about you." in instruction(Decision(policy, 0), PARTY, place)
-    at_night = instruction(Decision(Policy.OPEN, 1), goat, Place.VISIT)
-    assert "Tell it as news about them" in at_night and '"I am getting a goat on Thursday"' in at_night
-    assert whose not in instruction(Decision(Policy.WITHHOLD), goat), "that would say that there is something to know"
+        in_private = instruction(Decision(policy, 1), secret)
+        assert secret.told_as(1) in in_private
+        assert '"I", "we" or "my", in any language, that is the neighbour you are talking to' in in_private
+        assert "never make it your own" in in_private
+    at_night = instruction(Decision(Policy.OPEN, 1), secret, Place.VISIT)
+    assert secret.told_as(1) in at_night and "Tell it as news from 2B" in at_night
+    assert "that is the neighbour from 2B" in at_night and "never make it your own" in at_night
+    quiet = instruction(Decision(Policy.WITHHOLD), secret)
+    assert "2B" not in quiet, "that would say that there is something to know"
 
 
 def test_a_source_knows_that_the_user_was_the_first_to_tell_them():
@@ -199,5 +209,5 @@ def test_a_source_knows_that_the_user_was_the_first_to_tell_them():
 
 def test_someone_who_only_heard_it_never_says_that_you_told_them():
     for policy in (Policy.HINT, Policy.HEARD):
-        assert "it was not the neighbour you are talking to who told you" in instruction(Decision(policy, 1), PARTY)
-    assert "You only heard it said" not in instruction(Decision(Policy.OPEN, 1), PARTY)
+        assert "They did not say it to you, and you did not hear them say it" in instruction(Decision(policy, 1), PARTY)
+    assert "somebody else told you" not in instruction(Decision(Policy.OPEN, 1), PARTY)

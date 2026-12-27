@@ -1,12 +1,13 @@
 """Making a character really forget.
 
 Deleting the memory row is not enough. The fact also lives in the messages it came from, in the character's own
-replies that repeat it, in the summary, and in other memories that say the same thing. All of those go.
+replies that repeat it, in the summary, in the notes from the courtyard, and in other memories that say the same
+thing. All of those go.
 """
 
 import asyncio
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select
@@ -131,28 +132,45 @@ async def _finish(character_id: int) -> None:
 
 
 async def forget(memory_id: int) -> list[str]:
-    """Forget one fact. Returns other memories that were close to it and went with it. Those are forgotten just as
-    fully: nobody can find them in the notebook any more, so nothing of them may stay in a message."""
+    """Forget one memory. Returns other memories that were close to it and went with it."""
     async with Session() as db:
         memory = await db.get(Memory, memory_id)
-        if memory is None:
-            return []
-        character = await db.get_one(Character, memory.character_id)
+    return await _forget(memory.character_id, memory.text, memory_id=memory_id) if memory else []
+
+
+async def forget_note(room_id: int, character_id: int, text: str) -> list[str] | None:
+    """Forget one note from the courtyard. None means that there is no such note any more."""
+    async with Session() as db:
+        member = await db.get(RoomMember, (room_id, character_id))
+    note = next((note for note in member.notes if note["text"] == text), None) if member else None
+    return await _forget(character_id, text, told_in=set(note["message_ids"])) if note else None
+
+
+async def _forget(
+    character_id: int, fact: str, *, memory_id: int | None = None, told_in: Collection[int] = ()
+) -> list[str]:
+    """Memories that were close to this one are forgotten just as fully: nobody can find them in the notebook any more,
+    so nothing of them may stay in a message."""
+    async with Session() as db:
+        character = await db.get_one(Character, character_id)
         building = await db.get_one(Building, character.building_id)
         cast = (await db.scalars(select(Character.name).where(Character.building_id == building.id))).all()
         chat = list(await db.scalars(select(Message).where(visible_to(character.id)).order_by(Message.id)))
         messages = [(m.id, m.text) for m in chat]
         others = [
             (m.id, m.text)
-            for m in await db.scalars(select(Memory).where(Memory.character_id == character.id, Memory.id != memory_id))
+            for m in await db.scalars(select(Memory).where(Memory.character_id == character.id).order_by(Memory.id))
+            if m.id != memory_id
         ]
-    fact, character_id = memory.text, character.id
     known = {word.lower() for name in [*cast, building.name] for word in name.split()}
     in_memories = await _where_told(fact, others, set())
     going = [fact, *(text for number, text in others if number in in_memories)]
     in_messages = set().union(*await asyncio.gather(*[_where_told(t, messages, _name_like(t, known)) for t in going]))
-    for text in going:
+    for text in going[1:] if told_in else going:
+        # Not for a note. It knows its own lines, and is full of plain words like "first" and "bring".
         in_messages |= _repeats(text, chat, character)
+    in_messages |= set(told_in)
+    gone = {*in_memories, *([memory_id] if memory_id else [])}
     newest_checked = max((number for number, _ in messages), default=0)
 
     async with Session.begin() as db:
@@ -167,7 +185,7 @@ async def forget(memory_id: int) -> list[str]:
         # A memory may have been merged with a newer message while we were looking.
         rows = await db.scalars(
             select(Memory)
-            .where(Memory.character_id == character_id, Memory.id.in_({memory_id, *in_memories}))
+            .where(Memory.character_id == character_id, Memory.id.in_(gone))
             .order_by(Memory.id)
             .with_for_update()
             .execution_options(populate_existing=True)
@@ -183,13 +201,11 @@ async def forget(memory_id: int) -> list[str]:
         )
         sources |= _answers_to(sources, chat, character_id)
         await _hide(db, character_id, await _existing(db, sources | in_messages) | unchecked)
-        await db.execute(
-            delete(Memory).where(Memory.character_id == character_id, Memory.id.in_({memory_id, *in_memories}))
-        )
+        await db.execute(delete(Memory).where(Memory.character_id == character_id, Memory.id.in_(gone)))
         for member in members:
             member.epoch += 1
             member.summary_stale = member.summary_upto > 0
-            member.summary = ""
+            member.summary, member.notes = "", []
     await _finish(character_id)
     return [text for number, text in others if number in in_memories]
 

@@ -77,8 +77,8 @@ async def test_a_memory_from_the_courtyard_names_the_right_speakers(visitor, fak
     fake.reply = "Then we shall need a piano."
     await visitor.in_courtyard("My sister Mina is a vet, Odile.", "Odile", "Bram")
     await visitor.call("POST", "/courtyard/leave", 202)
-    summaries = [shown for schema, shown in fake.asked if schema.__name__ == "Summary"]
-    assert len(summaries) == 2 and all("Odile Marsh: Then we shall need a piano." in shown for shown in summaries)
+    talks = [shown for schema, shown in fake.asked if schema.__name__ == "Notes"]
+    assert len(talks) == 2 and all("Odile Marsh: Then we shall need a piano." in shown for shown in talks)
 
 
 async def test_the_rooms_do_not_mix(visitor):

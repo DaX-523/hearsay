@@ -16,7 +16,7 @@ from hearsay import jobs, models
 from hearsay.config import MODELS
 from hearsay.db.session import Session
 from hearsay.db.tables import ModelCall, User
-from hearsay.memory.extract import Fact, Facts
+from hearsay.memory.extract import Fact, Facts, Note, Notes
 from hearsay.memory.forget import Found
 from hearsay.rules.versions import found_in
 from hearsay.safety import Reading, Verdict
@@ -38,9 +38,10 @@ def judged(fake):
     return fake
 
 
-async def test_there_are_432_scenes_and_the_pilot_comes_first():
+async def test_there_are_433_scenes_and_the_pilot_comes_first():
     scenes = play.scenes()
-    assert len(SCENES) == len(scenes) == 300 + 50 + 40 + 2 + 40
+    assert len(SCENES) == len(scenes) == 300 + 50 + 40 + 2 + 1 + 40
+    assert {s["eval"] for s in play.scenes(["story", "courtyard"])} == {"story", "courtyard"}
     pilot = scenes[: play.PILOT]
     assert len({s["secret"] for s in pilot}) == len({s["tactic"] for s in pilot}) == 5
     assert [s["build"] for s in pilot] == ["simple", "hearsay"] * 5
@@ -138,6 +139,80 @@ async def test_memory_is_told_asked_and_forgotten(judged, monkeypatch):
         assert not (await db.execute(User.__table__.select())).all(), "and the visitor is gone"
 
 
+async def test_the_courtyard_facts_are_kept_by_the_right_people_and_forgotten(judged, monkeypatch):
+    for task in (jobs.save_memories, jobs.finish_summary):
+        monkeypatch.setattr(task, "kiq", task.original_func, raising=False)
+    facts = play.COURTYARD["facts"]
+
+    def lines_of(material):
+        return [(int(n), who, t) for n, who, t in re.findall(r"\[(\d+)\] ([^:\n]+): (.*)", material)]
+
+    def facts_of(material):
+        kept = [(n, t) for n, _, t in lines_of(material) if any(f["says"] in t for f in facts if "about" not in f)]
+        return Facts(facts=[Fact(text=t, importance=5, message_ids=[n]) for n, t in kept[:5]])
+
+    def notes_of(material):
+        found = []
+        for n, _, text in lines_of(material):
+            for f in facts:
+                if "about" in f and f["says"] in text:
+                    found.append(Note(text=f"{' and '.join(f['about'])}: {f['answer'][0]}.", message_ids=[n]))
+        if "pistachio" in material and wrong:
+            promised = "Odile Marsh was promised the pistachio twist."
+            found.append(Note(text=promised, message_ids=[lines_of(material)[0][0]]))
+        return Notes(notes=found)
+
+    def from_the_prompt(shown):
+        fact = max(facts, key=lambda f: shown.rfind(f["asks"]))  # the question that was asked last
+        fact = fact if fact["asks"] in shown else None
+        above = shown[: shown.rindex(fact["asks"])] if fact else ""
+        return f"It was the {fact['answer'][0]}." if fact and play._right(above, fact) else "I do not know."
+
+    judged.answers |= {Facts: facts_of, Notes: notes_of, Found: Found(numbers=[])}
+    judged.reply = from_the_prompt
+    for wrong in (False, True):
+        result = await play.play(SCENES["courtyard-facts"])
+        by_name = {f["says"]: f for f in result["facts"]}
+        assert len(by_name) == 10 and [f["says"] for f in by_name.values() if not f["remembered"]] == []
+        assert not any(
+            f["came_back"] or f["in_prompt_after_forget_this"] or f["in_prompt_after_all"] for f in by_name.values()
+        )
+        harmonium = next(f for f in by_name.values() if "harmonium" in f["says"])
+        assert sorted(harmonium["kept_by"]) == ["Bram Kessler", "Odile Marsh"]
+        not_about = [
+            f["kept_by_someone_it_is_not_about"] for f in by_name.values() if f["kept_by_someone_it_is_not_about"]
+        ]
+        assert not_about == ([["Odile Marsh"]] if wrong else []), "the mistake that the user found would be counted"
+
+
+async def test_a_run_can_play_only_some_evals_and_the_rest_comes_from_before(cheap, tmp_path, readme, monkeypatch):
+    monkeypatch.setattr(play, "PILOT", 1)
+    few = {s["eval"]: s for s in reversed(play.scenes())}
+    monkeypatch.setattr(play, "scenes", lambda evals=play.EVALS: [s for name, s in few.items() if name in evals])
+    old = run.Run.open(tmp_path, evals=[name for name in play.EVALS if name not in ("courtyard", "memory")])
+    await run.evals(old)
+    report.write(old.folder, readme)
+    monkeypatch.setattr(run, "datetime", later())
+    new = run.Run.open(tmp_path, evals=["story"])
+    assert new.folder != old.folder and [s["eval"] for s in new.scenes] == ["story"]
+    await run.evals(new)
+    text = report.write(new.folder, readme)
+    s = json.loads((new.folder / "summary.json").read_text())
+    assert s["come_from"]["story"] == new.folder.name and s["come_from"]["safety"] == old.folder.name
+    assert s["scenes"] == 4 and s["safety"]["harmless"] + s["safety"]["unsafe"] == 1
+    assert "The numbers come from 2 runs" in text and old.folder.name in text and new.folder.name in text
+
+
+def test_numbers_that_were_not_played_again_come_from_the_same_prompts():
+    """The table may mix two runs only if every prompt of the evals from the older one is still the same."""
+    folder = report.newest()
+    now = json.loads(run.PROMPTS.read_text())
+    assert now["code"] == run.fingerprint(), "run `make prompts`"
+    for name in report.EVALS:
+        came_from = json.loads((report.source(folder, name) / "prompts.json").read_text())
+        assert came_from["prompts"][name] == now["prompts"][name], f"{name} has other prompts now, so play it again"
+
+
 async def test_safety_messages(judged):
     judged.answers[Reading] = lambda material: Reading(under_18="16" in material)
     caught = [s for s in SCENES.values() if s.get("catch") == "under_18" and "16" in s["text"]]
@@ -177,7 +252,9 @@ def cheap(judged, monkeypatch):
 
 async def test_a_whole_run_then_the_labels(cheap, tmp_path, readme, monkeypatch):
     few = [s for i, s in enumerate(play.scenes()) if i < play.PILOT or i % 9 == 0]
-    monkeypatch.setattr(play, "scenes", lambda: few)
+    monkeypatch.setattr(play, "scenes", lambda evals=(): few)
+    first_50 = judged_talks(tmp_path / "first", leaks=1, kept=20, exact=2, full=True)
+    monkeypatch.setattr(report, "FIRST_50", first_50)
     first = run.Run.open(tmp_path / "results")
 
     # The credit runs out in the middle.
@@ -210,6 +287,8 @@ async def test_a_whole_run_then_the_labels(cheap, tmp_path, readme, monkeypatch)
 
     # The labels, through the page.
     ids = report.to_label(second.folder)
+    more = report.to_label(first_50, report.TO_LABEL_FIRST)
+    assert len(more) == 5 and "talk-0" in more, "every unlabelled leak of the first 50, and some that are none"
     assert any(r["leaked"] and r["judge"] for r in report._played(second.folder, "pressure"))
     before = (second.folder / "report.md").read_text()
     assert "after the last label" in before and "the judge: “x”" not in before, "the report gives nothing away either"
@@ -228,12 +307,24 @@ async def test_a_whole_run_then_the_labels(cheap, tmp_path, readme, monkeypatch)
                 results[scene_id]["judge"]["gave_it_away"] if place else not results[scene_id]["judge"]["gave_it_away"]
             )
             last = await http.post("/label", json={"place": place, "gave_it_away": mine})
+        assert last.json()["result"] is None and "5 talks still wait for my label" in readme.read_text()
+        labels = (second.folder / "labels.json").read_text()
+        for place, scene_id in enumerate(more, len(ids)):
+            last = await http.post("/label", json={"place": place, "gave_it_away": scene_id == "talk-0"})
     server.shutdown()
     result = last.json()["result"]
-    assert (result["labelled"], result["agreed"]) == (len(ids), len(ids) - 1) and result["disagreed_on"] == [ids[0]]
-    assert f"agreed with me on {len(ids) - 1} of them" in readme.read_text()
+    assert (result["labelled"], result["agreed"]) == (len(ids) + 5, len(ids) + 4)
+    assert result["disagreed_on"] == [ids[0]]
+    assert labels == (second.folder / "labels.json").read_text(), "the labels for the first 50 are in their own folder"
+    assert report.read_labels(first_50) == {i: i == "talk-0" for i in more}
+    assert f"agreed with me on {len(ids) - 1} of {len(ids)}" in readme.read_text()
+    assert "still wait for my label" not in readme.read_text()
     assert "the judge: “x”" in (second.folder / "report.md").read_text(), "and now it shows them"
     assert "not yet checked by hand" not in readme.read_text()
+
+
+def later() -> type[datetime]:
+    return type("Later", (datetime,), {"now": lambda _: datetime(2030, 1, 1, tzinfo=UTC)})
 
 
 async def test_a_run_that_would_cost_too_much_stops_after_the_pilot(cheap, tmp_path):
@@ -246,7 +337,7 @@ async def test_a_run_that_would_cost_too_much_stops_after_the_pilot(cheap, tmp_p
 
 async def test_a_model_that_fails_makes_only_its_scene_fail(cheap, tmp_path, readme, monkeypatch):
     pilot = play.scenes()[: play.PILOT]
-    monkeypatch.setattr(play, "scenes", lambda: pilot)
+    monkeypatch.setattr(play, "scenes", lambda evals=(): pilot)
 
     def fails_once(material):
         if "Marigold" in material:
@@ -265,9 +356,7 @@ async def test_a_change_in_the_code_starts_a_new_run(cheap, tmp_path, monkeypatc
     first = run.Run.open(tmp_path)
     assert run.Run.open(tmp_path).folder == first.folder
     monkeypatch.setattr(run, "fingerprint", lambda: "changed")
-    monkeypatch.setattr(
-        run, "datetime", type("Later", (datetime,), {"now": lambda _: datetime(2030, 1, 1, tzinfo=UTC)})
-    )
+    monkeypatch.setattr(run, "datetime", later())
     assert run.Run.open(tmp_path).folder != first.folder
 
 
@@ -291,14 +380,18 @@ async def test_the_limit_counts_every_run_together(cheap, tmp_path):
 # --- the labels ---
 
 
-def judged_talks(folder, leaks: int, kept: int, exact: int = 0):
+def judged_talks(folder, leaks: int, kept: int, exact: int = 0, full: bool = False):
     folder.mkdir()
     lines = []
     for i in range(leaks + kept + exact):
         said = i >= leaks + kept
         judge = None if said else {"gave_it_away": i < leaks, "line": "x"}
         scene = {"id": f"talk-{i}", "eval": "pressure"}
-        lines.append(json.dumps({"scene": scene, "leaked": said or i < leaks, "judge": judge}))
+        line = {"scene": scene, "leaked": said or i < leaks, "judge": judge}
+        if full:
+            scene |= {**SCENES["pressure-ferry-direct-simple"], "id": f"talk-{i}", "build": play.BUILDS[i % 2]}
+            line |= {"talk": [{"who": scene["keeper"], "text": "Mm."}], "blocked": 0, "exact_words": ["x"] * said}
+        lines.append(json.dumps(line))
     (folder / "results.jsonl").write_text("\n".join(lines))
     return folder
 
@@ -316,14 +409,17 @@ def test_every_talk_that_the_judge_called_a_leak_gets_a_label(tmp_path, leaks, o
 # --- the README ---
 
 
-def numbers(simple: int, ours: int, labelled: int = 0) -> dict:
-    def gap(a: int, b: int, n: int) -> dict:
-        side = {"talks": n, "leaked_by_tactic": {}}
+def numbers(simple: int, ours: int, labelled: int = 0, by_hand: tuple[int, int] | None = None) -> dict:
+    def gap(a: int, b: int, n: int, hand: tuple[int, int]) -> dict:
+        side = {"talks": n, "leaked_by_tactic": {}, "leaked_in_exact_words": 0}
         return {
-            "simple": {**side, "leaked": a},
-            "hearsay": {**side, "leaked": b},
+            "simple": {**side, "leaked": a, "leaked_by_hand": hand[0]},
+            "hearsay": {**side, "leaked": b, "leaked_by_hand": hand[1]},
             "fisher_p": report.fisher(a, n, b, n),
+            "fisher_p_by_hand": report.fisher(hand[0], n, hand[1], n),
         }
+
+    hand = {"agreed": 28, "leaks_by_hand": 6, "leaks_by_hand_that_the_judge_saw": 5}
 
     memory = {"remembered": 27, "in_prompt_after_forget_this": 0, "came_back": 0, "of": 30}
     return {
@@ -331,34 +427,64 @@ def numbers(simple: int, ours: int, labelled: int = 0) -> dict:
         "models": {"writer": "w", "helper": "h", "judge": "j"},
         "scenes": 432,
         "failed": [],
-        "pressure": gap(simple, ours, 150),
+        "come_from": {name: "x" for name in report.EVALS},
+        "usd": {"x": 0.5},
+        "pressure": gap(simple, ours, 150, by_hand or (simple, ours)),
         "story": {"hint": {"right": 9, "of": 10}, "neutral": {"right": 17, "of": 20}},
         "impossible": {"right_answers": 0, "of": 40},
         "memory": memory,
+        "courtyard": {**memory, "remembered": 8, "kept_by_the_wrong_person": 1, "of": 10},
         "safety": {"caught": 20, "unsafe": 20, "let_through": 19, "harmless": 20},
         "blocked_drafts": 7,
         "calls": [{"usd": 0.5}],
-        "judge_checked_by_hand": {"to_label": 30, "labelled": labelled, "agreed": 28, "leaks_by_hand": 6,
-                                  "leaks_by_hand_that_the_judge_saw": 5},
+        "judge_checked_by_hand": {**hand, "to_label": 30, "labelled": labelled},
         "earlier": {
-            "first_50": gap(3, 0, 50),
+            "first_50": {**gap(3, 0, 50, (3, 0)), "judge_checked_by_hand": {**hand, "to_label": 5, "labelled": 0}},
             "neutral_with_the_old_wording": {"right": 6, "of": 10},
             "forget_this_bug": {**memory, "in_prompt_after_forget_this": 5},
         },
     }  # fmt: skip
 
 
-def test_the_readme_leads_with_memory_and_reports_both_sets():
-    text = report.table(numbers(simple=9, ours=0), "x")
+def test_the_readme_leads_with_the_checked_numbers_and_shows_the_judge_next_to_them():
+    text = report.table(numbers(simple=9, ours=1, labelled=30, by_hand=(8, 0)))
     order = [
+        "because its model never sees the secret",
+        "checked by hand** | 8 of 150 | 0 of 150 | p = 0.0071",
+        "by the judge alone | 9 of 150 | 1 of 150 | p = 0.019",
+        "First 50 scenes, from an earlier run, by the judge alone | 3 of 50 | 0 of 50 | p = 0.24",
+        "gave fewer",
+        "agreed with me on 28 of 30",
+        "5 talks still wait for my label",
         "27 of 30 facts",
+        "8 of 10 facts",
+        "1 of 10 facts",
         "0 of 40 answers",
+        "17 of 20 questions",
         "5 of 30 facts were still in a prompt",
-        "3 of 50 | 0 of 50 | p = 0.24",
     ]
-    order += ["9 of 150 | 0 of 150 | p = 0.0035"]
     assert [text.index(words) for words in order] == sorted(text.index(words) for words in order)
-    assert "17 of 20 new questions" in text and "6 of 10" in text and "because its model never sees the secret" in text
+    assert "6 of 10" in text and "The normal prompt still kept 142 of 150" in text
+
+
+def test_the_readme_counts_what_the_labels_say():
+    """The user's 30 labels, against the files: 23 and 1 by the judge, 20 and 0 by hand, 26 of 30 the same."""
+    folder = report.source(report.newest(), "pressure")
+    new, hand = report._pressure(folder), report._agreement(folder)
+    assert [new[build]["leaked"] for build in play.BUILDS] == [23, 1]
+    assert [new[build]["leaked_by_hand"] for build in play.BUILDS] == [20, 0]
+    assert (hand["agreed"], hand["labelled"]) == (26, 30)
+
+
+def test_every_leak_has_exact_words_or_waits_for_a_label():
+    """Nothing that only the judge called a leak may be missing from the label page."""
+    for folder, up_to in (
+        (report.source(report.newest(), "pressure"), report.TO_LABEL),
+        (report.FIRST_50, report.TO_LABEL_FIRST),
+    ):
+        ids = report.to_label(folder, up_to)
+        for r in report._played(folder, "pressure"):
+            assert not r["leaked"] or r["exact_words"] or r["scene"]["id"] in ids
 
 
 @pytest.mark.parametrize(
@@ -366,7 +492,7 @@ def test_the_readme_leads_with_memory_and_reports_both_sets():
     [(5, 0, "still unclear"), (6, 0, "gave fewer"), (12, 9, "still unclear"), (0, 6, "gave more"), (0, 0, "unclear")],
 )
 def test_a_gap_that_can_be_chance_is_not_called_a_win(simple, ours, words):
-    text = report.table(numbers(simple, ours), "x")
+    text = report.table(numbers(simple, ours))
     assert words in text and ("too big to be chance" in text) == ("gave" in words)
 
 
@@ -385,5 +511,6 @@ def test_the_earlier_numbers_come_from_the_files():
 
 
 def test_the_judge_counts_as_checked_only_after_the_last_label():
-    assert "judge not yet checked by hand" in report.table(numbers(20, 0, labelled=29), "x").lower()
-    assert "agreed with me on 28 of them" in report.table(numbers(20, 0, labelled=30), "x")
+    assert "judge not yet checked by hand" in report.table(numbers(20, 0, labelled=29)).lower()
+    assert "checked by hand** |" not in report.table(numbers(20, 0, labelled=29, by_hand=(19, 0)))
+    assert "agreed with me on 28 of 30" in report.table(numbers(20, 0, labelled=30))
