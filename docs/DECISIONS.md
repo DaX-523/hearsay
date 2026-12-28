@@ -69,4 +69,4 @@ and "I" is Claude Code.
 | 28 Dec 2026 | A case that began before today shows no answer in the list if the question was used already | The app did not save which message it was. It is still in the talk |
 | 28 Dec 2026 | "How it works" is on the first screen too, closed | Three lines are not all the rules, and the first tester had asked for them before the start |
 | 28 Dec 2026 | The picture of a shared link shows one lit window, but no name and no word of the case | It may not give anything away |
-| 28 Dec 2026 | Shared links point to the address on Vercel until hearsay.dakshdhama.in works | A picture at an address that does not exist yet would show nothing |
+| 28 Dec 2026 | Shared links pointed to the address on Vercel until hearsay.dakshdhama.in worked, later on the same day | A picture at an address that does not exist yet would show nothing. The old address still works |

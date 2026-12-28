@@ -3,7 +3,7 @@
 A building full of AI characters who gossip. Tell a few of them a secret, let some nights pass, and work out who told
 first.
 
-**Play it: [hearsay-rho.vercel.app](https://hearsay-rho.vercel.app)**. One recorded case, in the browser, with no account.
+**Play it: [hearsay.dakshdhama.in](https://hearsay.dakshdhama.in)**. One recorded case, in the browser, with no account.
 
 ![The reveal: words travel from window to window at night, and one of them changes on the way](docs/reveal.gif)
 

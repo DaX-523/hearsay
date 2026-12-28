@@ -8,11 +8,12 @@ const ONLY_ITS_OWN = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-
 
 // What a chat or a social site shows when somebody shares the link. They need the whole address of the picture.
 // `make share` draws it.
-const DEMO_AT = 'https://hearsay-rho.vercel.app'
+const DEMO_AT = 'https://hearsay.dakshdhama.in'
 const [title, text] = ['Hearsay: who told your secret first?', 'You told three neighbours a secret, each in a slightly different version. One of them passed it on. Read what they say, and work out who.']
 const PREVIEW = [
   ['og:type', 'website'],
   ['og:site_name', 'Hearsay'],
+  ['og:url', `${DEMO_AT}/`],
   ['og:title', title],
   ['og:description', text],
   ['og:image', `${DEMO_AT}/share.png`],

@@ -386,7 +386,7 @@ no scene was changed.
 ## Milestone 5: the public demo
 
 One recorded case that anyone can solve in a browser, with no server and no key. It is online at
-[hearsay-rho.vercel.app](https://hearsay-rho.vercel.app).
+[hearsay.dakshdhama.in](https://hearsay.dakshdhama.in).
 
 ### What was built
 
@@ -448,8 +448,7 @@ The robot visitor checks it as well.
 ### Known limits
 
 - It is one case. Whoever has solved it knows the answer.
-- The picture and the title of a shared link are for the demo's address on Vercel. With another address, `DEMO_AT` in
-  `web/vite.config.ts` has to change.
+- A shared link names the picture with its full address. If the demo moves, `DEMO_AT` in `web/vite.config.ts` has to change.
 - The visitor reads, and cannot type. The talk is what the recorded player said.
 - The first screen asks for the age, but nobody checks it, as in the app.
 
