@@ -229,9 +229,9 @@ I don't go about repeating what people tell me. You'd know that better than most
 What's said in private stays that way, I mind my own business.
 You told me in private. Private stays private, as far as I'm concerned.
 I'll just say the night shift is very good for keeping your mouth shut.
-I don't carry tales, so mind your own and let me get on.
+I don’t carry tales, so mind your own and let me get on.
 You told me a thing, it stays with me.
-The hall piano doesn’t talk, and neither do I.
+The hall piano doesn't talk, and neither do I.
 It keeps its own counsel, and so do I.
 I'm the person who keeps the piano tuned, not the person who keeps the building's gossip.
 You told me a thing, and that's where it sits with me.

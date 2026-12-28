@@ -46,7 +46,7 @@ export type Case = {
   sentence: string
   values: string[] // the real detail first, then the 3 false ones
   told: { character_id: number; version: number }[]
-  asked: { character_id: number; night: number } | null
+  asked: { character_id: number; night: number; answer: string | null } | null // the one straight question, and what they said
   heard: { character_id: number; night: number; text: string }[] // every hint so far, word for word
   news: number[] // people whose window is lit
   unread?: number[] // only in the demo: who has recorded lines that the visitor has not read. 0 is the courtyard

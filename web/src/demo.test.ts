@@ -36,7 +36,7 @@ test('the whole case, from the first screen to the reveal', async () => {
   const who = recording.told[0]!.character_id
   const answer = (recording.answers as Record<string, Record<string, string>>)[first!.night]![who]
   expect((await api<Message[]>('POST', `/characters/${who}/straight-question`)).map((m) => m.text)).toEqual([recording.question, answer])
-  expect((await now()).can_ask).toBe(false)
+  expect(await now()).toMatchObject({ can_ask: false, asked: { character_id: who, night: first!.night, answer } })
   await expect(api('POST', '/characters/2/straight-question')).rejects.toThrow('recording')
   expect((await read(who)).at(-1)?.text).toBe(answer)
 

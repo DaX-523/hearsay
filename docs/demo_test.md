@@ -89,10 +89,18 @@ and one of Arno's, and were asked again after the last night. One more of Odile'
 hall piano doesn't talk, and neither do I" sounds like a no, and she is the one who told. The opening was also recorded
 twice, because Tansy had put flat 2B below Odile's and not beside it. No line was changed by hand.
 
+## Changed after the fourth test
+
+No agent has played the demo since these changes. A script has, at both sizes.
+
+- **The answer to your one question** is now kept under "What you've heard", and on a phone in the notebook. The fourth
+  agent had put this first.
+- **The changed word** is marked under "What you've heard" too, as it is under "You told".
+- **The first screen** has three short lines. All six rules are under "How it works", there and on the home screen.
+- **The footer and the end screen** say who built it and how it works.
+
 ## Left as it is
 
-- **The answer to your one question** is not written down on the home screen or in the notebook. You have to go back to the
-  neighbour. The fourth agent put this first.
 - **If you accuse early, the ending stops at that night,** and nothing says that the recording has more.
 - **You can spend the question on somebody you told nothing.** The box says that you told them nothing, but not that it is a
   waste.
@@ -100,7 +108,6 @@ twice, because Tansy had put flat 2B below Odile's and not beside it. No line wa
   her "as though the whole building should know", and you had asked her to keep it quiet. She counts four floors in a house
   with three. A recording is not corrected by hand.
 - **On a phone the film of the reveal** has no pause, only "Skip to the end".
-- **The changed word is marked under "You told", but not under "What you've heard".** Those are the neighbour's exact words.
 - **"Are you 18 or over?"** surprised both. "No" is a dead end, but a reload asks again. The app does the same.
 - **A lie sounds like the truth.** Only a dodge helps, so asking Bram tells you little. That is the rule.
 - **The ending is short.** It does not explain which clue you missed.

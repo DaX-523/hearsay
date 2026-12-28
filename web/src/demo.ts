@@ -8,7 +8,7 @@ type Progress = {
   in: boolean
   night: number
   read: Record<string, number> // on which morning they last opened this flat, or the courtyard
-  asked: Case['asked']
+  asked: { character_id: number; night: number } | null
   accusation: Case['accusation']
 }
 
@@ -71,7 +71,7 @@ export function start(keep: Pick<Storage, 'getItem' | 'setItem'> = sessionStorag
       sentence: recording.sentence,
       values: recording.values,
       told: recording.told,
-      asked: now.asked,
+      asked: now.asked && { ...now.asked, answer: answers[now.asked.night]![now.asked.character_id]! },
       heard,
       news: now.accusation ? [] : news.map((c) => c.id),
       unread: [...people.filter(({ id }) => isNew(flats[id]!, String(id))).map((c) => c.id), ...(isNew(yard, 'courtyard') ? [0] : [])],

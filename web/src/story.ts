@@ -57,6 +57,12 @@ export function heardAfter(beats: Beat[]): Map<number, string> {
   return heard
 }
 
+/** A line cut at every mention of one of these words. Every second piece is a mention, so that it can be marked. */
+export function cutAt(text: string, words: string[]): string[] {
+  const any = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]")).join('|')
+  return text.split(new RegExp(`(?<![\\p{L}\\p{N}])((?:${any})(?:['’]s|es|s)?)(?![\\p{L}\\p{N}])`, 'iu'))
+}
+
 /** The secret in one of its versions, cut in three so that the detail can be marked. */
 export function versionOf(sentence: string, values: string[], version: number): [string, string, string] {
   const at = sentence.toLowerCase().indexOf(values[0]!.toLowerCase())

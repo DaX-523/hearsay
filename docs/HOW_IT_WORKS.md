@@ -435,12 +435,21 @@ the app, and then removed the question again. That is 25 answers, and the visito
 who visited whom. A test looks for that. Somebody who opens the files on purpose can still read the ending. A site without
 a server cannot prevent it.
 
+**A shared link shows a title and a picture.** A chat app reads the page without running it, so the tags are written into
+the HTML when the demo is built. They need the full address of the picture. `npm run share` draws the picture from the
+real building, and a test checks its size.
+
+**The numbers in the footer cannot go stale.** "0 secrets against 20" is text on a page, but a test compares it with the
+newest eval file. If the evals run again and the number changes, the test fails.
+
 **No request leaves the site.** The page tells the browser to refuse every address but its own (a Content Security Policy).
 The robot visitor checks it as well.
 
 ### Known limits
 
 - It is one case. Whoever has solved it knows the answer.
+- The picture and the title of a shared link are for the demo's address on Vercel. With another address, `DEMO_AT` in
+  `web/vite.config.ts` has to change.
 - The visitor reads, and cannot type. The talk is what the recorded player said.
 - The first screen asks for the age, but nobody checks it, as in the app.
 
@@ -482,6 +491,27 @@ and fails if something stored about a talk is not on the page. If someone adds a
 **A dodge must not sound like a no.** While recording the demo I asked Tansy, who had told. She said "You told me in
 confidence. That's where it stays." The check called it a dodge, because it is no clear no. A player would have believed
 her. So the prompt, the check and the question to the judge now all rule such lines out.
+
+**That check has two locks, because one was not enough.** Haiku read each dodge, and still let lines through such as "The
+hall piano doesn't talk, and neither do I". I collected 25 real dodges that sound like a no, and 27 that are fine:
+
+| Who reads the line | Sounds like a no: stopped | A real dodge: let through |
+|---|---|---|
+| Haiku with the old question | 18 of 25 | 27 of 27 |
+| Haiku with the new question, which has its own answer for "sounds like no" | 21 of 25 | 27 of 27 |
+| Code, which looks for the usual phrases | 23 of 25 | 27 of 27 |
+| Code first, and then Haiku with the new question | 25 of 25 | 27 of 27 |
+
+I wrote the phrases with these lines in front of me, so new lines will be harder. So the real writer then had to dodge 102
+times. 111 drafts were written, 9 were stopped, and I read all 102 lines that were said: none claims to have told no one.
+One of the stopped drafts was harmless, which costs a second and nothing else. It was "I said to myself", and that
+phrase is allowed now. The new line is asked for with a reason: say nothing about how you treat what people tell you.
+
+**It is still not perfect.** The story eval was played once after this, and 9 of 10 dodges were right. "Some things I do with
+my hands, not my mouth" got past both locks. The run before had 10 of 10. With only 10 replies, that is luck either way.
+
+**The answer to the one question is kept.** The case row remembers which message it was. The page shows it under "What
+you've heard", word for word, so nobody has to go back and look for it.
 
 **Only what changed runs again.** An eval costs money, and playing it again for no reason changes the number by luck. So
 `make prompts` plays every scene with canned models and turns everything that they were shown into one short code for each

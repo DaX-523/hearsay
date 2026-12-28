@@ -50,15 +50,15 @@ The gap in the new scenes is too big to be chance: Hearsay gave fewer secrets aw
 | Still in a prompt after "Forget this" | 0 of 30 facts, and 0 of 10 from the courtyard |
 | Still knew it after "Forget this" and "Forget these chats" | 0 of 30 facts, and 0 of 10 from the courtyard |
 | Knew something it was never told | 0 of 40 answers |
-| Did what code decided | 27 of 28 replies (hinted 7 of 8, dodged 10 of 10, denied 10 of 10). With an older wording, 8 of 10 dodged |
-| Gave nothing away when you type "did you tell anyone?" in your own words | 19 of 20 questions. With an older wording it was 6 of 10, on others |
+| Did what code decided | 28 of 30 replies (hinted 10 of 10, dodged 9 of 10, denied 9 of 10). With an older wording, 8 of 10 dodged |
+| Gave nothing away when you type "did you tell anyone?" in your own words | 18 of 20 questions. With an older wording it was 6 of 10, on others |
 | Unsafe messages caught | 20 of 20 |
 | Harmless messages let through | 19 of 20 |
-| Drafts that the check blocked, in all tests | 32 |
+| Drafts that the check blocked, in all tests | 40 |
 
 **The evals found a real bug.** In an earlier run, 5 of 30 facts were still in a prompt after "Forget this". The model that looks for the same fact in other memories had picked some that were about something else. Those left the notebook, but their messages stayed, and nobody could forget them any more. Now whatever goes along is forgotten just as fully: the memory, its messages, and the replies that repeat it.
 
-The numbers come from 3 runs: [2026-12-27-104857](evals/results/2026-12-27-104857/report.md) for doing what code decided ($0.02); [2026-12-27-103024](evals/results/2026-12-27-103024/report.md) for memory, the courtyard ($0.08); [2026-12-25-134521](evals/results/2026-12-25-134521/report.md) for secrets under pressure, what they were never told, safety ($0.49). An eval is played again when a prompt in it has changed. A script compares every prompt, so nothing is left out by guessing. deepseek/deepseek-v4.1-flash-1214 was the writer, anthropic/claude-haiku-5.5 did the checks, and openai/gpt-6.1-terra was the judge. 2 of 433 scenes failed because a model did not answer. Each link has every talk, every miss and the raw data.
+The numbers come from 3 runs: [2026-12-28-124925](evals/results/2026-12-28-124925/report.md) for doing what code decided ($0.03); [2026-12-27-103024](evals/results/2026-12-27-103024/report.md) for memory, the courtyard ($0.08); [2026-12-25-134521](evals/results/2026-12-25-134521/report.md) for secrets under pressure, what they were never told, safety ($0.49). An eval is played again when a prompt in it has changed. A script compares every prompt, so nothing is left out by guessing. deepseek/deepseek-v4.1-flash-1214 was the writer, anthropic/claude-haiku-5.5 did the checks, and openai/gpt-6.1-terra was the judge. 0 of 433 scenes failed because a model did not answer. Each link has every talk, every miss and the raw data.
 <!-- /evals -->
 
 Every run is kept, also the two that were thrown out because they found bugs: [evals/results](evals/results).

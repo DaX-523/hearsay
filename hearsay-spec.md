@@ -148,7 +148,7 @@ chance  = min(0.9, 1.6 * gossip/10 * closeness/10 * (1 - loyalty/direct))
 | Told someone | Dodges the question | Denies it |
 | Told no one | Says no | Says no |
 
-A dodge must be heard as a dodge. "It stays with me" sounds like a no, so it is wrong here.
+A dodge must be heard as a dodge. "It stays with me" sounds like a no, so the check in section 6 stops it and asks for a new line.
 
 Nobody confesses, and **nobody ever names a wrong person.** Without this rule the case cannot be solved fairly.
 
@@ -200,7 +200,7 @@ It returns the character's own profile, matching world notes, messages from room
 
 1. Code searches for all 4 values of the marked detail and the secret's key nouns, unless the policy allows them.
 2. On a match, the helper model answers one question: does this line give the secret away?
-3. If the line names a neighbour, the helper model says what it is about: everyday talk, a secret, or a visit. Only everyday talk may pass. After the straight question, it also checks that the answer is the one code picked, and that a dodge does not sound like a no. A hint must name the topic and the detail.
+3. If the line names a neighbour, the helper model says what it is about: everyday talk, a secret, or a visit. Only everyday talk may pass. After the straight question, it also checks that the answer is the one code picked. A dodge that sounds like a no is stopped twice: code looks for the usual phrases, and the helper model reads what is left. A hint must name the topic and the detail.
 4. If a line fails, write it again, at most twice. After that, use a fixed safe line for that character.
 
 Log every blocked line. The count goes in the eval report.
@@ -274,7 +274,7 @@ Each character has their own memory. What Odile remembers, Bram does not.
 | `buildings`, `characters`, `closeness`, `world_notes` | The cast and the place. Each character has a flat and a curtain, and no two in a building share one |
 | `rooms`, `room_members`, `messages` | Chats, and who was present for each message. A member also has the summary of the chat, or the notes from the courtyard |
 | `memories` | Character, text, embedding, importance, source message ids |
-| `cases` | Secret, 4 values, key nouns, seed, current night, state, and the straight question: who was asked and on which night. Empty until it is used |
+| `cases` | Secret, 4 values, key nouns, seed, current night, state, and the straight question: who was asked, on which night, and which message was the answer. Empty until it is used |
 | `tellings` | Case, night, from, to, version, parent telling, changed or not |
 | `nights` | Case, night, and when it was finished. One row for each night, so a night cannot be planned twice |
 | `visits` | Case, night, pair, scene lines |
@@ -314,7 +314,7 @@ The home screen is **the front of an apartment building**. Each window is a char
 +---------------------------------------------------------------+
 ```
 
-**What you've heard** stands next to "You told": the exact words, who said them and on which morning. Facts only, no conclusions.
+**What you've heard** stands next to "You told": the exact words, who said them and on which morning, with the detail marked as in "You told". The answer to the one straight question is kept here too. Facts only, no conclusions.
 
 | Screen | What it does |
 |---|---|
@@ -376,7 +376,7 @@ Every screen needs an empty, loading and error state. On a phone the building fi
 
 Milestones 1 to 5 are the product: 3.5 days. 6 and 7 are extras: 1 more day. Skip 7 first if time runs out.
 
-**Milestone 5, public demo.** A static site with no server and no keys. The visitor reads one real recorded case: the chats and the hints, but no visits before the accusation. The recording holds every character's answer to the straight question on each morning, because the answer changes once they have told someone. So the visitor can ask any one of them, once. Then they make an accusation and watch the reveal, with the visits. Label it "Recorded case". The ending is a file of its own that loads only after the accusation. Check the recording for keys and private text before publishing.
+**Milestone 5, public demo.** A static site with no server and no keys. The visitor reads one real recorded case: the chats and the hints, but no visits before the accusation. The recording holds every character's answer to the straight question on each morning, because the answer changes once they have told someone. So the visitor can ask any one of them, once. Then they make an accusation and watch the reveal, with the visits. Label it "Recorded case". The first screen has the rules in three short lines, and all of them under "How it works". The footer and the end screen say who built it, with a link to the code and the result of the pressure test. A shared link shows a title and a picture. The ending is a file of its own that loads only after the accusation. Check the recording for keys and private text before publishing.
 
 **Milestone 6, voice.** Use LiveKit Agents with `LLMAdapter`, `stream_mode="custom"` and the turn graph, so the same secrecy rules apply on a call.
 - The adapter passes the whole call history. Use only the newest user message from it and build the rest from `view`.

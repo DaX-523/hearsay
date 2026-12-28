@@ -63,3 +63,10 @@ and "I" is Claude Code.
 | 27 Dec 2026 | Four of the 25 recorded answers were asked again, and the opening was recorded twice | They were unclear, or wrong about the house. All of it cost about 1 cent. `docs/demo_test.md` says which |
 | 27 Dec 2026 | Vercel gets only the built files. It is not connected to the GitHub repo | A push can never publish something by accident |
 | 27 Dec 2026 | A sentence from your own game was taken out of a test, a comment and the notes | It may have been a real plan |
+| 28 Dec 2026 | A dodge that sounds like a no is stopped by code first, and then by the model. Code looks for phrases such as "neither do I" or "stays with me" | The model alone had missed 7 of 25 such lines. A harmless line that is stopped costs only one more try |
+| 28 Dec 2026 | The story eval was played again. The others were not | `make prompts` shows that only its prompt changed: the question to the model that checks a dodge |
+| 28 Dec 2026 | The answer to the one question is also kept in the full app, not only in the demo | It is the same list on the same page |
+| 28 Dec 2026 | A case that began before today shows no answer in the list if the question was used already | The app did not save which message it was. It is still in the talk |
+| 28 Dec 2026 | "How it works" is on the first screen too, closed | Three lines are not all the rules, and the first tester had asked for them before the start |
+| 28 Dec 2026 | The picture of a shared link shows one lit window, but no name and no word of the case | It may not give anything away |
+| 28 Dec 2026 | Shared links point to the address on Vercel until hearsay.dakshdhama.in works | A picture at an address that does not exist yet would show nothing |

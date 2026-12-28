@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import data from '../recorded/case.json'
 import type { Reveal } from './api'
 import { CURTAINS, clothName, fabric } from './fabric'
-import { firstAfterNight, heardAfter, story, toldBy, versionOf, withNew } from './story'
+import { cutAt, firstAfterNight, heardAfter, story, toldBy, versionOf, withNew } from './story'
 
 const values = ['Friday', 'Saturday', 'Sunday', 'Monday']
 const visit = (guest_id: number, host_id: number, telling: Reveal['nights'][0]['visits'][0]['telling'] = null) => ({ guest_id, host_id, lines: [], telling })
@@ -61,4 +61,16 @@ test('a message that is there already is not added twice', () => {
   const [a, b, c] = [{ id: 1, text: 'Hi' }, { id: 2, text: 'Hello' }, { id: 3, text: 'And?' }]
   expect(withNew([a, b], [b, c])).toEqual([a, b, c])
   expect(withNew([a, c], [b])).toEqual([a, b, c])
+})
+
+test('the detail is marked in the exact words, whichever version it is', () => {
+  const marked = (text: string, words = values) => cutAt(text, words).filter((_, i) => i % 2)
+  expect(cutAt('On Saturday, was it?', values)).toEqual(['On ', 'Saturday', ', was it?'])
+  expect(marked('FRIDAY or sunday')).toEqual(['FRIDAY', 'sunday'])
+  expect(marked('Fridays, and the friday’s bread')).toEqual(['Fridays', 'friday’s'])
+  expect(marked('Not a word about any day.')).toEqual([])
+  expect(marked('A hen, then a cat', ['hen', 'cat'])).toEqual(['hen', 'cat']) // not inside another word
+  expect(marked('It costs $5 (or so)', ['$5 (or so)', 'x'])).toEqual(['$5 (or so)'])
+  const text = 'On Monday. On Monday?'
+  expect(cutAt(text, values).join('')).toBe(text)
 })

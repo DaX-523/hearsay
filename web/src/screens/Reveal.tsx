@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { api, type Building, type Case, type Reveal } from '../api'
 import { Again, Version } from '../case'
+import { BuiltBy } from '../credits'
 import { BackHome, firstName, Line, Loading, Pane, Problem, Swatch, Title } from '../parts'
 import { DEMO } from '../mode'
 import { go } from '../route'
@@ -65,6 +66,7 @@ function Story({ reveal, building, seenBefore }: { reveal: Reveal; building: Bui
           <List reveal={reveal} seen={seen} building={building} name={name} />
           {over && reveal.asked && <Asked asked={reveal.asked} beats={beats} name={name} />}
           {over && <div className="mt-7">{DEMO ? <Again /> : <button className="act" onClick={() => go('/new')}>Start another case</button>}</div>}
+          {DEMO && over && <BuiltBy className="mt-10 border-t-2 border-current pt-4" />}
         </div>
       </div>
     </>

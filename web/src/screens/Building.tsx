@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { api, type Building, type Case, type Character } from '../api'
 import { Again, EndCase, Heard, useCaseAction, Version } from '../case'
+import { BuiltBy } from '../credits'
 import { DEMO } from '../mode'
 import { Act, Ask, firstName, names, Pane, Problem, Swatch, Title } from '../parts'
 import { go } from '../route'
@@ -190,7 +191,7 @@ function Nights({ now, characters }: { now: Case; characters: Character[] }) {
   )
 }
 
-/** Only in the demo: the rules that the visitor needs to solve it. */
+/** Only in the demo: all the rules. The first screen has a short form of them. */
 export const DemoRules = () => (
   <ul className="mt-1 max-w-[32rem] list-disc space-y-1 pl-5">
     <li>There are 5 nights. Each night, neighbours visit each other, and anyone who knows your secret may pass it on.</li>
@@ -239,7 +240,7 @@ function Notes({ now, characters }: { now: Case | null; characters: Character[] 
       </section>
       <section>
         <h3>Your one question</h3>
-        <p>{now.asked ? `You asked ${nameOf(characters, now.asked.character_id)} if they told anyone, after night ${now.asked.night}.`
+        <p>{now.asked ? <>You asked {nameOf(characters, now.asked.character_id)} if they told anyone, after night {now.asked.night}.<span className="lg:hidden"> The answer is in your notebook.</span></>
           : !now.heard.length ? 'Not used yet. It unlocks when you have heard the first hint. Then you can ask one neighbour if they told anyone.'
           : 'Not used yet. Visit one neighbour, and press “Ask if they told anyone”.'}</p>
         {!now.asked && <p className="mt-1">Whoever told will dodge it or lie.{!DEMO && ' If you only type the question, everyone refuses to answer, whether they told or not.'}</p>}
@@ -263,6 +264,7 @@ function Housekeeping() {
       <footer className="space-y-1 border-t-2 border-current pt-3">
         <Again look="quiet alone" sure />
         <p className="text-[0.95rem]">Everyone here is an AI character. This is a recording: you cannot type, and nothing you do leaves your browser.</p>
+        <BuiltBy className="pt-3 text-[0.95rem]" />
       </footer>
     )
   }

@@ -41,7 +41,12 @@ export function FirstScreen() {
     return (
       <Outside title="Hearsay">
         <p className="max-w-[30rem] text-xl">You are new in flat 2B. You told three neighbours a secret, each in a slightly different version. Work out who told first.</p>
-        <DemoRules />
+        <ul className="max-w-[32rem] list-disc space-y-1 pl-5">
+          <li>Each night, your secret may travel from one neighbour to another.</li>
+          <li>A neighbour with a lit window has heard it. Their version is your clue.</li>
+          <li>You can ask one question, and accuse one person.</li>
+        </ul>
+        <details><summary className="quiet font-bold">How it works</summary><DemoRules /></details>
         <p className="max-w-[32rem]">Hearsay is a game with AI characters, and this is one case from it, recorded. You read what was said and cannot type. Everything in it is made up, and nothing you do leaves your browser.</p>
         <div>
           <h2>Are you 18 or over?</h2>
