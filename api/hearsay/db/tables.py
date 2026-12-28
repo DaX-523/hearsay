@@ -173,6 +173,7 @@ class Case(Base):
     # The one straight question. Empty until it is used.
     asked_id: Mapped[int | None] = mapped_column(ForeignKey("characters.id", ondelete="SET NULL"))
     asked_night: Mapped[int | None]
+    answer_id: Mapped[int | None] = mapped_column(ForeignKey("messages.id", ondelete="SET NULL"))  # what they said
     created: Mapped[datetime] = now()
     closed: Mapped[datetime | None]
 

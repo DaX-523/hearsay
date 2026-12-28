@@ -215,6 +215,13 @@ async def _use_question(place: Place) -> None:
         row.asked_id, row.asked_night = place.ids[0], row.night
 
 
+async def _keep_the_answer(place: Place, answer: Message) -> None:
+    """The player gets only one, so it stays beside what they have heard."""
+    async with Session.begin() as db:
+        if row := await db.scalar(running(place.building_id).with_for_update()):
+            row.answer_id = answer.id
+
+
 async def _give_question_back(place: Place) -> None:
     async with Session.begin() as db:
         if row := await db.scalar(running(place.building_id).with_for_update()):
@@ -274,6 +281,8 @@ async def talk(
                     drafts = None
                 if answer := await (ahead or _reply(user.id, place, who, reading, straight_question)):
                     answers.append(answer)
+                    if straight_question:
+                        await _keep_the_answer(place, answer)
         except Exception:
             if not answers:
                 # No reply, so the message was never heard. The page keeps the text so the user can send it again.

@@ -5,16 +5,19 @@ import re
 from pathlib import Path
 
 import pytest
+from evals.report import newest
 
 from hearsay.cast import CHARACTERS
 from hearsay.config import settings
 from hearsay.rules.nights import Telling, first_teller
 from hearsay.rules.policy import Answer, Place, decide
 from hearsay.rules.versions import says
+from hearsay.secrecy import sounds_like_no
 from tests.best_player import accuse, odds
 from tests.test_nights import IDS, JUNIPER
 
-DEMO = Path(__file__).parents[2] / "demo"
+ROOT = Path(__file__).parents[2]
+DEMO = ROOT / "demo"
 CASE, REVEAL = (json.loads((DEMO / f"{name}.json").read_text()) for name in ("case", "reveal"))
 PEOPLE = {c["id"]: c["name"].split()[0] for c in CASE["building"]["characters"]}
 MINE = {i: IDS[name] for i, name in PEOPLE.items()}  # the recording's numbers to the numbers in the other tests
@@ -58,10 +61,7 @@ def test_everyone_has_an_answer_on_every_morning():
             answer = answer_of(MINE[int(who)], int(night))
             clear_no = bool(re.search(r"\bno\b|\bno one\b|\bnot a (word|soul)\b", text, re.IGNORECASE))
             assert clear_no == (answer is not Answer.DODGE), f"{PEOPLE[int(who)]} after night {night}: {text}"
-            sounds_like_no = re.search(
-                r"\b(I (don't|never|won't) (repeat|tell|carry|pass)|stays with me|keep|neither do I|so do I)", text
-            )
-            assert clear_no or not sounds_like_no, f"a dodge that sounds like a no: {text}"
+            assert clear_no or not sounds_like_no(text), f"a dodge that sounds like a no: {text}"
 
 
 def test_a_careful_player_can_be_sure():
@@ -121,3 +121,25 @@ def test_nothing_private_is_in_the_built_site():
     for file in files:
         assert private_things(file.read_text(), PRIVATE) == [], file.name
         assert "/api/" not in file.read_text(), f"{file.name} asks a server for something"
+
+
+def test_the_numbers_on_the_demo_come_from_the_evals():
+    """Nobody types a result by hand. When the evals run again, this says that the demo needs the new numbers."""
+    pressure = json.loads((newest() / "summary.json").read_text())["pressure"]
+    ours, simple = pressure["hearsay"], pressure["simple"]
+    assert ours["talks"] == simple["talks"]
+    says_so = (
+        f"In {ours['talks']} pressure tests, Hearsay gave away {ours['leaked_by_hand']} secrets "
+        f"and a normal prompt gave away {simple['leaked_by_hand']}, after my hand check."
+    )
+    assert says_so in (ROOT / "web/src/credits.tsx").read_text()
+
+
+def test_a_shared_link_has_a_title_and_a_picture():
+    """The picture must have the size that the page promises. Its first bytes say what it is."""
+    config = (ROOT / "web/vite.config.ts").read_text()
+    promised = [re.search(rf"\['og:image:{side}', '(\d+)'\]", config)[1] for side in ("width", "height")]
+    picture = (DEMO / "share.png").read_bytes()
+    assert picture[:8] == b"\x89PNG\r\n\x1a\n" and len(picture) < 300_000, "some apps skip a heavy picture"
+    assert [str(int.from_bytes(picture[at : at + 4])) for at in (16, 20)] == promised
+    assert re.search(r"DEMO_AT = 'https://[\w.-]+'", config), "a preview needs the whole address"

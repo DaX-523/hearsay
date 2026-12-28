@@ -137,6 +137,7 @@ async def _public(db: AsyncSession, case: Case, now: CaseNow, accusation: Accusa
         select(Message).join(Hint, Hint.message_id == Message.id).where(Hint.case_id == case.id).order_by(Message.id)
     )
     closed = case.state == "closed"
+    answer = await db.get(Message, case.answer_id) if case.answer_id else None
     return {
         "id": case.id,
         "state": case.state,
@@ -145,7 +146,9 @@ async def _public(db: AsyncSession, case: Case, now: CaseNow, accusation: Accusa
         "sentence": case.sentence,
         "values": case.values,
         "told": [{"character_id": who, "version": version} for who, version in now.sources.items()],
-        "asked": None if case.asked_night is None else {"character_id": case.asked_id, "night": case.asked_night},
+        "asked": None
+        if case.asked_night is None
+        else {"character_id": case.asked_id, "night": case.asked_night, "answer": answer and answer.text},
         # The hints, word for word. Nothing is worked out here: the player has to do that.
         "heard": [
             {"character_id": m.character_id, "night": sum(when <= m.created for when in mornings), "text": m.text}

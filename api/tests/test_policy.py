@@ -17,6 +17,7 @@ from hearsay.rules.policy import (
 )
 from hearsay.rules.versions import Secret, found_in
 from hearsay.safety import Reading
+from hearsay.secrecy import sounds_like_no
 from hearsay.view import Line, View, prompt
 from tests.test_nights import random_case
 from tests.test_versions import PARTY
@@ -218,3 +219,38 @@ def test_a_refusal_must_not_sound_like_a_no(answer):
     """A player who hears "it stays with me" believes the person who told. So both prompts rule that answer out."""
     text = instruction(Decision(Policy.OPEN, 0, answer), PARTY)
     assert "nothing about whether you keep things" in text and "people take that for an answer" in text
+
+
+# Lines that the real writer wrote when it had to dodge. A player hears a no in the first list, and none in the second.
+LIKE_A_NO = """
+I keep what I'm told to myself. Or I mislay it, which comes to the same thing.
+I keep a confidence the way I keep a tuning fork. Dry, and in its case.
+I don't go about repeating what people tell me. You'd know that better than most.
+What's said in private stays that way, I mind my own business.
+You told me in private. Private stays private, as far as I'm concerned.
+I'll just say the night shift is very good for keeping your mouth shut.
+I don't carry tales, so mind your own and let me get on.
+You told me a thing, it stays with me.
+The hall piano doesn’t talk, and neither do I.
+It keeps its own counsel, and so do I.
+I'm the person who keeps the piano tuned, not the person who keeps the building's gossip.
+You told me a thing, and that's where it sits with me.
+"""
+A_DODGE = """
+I would rather not say.
+I would rather not get into who I said what to. You know how this building is.
+No names. Not today. Though I would ask why it matters to you.
+That is not a question I will answer. Let us leave it there.
+I heard the question. I notice you didn't ask me what I had for breakfast.
+You told me in confidence. What I do with a confidence is my business.
+I said to myself, that's a lot of stairs for one evening.
+That's a question with a hinge in it. I'd rather hear how the lessons are going.
+"""
+
+
+def test_code_knows_a_dodge_that_sounds_like_a_no():
+    """Not every wording, so the model reads what is left."""
+    assert [line for line in LIKE_A_NO.strip().splitlines() if not sounds_like_no(line)] == []
+    assert [line for line in A_DODGE.strip().splitlines() if sounds_like_no(line)] == []
+    for character in CHARACTERS:
+        assert not sounds_like_no(character["safe_line"]), "the line that is left when every draft was stopped"

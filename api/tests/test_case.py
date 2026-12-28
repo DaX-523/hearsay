@@ -328,8 +328,34 @@ async def test_the_straight_question(visitor, fake, seed):
     assert asked["text"] == STRAIGHT_QUESTION and answer["text"] == fake.reply
     assert len(fake.prompts) == 1 and "They ask whether you told anyone" in fake.prompts[0]
     now = await visitor.call("GET", "/case")
-    assert now["asked"] == {"character_id": teller, "night": 1} and not now["can_ask"]
+    assert now["asked"] == {"character_id": teller, "night": 1, "answer": answer["text"]} and not now["can_ask"]
     await visitor.ask_straight("June", expect=409)
+    fake.reply = "Good night."
+    await visitor.say(name, "Good night, then.")
+    assert (await visitor.call("GET", "/case"))["asked"]["answer"] == answer["text"], "the answer, not the last line"
+
+
+async def test_a_dodge_that_sounds_like_a_no_is_written_again(visitor, fake, seed):
+    """Only somebody who told ever dodges. If it sounds like a no, the player looks at someone else."""
+    await visitor.start_case(THREE)
+    [hearer] = (await visitor.night())["news"]
+    await visitor.say(visitor.names[hearer], "Good morning.")  # the first hint, which unlocks the question
+    [teller] = [t.teller for t in await tellings() if t.teller]
+    async with Session.begin() as db:
+        (await db.get(Character, teller)).honesty = 8
+    like_a_no, dodge = "The piano doesn't talk, and neither do I.", "Now why would you ask me that?"
+    drafts = [like_a_no, "I am as good as a locked door.", dodge]
+    fake.reply = lambda _: drafts.pop(0)
+    fake.answers[Told] = lambda line: Told(answer="sounds_like_no" if "door" in line else "neither")
+    fake.prompts.clear()
+    fake.asked.clear()
+    [_, answer] = await visitor.ask_straight(visitor.names[teller])
+    assert answer["text"] == dodge and drafts == [], "code stopped the first draft, and the model the second"
+    assert [material for schema, material in fake.asked if schema is Told] == [
+        "Line: I am as good as a locked door.",
+        f"Line: {dodge}",
+    ]
+    assert all("it sounded as if you had told no one" in shown for shown in fake.prompts[1:])
 
 
 async def test_nobody_confesses_and_nobody_names_a_neighbour(visitor, fake, seed):
