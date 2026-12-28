@@ -265,6 +265,8 @@ Each character has their own memory. What Odile remembers, Bram does not.
 - **No guilt.** Characters never pressure the user to come back or stay.
 - **Text is text.** Show all character and user text as plain text, never as HTML.
 - **Sessions.** Each visitor gets a signed cookie and their own building. Check the owner on every request and every WebSocket message.
+- **Limits.** In any 24 hours, a visitor gets 2 cases, 60 private lines and 12 courtyard messages. Their address gets no more than that, so a new cookie does not help. Then the app says when they can go on. Off only with `RATE_LIMITS=off`, for work on one's own computer.
+- **Money.** Set aside the most that a call can cost before it starts, so that many calls at once cannot pass the daily limit. Never send a call again without counting it. Refuse providers that ask more than 3 times the usual price.
 
 ## 10. Data
 
@@ -280,7 +282,7 @@ Each character has their own memory. What Odile remembers, Bram does not.
 | `visits` | Case, night, pair, scene lines |
 | `hints` | Case, and who has hinted already |
 | `accusations` | Case, who was named, right or wrong |
-| `model_calls` | Role, the model that answered, the model it stood in for if it was a backup, tokens, cost, time taken |
+| `model_calls` | Role, the model that answered, the model it stood in for if it was a backup, tokens, cost (the most it can be, until it is settled), time taken |
 
 The first telling in a chain has the user as `from` and no parent. Every other telling must have a parent whose `to` is this telling's `from`.
 

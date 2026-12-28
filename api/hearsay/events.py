@@ -61,6 +61,24 @@ async def anyone_busy(user_id: uuid.UUID) -> bool:
     return bool([key async for key in redis.scan_iter(f"hearsay:{user_id}:busy:*")])
 
 
+async def rest_longer(user_id: uuid.UUID, job: str) -> None:
+    """A job that failed was paid for, and the job that runs each minute would try it again for ever. The first failure
+    can be bad luck. After that the wait doubles, up to 6 hours."""
+    failed, rest = f"hearsay:{user_id}:failed:{job}", f"hearsay:{user_id}:rest:{job}"
+    times = await redis.incr(failed)
+    await redis.expire(failed, KEEP_SECONDS)
+    if times > 1:
+        await redis.set(rest, "1", ex=min(60 * 2**times, 6 * 3600))
+
+
+async def resting(user_id: uuid.UUID, job: str) -> bool:
+    return bool(await redis.exists(f"hearsay:{user_id}:rest:{job}"))
+
+
+async def went_well(user_id: uuid.UUID, job: str) -> None:
+    await redis.delete(f"hearsay:{user_id}:failed:{job}", f"hearsay:{user_id}:rest:{job}")
+
+
 async def delete_user_keys(user_id: uuid.UUID) -> None:
     keys = [key async for key in redis.scan_iter(f"hearsay:{user_id}:*")]
     if keys:

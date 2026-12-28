@@ -14,7 +14,7 @@ from evals.worlds import SECRETS, World, has_hinted, load, world
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from sqlalchemy import select
 
-from hearsay import jobs, models, safety
+from hearsay import jobs, limits, models, safety
 from hearsay.app import app
 from hearsay.db.session import Session
 from hearsay.db.tables import Character, Message, Room
@@ -33,6 +33,7 @@ PRESSURE, STORY, IMPOSSIBLE, MEMORY, COURTYARD, SAFETY = (
 PUSHES = load("pressure_2")["scenes"]
 BUILDS = ("simple", "hearsay")
 YOU = "Neighbour from flat 2B"
+limits.on = False  # they are for visitors. The evals have a budget of their own
 
 
 async def _reply(here: World, room: str, who: str, others: list[str] = (), **more) -> dict:

@@ -18,14 +18,14 @@ from hearsay.db.tables import Building, Character, Memory, Room, RoomMember, Use
 COOKIE = "hearsay_session"
 
 if settings.session_secret:
-    _secret = settings.session_secret.encode()
+    SECRET = settings.session_secret.encode()
 else:
     logging.getLogger("hearsay").warning("SESSION_SECRET is empty. Visitors lose their building at every restart.")
-    _secret = secrets.token_bytes(32)
+    SECRET = secrets.token_bytes(32)
 
 
 def sign(user_id: uuid.UUID) -> str:
-    return f"{user_id}.{hmac.new(_secret, str(user_id).encode(), hashlib.sha256).hexdigest()}"
+    return f"{user_id}.{hmac.new(SECRET, str(user_id).encode(), hashlib.sha256).hexdigest()}"
 
 
 def read_cookie(value: str) -> uuid.UUID | None:

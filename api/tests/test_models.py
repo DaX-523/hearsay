@@ -1,5 +1,6 @@
 """The real functions in models.py, with only the network replaced."""
 
+import asyncio
 import importlib.util
 import json
 import os
@@ -78,7 +79,8 @@ def test_no_call_may_go_to_a_provider_that_keeps_what_people_write(real):
             sent = real._chat(role, 100)._default_params
             assert sent["provider"]["data_collection"] == "deny" and "models" not in sent, "and we ask for no backup"
     shaped = real._chat("helper", 100, require_parameters=True)._default_params["provider"]
-    assert shaped == {"data_collection": "deny", "require_parameters": True}
+    price = {"prompt": "0.3000", "completion": "1.5000"}
+    assert shaped == {"data_collection": "deny", "max_price": price, "require_parameters": True}
 
 
 async def now():
@@ -159,7 +161,8 @@ async def test_no_key_gives_a_plain_message(real, monkeypatch):
 async def test_embeddings(real, monkeypatch):
     def answer(request):
         assert request.headers["authorization"].startswith("Bearer ")
-        assert json.loads(request.content)["provider"] == {"data_collection": "deny"}
+        price = {"prompt": "0.0600", "completion": "0.0000"}
+        assert json.loads(request.content)["provider"] == {"data_collection": "deny", "max_price": price}
         rows = [{"index": i, "embedding": [float(i)] * EMBEDDING_SIZE} for i in (1, 0)]
         return httpx.Response(200, json={"data": rows, "usage": {"prompt_tokens": 7, "cost": 0.0001}})
 
@@ -234,9 +237,110 @@ async def test_no_credit_left_is_not_tried_again(real, monkeypatch):
             raise Refused(why="Insufficient credits.")
 
     monkeypatch.setattr(real, "_chat", lambda *_: Empty())
-    with pytest.raises(real.NoCreditLeft, match="no credit left") as told:
+    with pytest.raises(real.NoCreditLeft, match="will not help") as told:
         await real.write([HumanMessage("Hi")])
     assert len(tries) == 1 and "try again" not in str(told.value)
+    assert "openrouter" not in str(told.value).lower(), "a visitor does not need to know whose account it is"
+    assert await calls() == [], "a call that was refused cost nothing"
+
+
+# --- the budget holds, whatever happens to a call ---
+
+
+async def test_a_hundred_calls_at_once_cannot_pass_the_limit_together(real, monkeypatch):
+    """Each one looked at what was spent, saw nothing, and started. Now the money is set aside first."""
+    monkeypatch.setattr(real, "settings", Settings(openrouter_api_key="test", daily_limit_usd=0.02))
+    set_aside = []
+
+    class Slow(Chat):
+        async def ainvoke(self, messages):
+            await asyncio.sleep(0.2)
+            set_aside.append(await real.spent_today())
+            return await super().ainvoke(messages)
+
+    monkeypatch.setattr(real, "_chat", lambda *_: Slow(cost=0.0004))
+    answers = await asyncio.gather(*[real.write([HumanMessage("Hi")]) for _ in range(100)], return_exceptions=True)
+    said = [a for a in answers if a == "Hello."]
+    assert said and all(isinstance(a, real.DailyLimitReached) for a in answers if a != "Hello.")
+    assert len(said) < 100 and await real.spent_today() <= 0.02
+    assert max(set_aside) <= 0.02, "even if every one of them had cost the most it can"
+    assert {call.settled for call in await calls()} == {True}
+
+
+class Lost(Chat):
+    def __init__(self, error):
+        self.error = error
+
+    async def ainvoke(self, _):
+        raise self.error
+
+
+async def test_a_call_that_nobody_saw_the_end_of_still_counts(real, monkeypatch):
+    monkeypatch.setattr(real, "_chat", lambda *_: Lost(httpx.ReadTimeout("too slow")))
+    with pytest.raises(real.ModelsUnavailable, match="try again"):
+        await real.write([HumanMessage("Hi")])
+    [call] = await calls()
+    assert not call.settled and call.cost > 0, "it may have been paid for, and one try is all it gets"
+
+    class Forever(Chat):
+        async def ainvoke(self, _):
+            await asyncio.sleep(60)
+
+    monkeypatch.setattr(real, "_chat", lambda *_: Forever())
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(real.write([HumanMessage("Hi")]), 0.2)
+    assert [c.settled for c in await calls()] == [False, False]
+
+
+@pytest.mark.parametrize("error", [Refused(500, "Broken."), Refused(503, "Busy."), httpx.ConnectError("no line")])
+async def test_a_server_that_says_no_is_asked_again_for_free(real, monkeypatch, error):
+    tries = []
+
+    class Down(Lost):
+        async def ainvoke(self, _):
+            tries.append(1)
+            raise self.error
+
+    monkeypatch.setattr(real, "_chat", lambda *_: Down(error))
+    monkeypatch.setattr(real, "RETRY_AFTER", (0, 0))
+    with pytest.raises(real.ModelsUnavailable, match="try again"):
+        await real.write([HumanMessage("Hi")])
+    assert len(tries) == 3 and await calls() == []
+
+
+async def test_one_call_is_one_request(real, monkeypatch):
+    """The package under us sent a failing call again for up to 5 minutes, and told nobody. This is a real server."""
+    seen = []
+
+    async def answer(reader, writer):
+        seen.append(await reader.readuntil(b"\r\n\r\n"))
+        writer.write(b"HTTP/1.1 500 Oops\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}")
+        await writer.drain()
+        writer.close()
+
+    server = await asyncio.start_server(answer, "127.0.0.1", 0)
+    monkeypatch.setenv("OPENROUTER_API_BASE", f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+    monkeypatch.setattr(real, "RETRY_AFTER", ())
+    async with server:
+        with pytest.raises(real.ModelsUnavailable):
+            await asyncio.wait_for(real.write([HumanMessage("Hi")]), 20)
+    assert len(seen) == 1
+
+
+def test_no_provider_may_ask_for_much_more_than_the_usual_price(real):
+    for role, choice in real.MODELS.items():
+        if role != "embeddings":
+            sent = real._chat(role, 100)._default_params["provider"]["max_price"]
+            assert float(sent["prompt"]) == pytest.approx(3 * choice.usd_in)
+            assert float(sent["completion"]) == pytest.approx(3 * choice.usd_out)
+
+
+@pytest.mark.parametrize(("env", "secure"), [({}, "False"), ({"WEB_ORIGINS": "https://hearsay.example"}, "True")])
+def test_a_site_on_https_has_a_cookie_for_https_only(env, secure):
+    code = "from hearsay.config import settings; print(settings.secure_cookie)"
+    clean = {k: v for k, v in os.environ.items() if k not in ("WEB_ORIGINS", "SECURE_COOKIE")}
+    done = subprocess.run([sys.executable, "-c", code], env=clean | env, capture_output=True, text=True)  # noqa: S603
+    assert done.stdout.strip() == secure
 
 
 async def test_embeddings_say_it_too_when_there_is_no_credit(real, monkeypatch):

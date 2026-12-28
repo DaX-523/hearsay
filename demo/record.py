@@ -26,7 +26,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import delete, select
 
-from hearsay import events, jobs, models, safety
+from hearsay import events, jobs, limits, models, safety
 from hearsay.app import app
 from hearsay.config import MODELS, settings
 from hearsay.db.session import Session, engine
@@ -37,6 +37,7 @@ from hearsay.rules.policy import STRAIGHT_QUESTION
 
 HERE = Path(__file__).parent
 NOTES = HERE / ".recording.json"  # the cookie and what has been written down so far. Git ignores it
+limits.on = False  # they are for visitors, and a recording says every answer more than once
 SEED = 530
 SECRET = {
     "sentence": "I am taking tuba lessons",

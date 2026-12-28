@@ -26,6 +26,14 @@ class ModelChoice:
     usd_out: float
     effort: str = "none"  # reasoning effort. Sonnet 5.6 cannot go below "low"
 
+    @property
+    def max_price(self) -> dict[str, str]:
+        """For OpenRouter: a provider that asks more may not answer."""
+        prices = {"prompt": self.usd_in, "completion": self.usd_out}
+        return {what: f"{usd * PRICE_CEILING:.4f}" for what, usd in prices.items()}
+
+
+PRICE_CEILING = 3  # times the prices below. In 525 calls to DeepSeek, the dearest one cost 2.5 times the usual price
 
 _HAIKU = ModelChoice("anthropic/claude-haiku-5.5", 0.10, 0.50)
 # About 60 providers offer it, from 0.02 to 0.90 dollars for the input. This is a usual price.
@@ -74,7 +82,10 @@ class Settings:
     web_origins: tuple[str, ...] = tuple(
         os.getenv("WEB_ORIGINS", "http://localhost:5180,http://127.0.0.1:5180").split(",")
     )
-    secure_cookie: bool = os.getenv("SECURE_COOKIE", "") == "1"
+    # A site on https gets a cookie that never travels over plain http, also when nobody thought of it.
+    secure_cookie: bool = os.getenv("SECURE_COOKIE", "") == "1" or "https://" in os.getenv("WEB_ORIGINS", "")
+    # Only the word "off" turns them off, so that a typing mistake cannot.
+    rate_limits: bool = os.getenv("RATE_LIMITS", "").strip().lower() != "off"
 
 
 settings = Settings()

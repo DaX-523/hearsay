@@ -3,12 +3,12 @@
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hearsay import events, jobs, models, safety
+from hearsay import events, jobs, limits, models, safety
 from hearsay.case import CaseNow, load, running, secret_of, tellings_of
 from hearsay.db.session import Session
 from hearsay.db.tables import (
@@ -171,9 +171,11 @@ async def current(user: CurrentUser) -> dict | None:
         return await _public(db, case, await load(db, case), await db.get(Accusation, case.id)) if case else None
 
 
-@router.post("/suggest")
-async def suggest(body: Again, user: OpenUser) -> dict:
+@router.post("/suggest", dependencies=[limits.limited("idea")])
+async def suggest(body: Again, user: OpenUser, request: Request) -> dict:
     """Which detail to mark, and 3 false values. The user can change all of it."""
+    # Whoever has no case left should hear it now, and not after they have written a whole secret.
+    await limits.give_back(await limits.take("case", request, user.id))
     async with Session() as db:
         names = await _names(db, (await _building(db, user)).id)
     try:
@@ -202,8 +204,17 @@ async def suggest(body: Again, user: OpenUser) -> dict:
     raise HTTPException(422, "We could not find a detail to change. Fill in the boxes yourself, or try another secret.")
 
 
-@router.post("", status_code=201)
-async def start(body: NewCase, user: OpenUser) -> dict:
+@router.post("", status_code=201, dependencies=[limits.limited("idea")])
+async def start(body: NewCase, user: OpenUser, request: Request) -> dict:
+    place = await limits.take("case", request, user.id)
+    try:
+        return await _start(body, user)
+    except BaseException:
+        await limits.give_back(place)  # no case, so it does not count as one
+        raise
+
+
+async def _start(body: NewCase, user: User) -> dict:
     try:
         secret = Secret(body.sentence, tuple(body.values), tuple(body.key_nouns))
     except BadSecret as error:

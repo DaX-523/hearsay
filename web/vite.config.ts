@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
   return {
     // `make demo` builds the public demo: a folder of files that works from any address, with no server.
     base: demo ? './' : '/',
+    // The video for the portfolio shows an older recording, so that it does not give away the answer of the public demo.
+    resolve: { alias: process.env.FILM ? [{ find: /^.*\/demo\/(case|reveal)\.json$/, replacement: `${import.meta.dirname}/recorded/film/$1.json` }] : [] },
     build: demo ? { outDir: '../demo/site', emptyOutDir: true } : {},
     plugins: [
       react(),

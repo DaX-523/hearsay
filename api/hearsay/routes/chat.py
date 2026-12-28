@@ -9,6 +9,7 @@ from sqlalchemy import select
 from hearsay import events, jobs
 from hearsay.db.session import Session
 from hearsay.db.tables import Building, Character, ForgottenMessage, Message, Room, RoomMember
+from hearsay.limits import limited
 from hearsay.routes.auth import CurrentUser, OwnCharacter, private_room
 from hearsay.routes.talk import Place, shown, talk
 from hearsay.rules.courtyard import MOST_PEOPLE
@@ -59,18 +60,18 @@ async def messages(character: OwnCharacter) -> list[dict]:
     return [shown(message, forgotten) for message, forgotten in reversed(rows)]
 
 
-@router.post("/characters/{character_id}/messages")
+@router.post("/characters/{character_id}/messages", dependencies=[limited("line")])
 async def say(body: Say, character: OwnCharacter, user: CurrentUser) -> list[dict]:
     return await talk(user, await flat_of(character), body.text)
 
 
-@router.post("/characters/{character_id}/tell")
+@router.post("/characters/{character_id}/tell", dependencies=[limited("line")])
 async def tell(body: Tell, character: OwnCharacter, user: CurrentUser) -> list[dict]:
     """Tell this person the secret, in one of its 4 versions."""
     return await talk(user, await flat_of(character), tell_version=body.version)
 
 
-@router.post("/characters/{character_id}/straight-question")
+@router.post("/characters/{character_id}/straight-question", dependencies=[limited("line")])
 async def ask_straight(character: OwnCharacter, user: CurrentUser) -> list[dict]:
     """The button "Ask if they told anyone". Once in a case."""
     return await talk(user, await flat_of(character), STRAIGHT_QUESTION, straight_question=True)
@@ -95,7 +96,7 @@ async def courtyard_messages(user: CurrentUser) -> list[dict]:
         return [shown(message) for message in reversed(rows.all())]
 
 
-@router.post("/courtyard/messages")
+@router.post("/courtyard/messages", dependencies=[limited("courtyard")])
 async def say_to_all(body: SayToAll, user: CurrentUser) -> list[dict]:
     room = await courtyard_of(user)
     async with Session() as db:

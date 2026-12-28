@@ -1,10 +1,10 @@
 """The first screen, the building, and "Delete everything"."""
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from hearsay import events
+from hearsay import events, limits
 from hearsay.cast import trait_words
 from hearsay.config import settings
 from hearsay.db.session import Session
@@ -20,9 +20,10 @@ class Start(BaseModel):
 
 
 @router.post("/session", status_code=201)
-async def start(body: Start, response: Response) -> dict:
+async def start(body: Start, request: Request, response: Response) -> dict:
     if not body.over_18:
         raise HTTPException(403, "Hearsay is only for people aged 18 and over.")
+    await limits.take("visit", request)
     async with Session.begin() as db:
         user = await create_user(db)
     await events.open_stream(user.id)

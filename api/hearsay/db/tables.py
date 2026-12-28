@@ -262,6 +262,7 @@ class ModelCall(Base):
     backup_for: Mapped[str | None]  # the one we asked for, when another one answered
     tokens_in: Mapped[int]
     tokens_out: Mapped[int]
-    cost: Mapped[float]
+    cost: Mapped[float]  # until `settled`, the most that it can cost
+    settled: Mapped[bool] = mapped_column(server_default="true")  # false: still running, or nobody knows how it ended
     seconds: Mapped[float]
     created: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)

@@ -70,3 +70,12 @@ and "I" is Claude Code.
 | 28 Dec 2026 | "How it works" is on the first screen too, closed | Three lines are not all the rules, and the first tester had asked for them before the start |
 | 28 Dec 2026 | The picture of a shared link shows one lit window, but no name and no word of the case | It may not give anything away |
 | 28 Dec 2026 | Shared links pointed to the address on Vercel until hearsay.dakshdhama.in worked, later on the same day | A picture at an address that does not exist yet would show nothing. The old address still works |
+| 28 Dec 2026 | The limits: 2 cases, 60 private lines and 12 courtyard messages in any 24 hours, for each visitor and each address | You asked for enough for one or two runs. Two of the latest cases on this computer took 12 and 13 private lines, and 3 and 5 courtyard messages. The longest one in the database had 68, so somebody who talks that much has to wait |
+| 28 Dec 2026 | The limits are on unless `.env` says `RATE_LIMITS=off`. I did not change your `.env` | A server must never run without them because somebody forgot. While you test on your own computer you may want them off |
+| 28 Dec 2026 | A secret that is refused does not use up a case | Two is few. Every try still counts as one of the 10 secrets, because it costs a call |
+| 28 Dec 2026 | "Forget this" and "Delete everything" have no limit of their own | Nobody should have to wait to be forgotten. There is only as much to forget as somebody wrote |
+| 28 Dec 2026 | When the account has no credit left, visitors read a neutral sentence. The log says what to do | The old one told every visitor whose account it was, and where to add money |
+| 28 Dec 2026 | The film and the pictures show an older recording, in which June told first | They must not give away the answer of the public demo. The older recording is in `web/recorded/film` |
+| 28 Dec 2026 | The older recording was made before the last change of the rules | The case itself is fine under the new ones too: a clue that points at one neighbour, a dodge, and the right answer |
+| 28 Dec 2026 | The demo got long caching and safety headers (`demo/vercel.json`). The page itself is the same, byte for byte | A second visit loads almost nothing, and no other site can put the demo in a frame, except yours |
+| 28 Dec 2026 | The evals were not played again | `make prompts` shows that no prompt changed |

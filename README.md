@@ -19,6 +19,7 @@ found. A neighbour told my secret as their own, because I had written "we" and n
 that Bram had promised them the slice of bread that he had promised me, and no screen showed it. And the app saved too many
 chats at once and ran out of database connections. All three are fixed, and each has a test.
 
+- [A film of a whole case](docs/portfolio/hearsay-demo.mp4), 53 seconds. It is another case than the one in the demo
 - [Pictures of every screen](docs/screens)
 - AI playtests: [three cases on the first plain page](docs/playtest.md), [two cases on the real screens](docs/playtest_2.md),
   [a test of the screens](docs/screen_test.md), and [a test of the demo](docs/demo_test.md)
@@ -93,10 +94,24 @@ you type.
 | `make evals` | The tests with real models that fill the table above. Stops at 3 dollars, and goes on where it stopped. `ONLY="story memory"` plays only those. Needs a key |
 | `make prompts` | Which evals have to run again, because a prompt in them has changed. No key |
 | `make label` | A page on your own computer where you check the judge: 35 talks, two buttons |
+| `make portfolio` | Films a whole recorded case and takes the pictures in `docs/portfolio`. Needs Chrome and ffmpeg. No key |
 | `make shots` | Photographs every screen from a recorded case into `docs/screens`. Needs Chrome, and `make web` running. No key |
 | `make proof` | Milestone 1 with real models: the safety check, then remember and forget. Needs a key, and `make dev` running |
 | `make speed` | How long a reply takes to start, with real models. Needs a key, and `make dev` running |
 | `make samples` | 10 replies each from Haiku, Sonnet and DeepSeek. Saves them to `docs/samples.md` without names, and the names to `docs/samples_key.md` |
+
+## Limits
+
+The demo costs nothing to run: it has no server and no key. The full app calls paid models, so it is strict:
+
+- **Two cases in 24 hours**, 60 private lines and 12 courtyard messages, for each visitor and for each address. Deleting
+  the cookie does not help. `RATE_LIMITS=off` in `.env` turns this off while you work on your own computer.
+- **0.50 dollars a day for everybody together.** The most that a call can cost is set aside before it starts, so many
+  calls at once cannot pass the limit. No provider may charge more than 3 times the usual price.
+
+If you put the full app on a server: leave the limits on, set your own `SESSION_SECRET`, put the https address of the site
+in `WEB_ORIGINS`, and give the OpenRouter key a spending limit too. Behind a proxy, start uvicorn with
+`--forwarded-allow-ips` and the address of that proxy, or all visitors share one limit.
 
 ## Safety
 
@@ -113,7 +128,8 @@ so do not write real secrets. "Delete everything" removes all of a visitor's cha
   little.
 - One person labelled the talks, and it was the author.
 - Night scenes and small talk repeat themselves after a few cases.
-- The full app runs on one computer. There are no accounts, and a visitor is known only by a cookie.
+- The full app has only ever run on one computer. There are no accounts. A visitor is known by a cookie, and somebody with
+  many addresses can use up the budget of the day for everybody.
 - The demo has no server that could hide the ending. Anyone who opens its files, or this repo, can read who told first.
 
 ## Licence

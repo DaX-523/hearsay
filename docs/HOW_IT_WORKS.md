@@ -524,6 +524,61 @@ before. Their numbers stay. A test fails if the README ever mixes a number with 
 - The Notebook shows what is stored. It cannot show what a model will make of it.
 - `make prompts` cannot see a change that matters only with real answers, because its canned models always say the same.
 
+## Limits and costs
+
+Hearsay costs money each time somebody says something. The public demo is safe from that: it is a folder of files, with
+no server and no key. This part is about the full app, for the day when it runs on a server.
+
+### What was built
+
+- `limits.py`: a strict limit for each visitor and each address, and a guard in front of every request
+- `models.py`: the most that a call can cost is set aside before the call starts
+- `jobs.py` and `events.py`: a job that keeps failing waits longer each time
+- `docs/portfolio`: a film of a whole case, and pictures. `make portfolio` makes them again
+
+| In any 24 hours, for a visitor and for an address | Most |
+|---|---|
+| Cases | 2 |
+| Lines in private chats, the secret and the one question included | 60 |
+| Messages in the courtyard | 12 |
+| Secrets to read or to find versions for | 10 |
+| Changes to the cast and the notes, samples included | 12 |
+| New buildings, for an address | 3 |
+
+An address may also send 120 requests in a minute. Each number is in `LIMITS`, on a line of its own.
+
+### Why it works this way
+
+**The address counts too.** There are no accounts. Whoever deletes the cookie is a new visitor, and so is whoever presses
+"Delete everything". The address is stored as a mark that cannot be turned back into the address, and it is gone after a
+day.
+
+**The wait counts from the first case, not from midnight.** Redis keeps the time of each case. When two of them are less
+than a day old, the next one waits until the older one is a day old. One small script looks and writes in one step, so ten
+requests at the same moment cannot all get the last place.
+
+**The money is set aside first.** The old code looked at what was spent today, and then called the model. A hundred calls
+at once all saw the same money, and all started. Now each call first writes down the most that it can cost, one call at a
+time. The real cost takes its place afterwards. If nobody ever hears how a call ended, the highest price stays.
+
+**One call is one request.** The package under LangChain sent a failing call again and again for up to 5 minutes, and told
+nobody. A test against a server that always fails counted 6 requests in 12 seconds. The documented way to switch it off
+changes nothing. So `_chat` switches it off inside the client, and our own loop tries again, where each try is counted.
+
+**No provider may ask what it likes.** About 70 providers offer DeepSeek, and the dearest costs 12 times the usual price.
+`max_price` stops everything above 3 times the usual price.
+
+**A job that fails waits longer.** An answer that cannot be read costs as much as a good one. The job that runs each
+minute then tried again, for ever. Now it waits 4 minutes after the second failure, then 8, and so on up to 6 hours.
+
+### Known limits
+
+- People who share an address, such as an office, share its limits.
+- Somebody with many addresses can still use up the budget of the day. Then nobody can play until the next day, but it
+  costs no more than `DAILY_LIMIT_USD`.
+- Behind a proxy on another machine, uvicorn must be told to trust it (`--forwarded-allow-ips`). Without that, everybody
+  shares one limit. That is too strict, but it is never too open.
+
 ## Models
 
 DeepSeek writes the lines and Haiku does every check. `WRITER=haiku` lets Haiku write too. DeepSeek became the default

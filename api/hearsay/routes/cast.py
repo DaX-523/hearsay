@@ -15,6 +15,7 @@ from hearsay.db.session import Session
 from hearsay.db.tables import Building, Case, Character, Closeness, Room, RoomMember, User, WorldNote
 from hearsay.graphs.night import forget_threads
 from hearsay.graphs.turn import without_name
+from hearsay.limits import limited
 from hearsay.routes.auth import CurrentUser, OwnCharacter
 from hearsay.view import Line, View, prompt
 from hearsay.world import friends, give_rooms
@@ -138,7 +139,7 @@ async def cast(user: CurrentUser) -> dict:
     return await _cast(user)
 
 
-@router.post("/sample")
+@router.post("/sample", dependencies=[limited("cast")])
 async def sample(body: Neighbour, user: CurrentUser) -> dict:
     """How they would answer, before they are saved."""
     if user.closed_reason:
@@ -169,7 +170,7 @@ async def sample(body: Neighbour, user: CurrentUser) -> dict:
     raise HTTPException(422, "Three tries in a row broke the rules of the house. Please change the sample lines.")
 
 
-@router.post("/characters", status_code=201)
+@router.post("/characters", status_code=201, dependencies=[limited("cast")])
 async def move_in(body: Neighbour, user: CurrentUser) -> dict:
     await _safe(_written(body))
     async with Session.begin() as db:
@@ -189,7 +190,7 @@ async def move_in(body: Neighbour, user: CurrentUser) -> dict:
     return await _cast(user)
 
 
-@router.put("/characters/{character_id}")
+@router.put("/characters/{character_id}", dependencies=[limited("cast")])
 async def change(body: Neighbour, character: OwnCharacter, user: CurrentUser) -> dict:
     await _safe(_written(body))
     async with Session.begin() as db:
@@ -223,7 +224,7 @@ async def move_out(character: OwnCharacter, user: CurrentUser) -> dict:
     return await _cast(user)
 
 
-@router.post("/notes", status_code=201)
+@router.post("/notes", status_code=201, dependencies=[limited("cast")])
 async def add_note(body: Note, user: CurrentUser) -> dict:
     await _safe(body.text)
     async with Session.begin() as db:
@@ -242,7 +243,7 @@ async def _own_note(db: AsyncSession, house: Building, note_id: int) -> WorldNot
     return note
 
 
-@router.put("/notes/{note_id}")
+@router.put("/notes/{note_id}", dependencies=[limited("cast")])
 async def change_note(note_id: int, body: Note, user: CurrentUser) -> dict:
     await _safe(body.text)
     async with Session.begin() as db:

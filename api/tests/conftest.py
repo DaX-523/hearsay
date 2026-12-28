@@ -15,6 +15,7 @@ os.environ["OPENROUTER_API_KEY"] = "test-key-that-is-never-sent"
 os.environ["SESSION_SECRET"] = "test-secret"  # noqa: S105
 os.environ["DAILY_LIMIT_USD"] = "2"
 os.environ["WRITER"] = ""  # the default, whatever .env says
+os.environ["RATE_LIMITS"] = "off"  # test_limits.py turns them on
 
 import httpx  # noqa: E402
 import psycopg  # noqa: E402

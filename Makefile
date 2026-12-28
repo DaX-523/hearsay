@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 NODE = if [ -s "$$HOME/.nvm/nvm.sh" ]; then . "$$HOME/.nvm/nvm.sh" --no-use && nvm use --silent; fi
 
-.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots evals prompts label demo record
+.PHONY: setup up migrate dev api worker scheduler web test lint samples proof speed shots evals prompts label demo portfolio record
 
 setup: up          ## install everything and prepare the database
 	cd api && uv sync
@@ -22,7 +22,7 @@ dev: up migrate    ## run all four parts in one terminal
 	@trap 'kill 0' EXIT; $(MAKE) api & $(MAKE) worker & $(MAKE) scheduler & $(MAKE) web & wait
 
 api:
-	cd api && uv run uvicorn hearsay.app:app --port 8010 --reload --reload-dir hearsay
+	cd api && uv run uvicorn hearsay.app:app --port 8010 --ws-max-size 1024 --no-server-header --reload --reload-dir hearsay
 
 worker:
 	cd api && uv run taskiq worker hearsay.jobs:broker --workers 1
@@ -45,10 +45,10 @@ lint:
 samples:           ## 10 replies from each of 3 writers, saved to docs/ without names (needs a key, costs a few cents)
 	cd api && uv run python -m scripts.samples
 
-proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`)
+proof:             ## milestone 1 with real models: the safety check, then remember and forget (needs a key and `make dev`, best with RATE_LIMITS=off)
 	cd api && uv run python -m scripts.proof_m1
 
-speed:             ## how long a reply takes to start, with real models (needs a key and `make dev`, costs about 2 cents)
+speed:             ## how long a reply takes to start, with real models (needs a key and `make dev` with RATE_LIMITS=off, costs about 2 cents)
 	cd api && uv run python -u -m scripts.time_replies
 
 evals: up          ## the evals from section 12, with real models, or ONLY="story memory". Stops at EVAL_LIMIT_USD (needs a key)
@@ -67,6 +67,9 @@ shots:             ## photograph every screen from a recorded case into docs/scr
 
 demo:              ## build the recorded case into demo/site and show it on http://localhost:5190 (no server, no key)
 	cd web && ($(NODE); npx tsc --noEmit && npx vite build --mode demo && npx vite preview --mode demo --outDir ../demo/site)
+
+portfolio:         ## film a whole case, and take the pictures, into docs/portfolio (needs Chrome and ffmpeg, no key)
+	cd web && ($(NODE); npm run portfolio)
 
 record: up         ## one step of a new recording, such as: make record DO='say June "Good morning."' (needs a key)
 	DATABASE_URL=postgresql+psycopg://hearsay:hearsay@127.0.0.1:5440/hearsay_demo REDIS_URL=redis://127.0.0.1:6390/3 \

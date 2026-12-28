@@ -1,6 +1,7 @@
 """Background jobs. Run `make worker` for the jobs and `make scheduler` for the one that runs each minute."""
 
 import asyncio
+import uuid
 from datetime import timedelta
 
 from sqlalchemy import func, or_, select
@@ -27,30 +28,46 @@ broker = RedisStreamBroker(settings.redis_url, queue_name="hearsay:jobs", maxlen
 scheduler = TaskiqScheduler(broker, [LabelScheduleSource(broker)])
 
 
-@broker.task
-async def save_memories(room_id: int, character_id: int, chat_over: bool) -> None:
+async def _owner(room_id: int) -> uuid.UUID | None:
     async with Session() as db:
-        user_id = await db.scalar(
+        return await db.scalar(
             select(Building.user_id).join(Room, Room.building_id == Building.id).where(Room.id == room_id)
         )
-    if user_id is None:
+
+
+async def _failed(user_id: uuid.UUID, job: str, error: models.ModelsUnavailable) -> None:
+    if not isinstance(error, models.DailyLimitReached | models.NoCreditLeft):  # those two were not paid for
+        await events.rest_longer(user_id, job)
+
+
+@broker.task
+async def save_memories(room_id: int, character_id: int, chat_over: bool) -> None:
+    user_id, job = await _owner(room_id), f"memories:{room_id}:{character_id}"
+    if user_id is None or await events.resting(user_id, job):
         return
     try:
         async with _slots:
             count = await remember(room_id, character_id, chat_over=chat_over)
     except models.ModelsUnavailable as error:
+        await _failed(user_id, job, error)
         await events.publish(user_id, "memory_saved", character_id=character_id, count=0, problem=str(error))
         return  # nothing was marked as done, so the job that runs each minute tries again
+    await events.went_well(user_id, job)
     await events.publish(user_id, "memory_saved", character_id=character_id, count=count)
 
 
 @broker.task
 async def finish_summary(room_id: int, character_id: int) -> None:
+    user_id, job = await _owner(room_id), f"summary:{room_id}:{character_id}"
+    if user_id is None or await events.resting(user_id, job):
+        return
     try:
         async with _slots:
             await rebuild_summary(room_id, character_id)
-    except models.ModelsUnavailable:
+    except models.ModelsUnavailable as error:
+        await _failed(user_id, job, error)
         return
+    await events.went_well(user_id, job)
 
 
 @broker.task

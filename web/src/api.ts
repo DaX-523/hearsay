@@ -129,11 +129,13 @@ type Handler = (event: LiveEvent) => void
 const handlers = new Set<Handler>()
 let socket: WebSocket | undefined
 let since = ''
+let pause = 2000
 
 function connect() {
   const mine = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live${since && `?since=${since}`}`)
   socket = mine
   mine.onopen = () => {
+    pause = 2000
     // Nobody can say what happened while the page was loading, so everyone looks again.
     if (!since) for (const handle of [...handlers]) handle({ number: '', kind: 'connected' })
   }
@@ -145,8 +147,9 @@ function connect() {
   mine.onclose = () => {
     if (socket !== mine) return
     socket = undefined
-    // After a drop, ask for everything after the last number we saw.
-    setTimeout(() => handlers.size && !socket && connect(), 2000)
+    // After a drop, ask for everything after the last number we saw. A server that keeps saying no is asked less often.
+    setTimeout(() => handlers.size && !socket && connect(), pause)
+    pause = Math.min(pause * 2, 60_000)
   }
 }
 
